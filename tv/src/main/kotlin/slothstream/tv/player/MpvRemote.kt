@@ -7,6 +7,15 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.nio.channels.Channels
+import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlin.time.Duration.Companion.seconds
 import slothstream.tv.input.PadButton
 import java.io.IOException
 import java.net.UnixDomainSocketAddress
@@ -47,6 +56,36 @@ class MpvRemote(
             menuOpen = menuOpen,
         )
         return true
+    }
+
+    /** Asks mpv where it is. Null when mpv is not answering (starting, quitting, or between files). */
+    suspend fun position(): PlaybackPosition? = withContext(ioDispatcher) {
+        withTimeoutOrNull(2.seconds) {
+            runInterruptible {
+                try {
+                    SocketChannel.open(UnixDomainSocketAddress.of(socketPath)).use { channel ->
+                        val requests = listOf("time-pos", "duration").mapIndexed { index, property ->
+                            """{"command":["get_property","$property"],"request_id":${index + 1}}"""
+                        }
+                        channel.write(ByteBuffer.wrap((requests.joinToString("\n") + "\n").toByteArray()))
+                        val reader = Channels.newInputStream(channel).bufferedReader()
+                        val answers = mutableMapOf<Int, Double>()
+                        // mpv interleaves event lines with replies; keep reading until both replies arrive.
+                        while (answers.size < 2) {
+                            val reply = Json.parseToJsonElement(reader.readLine() ?: return@use null).jsonObject
+                            val requestId = reply["request_id"]?.jsonPrimitive?.intOrNull ?: continue
+                            answers[requestId] = reply["data"]?.jsonPrimitive?.doubleOrNull ?: return@use null
+                        }
+                        PlaybackPosition(
+                            positionSeconds = answers.getValue(1),
+                            durationSeconds = answers.getValue(2),
+                        )
+                    }
+                } catch (_: IOException) {
+                    null
+                }
+            }
+        }
     }
 
     private suspend fun send(command: List<Any>) = withContext(ioDispatcher) {

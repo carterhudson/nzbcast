@@ -8,6 +8,9 @@ import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.request.put
+import io.ktor.client.request.delete
+import slothstream.shared.ProgressReport
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
@@ -56,10 +59,36 @@ class ServerApi(
         season: Int,
     ): List<EpisodeSummary> = http.get("/shows/$showId/seasons/$season").body()
 
-    suspend fun play(target: PlayTarget): PlayResult = http.post("/play") {
+    suspend fun play(
+        target: PlayTarget,
+        preferredSourceId: String?,
+    ): PlayResult = http.post("/play") {
         contentType(ContentType.Application.Json)
-        setBody(PlayRequest(target))
+        setBody(
+            PlayRequest(
+                target = target,
+                preferredSourceId = preferredSourceId,
+            ),
+        )
     }.body()
+
+    suspend fun addToMyList(title: TitleSummary) {
+        http.put("/my-list") {
+            contentType(ContentType.Application.Json)
+            setBody(title)
+        }
+    }
+
+    suspend fun removeFromMyList(title: TitleSummary) {
+        http.delete("/my-list/${title.type.name}/${title.tmdbId}")
+    }
+
+    suspend fun reportProgress(report: ProgressReport) {
+        http.post("/progress") {
+            contentType(ContentType.Application.Json)
+            setBody(report)
+        }
+    }
 
     private val images = ConcurrentHashMap<String, ImageBitmap>()
 

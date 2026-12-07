@@ -41,6 +41,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import slothstream.shared.EpisodeSummary
 import slothstream.shared.MediaType
+import slothstream.shared.PlayTarget
+import slothstream.shared.ResumePoint
 import slothstream.shared.Ratings
 import slothstream.shared.SeasonSummary
 import slothstream.shared.TitleDetail
@@ -52,6 +54,8 @@ fun DetailScreen(
     state: DetailUiState,
     loadImage: suspend (String) -> ImageBitmap?,
     onPlayClicked: () -> Unit,
+    onContinueClicked: () -> Unit,
+    onMyListClicked: () -> Unit,
     onRetryClicked: () -> Unit,
     onSeasonClicked: (Int) -> Unit,
     onEpisodeClicked: (EpisodeSummary) -> Unit,
@@ -112,25 +116,25 @@ fun DetailScreen(
                                 text = state.detail.overview,
                                 collapsedLines = if (state.selectedSeason == null) 5 else 3,
                             )
-                            // Shows play from their episode cards; only movies get a Play button.
-                            if (state.selectedSeason == null) {
-                                TvButton(
-                                    modifier = Modifier.focusRequester(primaryAction),
-                                    text = if (state.playStatus == PlayStatus.Finding) "Finding a source…" else "Play",
-                                    onClick = onPlayClicked,
-                                )
-                            } else if (state.playStatus == PlayStatus.Finding) {
-                                Text("Finding a source…")
-                            }
-                            (state.playStatus as? PlayStatus.Failed)?.let {
-                                Text(
-                                    text = it.message,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.error,
-                                    maxLines = 3,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
+                            ActionButtons(
+                                state = state,
+                                primaryAction = primaryAction,
+                                onPlayClicked = onPlayClicked,
+                                onContinueClicked = onContinueClicked,
+                                onMyListClicked = onMyListClicked,
+                            )
+                            // Episode status shows on its card; here only when that card is not on screen.
+                            statusText(state.playStatus)
+                                ?.takeIf { !state.statusIsOnCard() }
+                                ?.let { (text, failed) ->
+                                    Text(
+                                        text = text,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = if (failed) MaterialTheme.colorScheme.error else Color.LightGray,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                         }
                     }
                 }
@@ -140,7 +144,9 @@ fun DetailScreen(
                         selectedSeason = state.selectedSeason,
                         episodes = state.episodes,
                         loadImage = loadImage,
-                        selectedSeasonFocus = primaryAction,
+                        // A Continue button takes first focus when there is one.
+                        selectedSeasonFocus = primaryAction.takeIf { state.detail.resume == null },
+                        playStatus = state.playStatus,
                         onSeasonClicked = onSeasonClicked,
                         onEpisodeClicked = onEpisodeClicked,
                     )
@@ -149,6 +155,65 @@ fun DetailScreen(
             }
         }
     }
+}
+
+/**
+ * Continue (when there is progress), Play (movies), and the My List toggle. Shows have no Play button: they play
+ * from their episode cards. The first button takes [primaryAction].
+ */
+@Composable
+private fun ActionButtons(
+    state: DetailUiState.Loaded,
+    primaryAction: FocusRequester,
+    onPlayClicked: () -> Unit,
+    onContinueClicked: () -> Unit,
+    onMyListClicked: () -> Unit,
+) {
+    val resume = state.detail.resume
+    val isMovie = state.selectedSeason == null
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (resume != null) {
+            TvButton(
+                modifier = Modifier.focusRequester(primaryAction),
+                text = continueLabel(resume),
+                onClick = onContinueClicked,
+            )
+        }
+        if (isMovie) {
+            TvButton(
+                modifier = if (resume == null) Modifier.focusRequester(primaryAction) else Modifier,
+                text = if (resume == null) "Play" else "Start over",
+                onClick = onPlayClicked,
+            )
+        }
+        TvButton(
+            text = if (state.detail.inMyList) "✓ My List" else "+ My List",
+            onClick = onMyListClicked,
+        )
+    }
+}
+
+/** The status line for [status] and whether it is a failure; null when idle. */
+internal fun statusText(status: PlayStatus): Pair<String, Boolean>? = when (status) {
+    PlayStatus.Idle -> null
+    is PlayStatus.Finding -> "Finding a source…" to false
+    is PlayStatus.Failed -> status.message to true
+}
+
+/** True when the status belongs to an episode of the season on screen, whose card shows it. */
+private fun DetailUiState.Loaded.statusIsOnCard(): Boolean {
+    val target = when (val status = playStatus) {
+        PlayStatus.Idle -> return false
+        is PlayStatus.Finding -> status.target
+        is PlayStatus.Failed -> status.target
+    }
+    return target is PlayTarget.Episode && target.season == selectedSeason
+}
+
+private fun continueLabel(resume: ResumePoint): String {
+    val episode = (resume.target as? PlayTarget.Episode)?.let { "S%02dE%02d".format(it.season, it.episode) }
+    val from = resume.positionSeconds.takeIf { it > 0 }?.let { "from ${formatClock(it)}" }
+    return listOfNotNull(if (from == null) "Play" else "Resume", episode, from).joinToString(" ")
 }
 
 /** Truncated synopsis; focus it and press Cross to show or hide the rest. */
@@ -281,6 +346,8 @@ private fun DetailScreenPreview() {
         ),
         loadImage = { null },
         onPlayClicked = {},
+        onContinueClicked = {},
+        onMyListClicked = {},
         onRetryClicked = {},
         onSeasonClicked = {},
         onEpisodeClicked = {},

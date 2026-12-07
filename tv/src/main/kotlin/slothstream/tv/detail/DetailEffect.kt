@@ -1,8 +1,15 @@
 package slothstream.tv.detail
 
+import slothstream.shared.PlayTarget
+import slothstream.tv.player.StartPosition
+
 sealed interface DetailEffect {
+    /** Play [streamUrl] from [start]; report the stop position for [target] and [sourceId] through onPlaybackEnded. */
     data class StartPlayer(
         val streamUrl: String,
         val title: String,
+        val target: PlayTarget,
+        val sourceId: String,
+        val start: StartPosition,
     ) : DetailEffect
 }

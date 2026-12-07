@@ -9,4 +9,6 @@ data class ProgressReport(
     val target: PlayTarget,
     val positionSeconds: Double,
     val durationSeconds: Double,
+    /** The release that played, so a resume can ask for it again. */
+    val sourceId: String? = null,
 )

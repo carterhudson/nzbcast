@@ -12,6 +12,7 @@ object ProgressTable : Table("progress") {
     val durationSeconds = double("duration_seconds")
     val watched = bool("watched")
     val updatedAt = long("updated_at")
+    val sourceId = varchar("source_id", 512).nullable()
     // ponytail: title fields repeat on every row; move them to a titles table if progress grows large.
     val name = varchar("name", 512)
     val year = integer("year").nullable()

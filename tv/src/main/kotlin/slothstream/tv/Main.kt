@@ -92,6 +92,8 @@ fun main() {
                 when (current) {
                     Screen.Home -> {
                         val homeState by homeViewModel.state.collectAsStateWithLifecycle()
+                        // Continue watching and My List change on other screens; refresh whenever Home shows.
+                        LaunchedEffect(Unit) { homeViewModel.onShown() }
                         HomeScreen(
                             state = homeState,
                             loadPoster = api::image,
@@ -128,7 +130,14 @@ fun main() {
                                     is DetailEffect.StartPlayer -> launcher.launchPlayer(
                                         streamUrl = effect.streamUrl,
                                         title = effect.title,
-                                    )
+                                        start = effect.start,
+                                    )?.let { position ->
+                                        detailViewModel.onPlaybackEnded(
+                                            target = effect.target,
+                                            sourceId = effect.sourceId,
+                                            position = position,
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -136,6 +145,8 @@ fun main() {
                             state = detailState,
                             loadImage = api::image,
                             onPlayClicked = detailViewModel::onPlayClicked,
+                            onContinueClicked = detailViewModel::onContinueClicked,
+                            onMyListClicked = detailViewModel::onMyListClicked,
                             onRetryClicked = detailViewModel::onRetryClicked,
                             onSeasonClicked = detailViewModel::onSeasonClicked,
                             onEpisodeClicked = detailViewModel::onEpisodeClicked,

@@ -2,6 +2,12 @@ package slothstream.tv
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import slothstream.tv.player.PlaybackPosition
+import slothstream.tv.player.StartPosition
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.withContext
 import slothstream.tv.input.GamepadReader
 import slothstream.tv.player.MpvRemote
@@ -26,23 +32,40 @@ class AppLauncher(
         onExit = { gamepad.paused = false },
     )
 
-    /** The app keeps the controller and forwards presses to mpv over IPC (see MpvRemote). */
+    /**
+     * Plays [streamUrl] from [start] and returns where playback stopped, or null if mpv never reported a
+     * position. The app keeps the controller and forwards presses to mpv over IPC (see MpvRemote).
+     */
+    // ponytail: progress is saved when mpv exits; a crash or power cut loses that session. Report each poll if it matters.
     suspend fun launchPlayer(
         streamUrl: String,
         title: String,
-    ) = launch(
-        command = listOf(
-            "mpv",
-            "--fs",
-            "--hwdec=auto",
-            "--audio-channels=auto", // pass surround through when the sink has it
-            "--input-ipc-server=${player.socketPath}",
-            "--force-media-title=$title",
-            streamUrl,
-        ),
-        onStart = { player.active = true },
-        onExit = { player.active = false },
-    )
+        start: StartPosition,
+    ): PlaybackPosition? = coroutineScope {
+        var lastPosition: PlaybackPosition? = null
+        val poller = launch {
+            while (true) {
+                delay(5.seconds)
+                player.position()?.let { lastPosition = it }
+            }
+        }
+        launch(
+            command = listOf(
+                "mpv",
+                "--fs",
+                "--hwdec=auto",
+                "--audio-channels=auto", // pass surround through when the sink has it
+                "--input-ipc-server=${player.socketPath}",
+                "--force-media-title=$title",
+                "--start=${start.mpvArgument()}",
+                streamUrl,
+            ),
+            onStart = { player.active = true },
+            onExit = { player.active = false },
+        )
+        poller.cancel()
+        lastPosition
+    }
 
     private suspend fun launch(
         command: List<String>,

@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
@@ -33,6 +34,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import slothstream.shared.EpisodeSummary
+import slothstream.shared.PlayTarget
 import slothstream.shared.SeasonSummary
 import slothstream.tv.ui.TvRow
 
@@ -45,7 +47,8 @@ fun EpisodesSection(
     selectedSeason: Int,
     episodes: EpisodesState,
     loadImage: suspend (String) -> ImageBitmap?,
-    selectedSeasonFocus: FocusRequester,
+    selectedSeasonFocus: FocusRequester?,
+    playStatus: PlayStatus,
     onSeasonClicked: (Int) -> Unit,
     onEpisodeClicked: (EpisodeSummary) -> Unit,
 ) {
@@ -57,7 +60,11 @@ fun EpisodesSection(
             verticalPadding = 4.dp,
         ) { season ->
             SeasonTab(
-                modifier = if (season.number == selectedSeason) Modifier.focusRequester(selectedSeasonFocus) else Modifier,
+                modifier = if (season.number == selectedSeason && selectedSeasonFocus != null) {
+                    Modifier.focusRequester(selectedSeasonFocus)
+                } else {
+                    Modifier
+                },
                 season = season,
                 selected = season.number == selectedSeason,
                 onClick = { onSeasonClicked(season.number) },
@@ -74,6 +81,7 @@ fun EpisodesSection(
             ) { episode ->
                 EpisodeCard(
                     episode = episode,
+                    status = statusText(playStatus)?.takeIf { playStatus.isFor(episode) },
                     loadImage = loadImage,
                     onClick = { onEpisodeClicked(episode) },
                 )
@@ -122,6 +130,7 @@ private fun SeasonTab(
 @Composable
 private fun EpisodeCard(
     episode: EpisodeSummary,
+    status: Pair<String, Boolean>?,
     loadImage: suspend (String) -> ImageBitmap?,
     onClick: () -> Unit,
 ) {
@@ -167,12 +176,40 @@ private fun EpisodeCard(
                     contentScale = ContentScale.Crop,
                 )
             }
+            if (episode.watchedFraction > 0) {
+                // Progress along the bottom edge; full width once watched.
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth(episode.watchedFraction.toFloat().coerceIn(0.05f, 1f))
+                        .height(4.dp)
+                        .background(Color(0xFFE50914)),
+                )
+            }
         }
         Text(
-            text = "${episode.number}. ${episode.name}",
+            text = (if (episode.watchedFraction >= 1.0) "✓ " else "") + "${episode.number}. ${episode.name}",
             style = MaterialTheme.typography.titleSmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        status?.let { (text, failed) ->
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (failed) MaterialTheme.colorScheme.error else Color.LightGray,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
+}
+
+private fun PlayStatus.isFor(episode: EpisodeSummary): Boolean {
+    val target = when (this) {
+        PlayStatus.Idle -> return false
+        is PlayStatus.Finding -> target
+        is PlayStatus.Failed -> target
+    } as? PlayTarget.Episode ?: return false
+    return target.season == episode.season && target.episode == episode.number
 }

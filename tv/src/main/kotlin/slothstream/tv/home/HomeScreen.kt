@@ -30,6 +30,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.key
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -127,7 +128,9 @@ fun HomeScreen(
                             onClick = onRetryClicked,
                         )
                     }
+                    // Keyed by label, so a row appearing above (Continue watching) keeps focus where it is.
                     is HomeUiState.Loaded -> state.rows.forEach { row ->
+                        key(row.label) {
                         TitleRow(
                             label = row.label,
                             titles = row.titles,
@@ -137,6 +140,7 @@ fun HomeScreen(
                             restoreFocus = posterFocus,
                             onPosterFocused = { lastFocusedPoster = it },
                         )
+                        }
                     }
                 }
             }

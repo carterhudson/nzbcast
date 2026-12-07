@@ -16,6 +16,11 @@ import slothstream.shared.MediaType
 import slothstream.shared.PlayResult
 import slothstream.shared.PlayTarget
 import slothstream.shared.TitleSummary
+import slothstream.shared.ProgressReport
+import slothstream.shared.ResumePoint
+import slothstream.tv.player.StartPosition
+import slothstream.shared.TitleDetail
+import slothstream.tv.player.PlaybackPosition
 import slothstream.tv.data.ServerApi
 
 class DetailViewModel(
@@ -37,13 +42,77 @@ class DetailViewModel(
 
     private var episodesJob: Job? = null
 
-    /** Movies only; shows play from their episode cards. */
+    /** Movies only, from the start; shows play from their episode cards. */
     fun onPlayClicked() {
         val detail = (mutableState.value as? DetailUiState.Loaded)?.detail ?: return
         play(
             target = PlayTarget.Movie(detail.summary.tmdbId),
             label = detail.summary.name,
+            resume = null,
         )
+    }
+
+    fun onContinueClicked() {
+        val detail = (mutableState.value as? DetailUiState.Loaded)?.detail ?: return
+        val resume = detail.resume ?: return
+        play(
+            target = resume.target,
+            label = playerLabel(detail, resume.target),
+            resume = resume,
+        )
+    }
+
+    fun onMyListClicked() {
+        val detail = (mutableState.value as? DetailUiState.Loaded)?.detail ?: return
+        val adding = !detail.inMyList
+        updateDetail { it.copy(inMyList = adding) } // optimistic; reverted below if the server refuses
+        scope.launch {
+            try {
+                if (adding) api.addToMyList(detail.summary) else api.removeFromMyList(detail.summary)
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (_: Exception) {
+                updateDetail { it.copy(inMyList = !adding) }
+            }
+        }
+    }
+
+    /** Saves where playback stopped, then refreshes the resume point and episode progress. */
+    fun onPlaybackEnded(
+        target: PlayTarget,
+        sourceId: String,
+        position: PlaybackPosition,
+    ) {
+        scope.launch {
+            try {
+                api.reportProgress(
+                    ProgressReport(
+                        title = title,
+                        target = target,
+                        positionSeconds = position.positionSeconds,
+                        durationSeconds = position.durationSeconds,
+                        sourceId = sourceId,
+                    ),
+                )
+                val fresh = api.detail(title)
+                updateDetail { it.copy(resume = fresh.resume) }
+                val season = (mutableState.value as? DetailUiState.Loaded)?.selectedSeason ?: return@launch
+                val episodes = api.episodes(
+                    showId = title.tmdbId,
+                    season = season,
+                )
+                mutableState.update { current ->
+                    (current as? DetailUiState.Loaded)
+                        ?.takeIf { it.selectedSeason == season }
+                        ?.copy(episodes = EpisodesState.Loaded(episodes))
+                        ?: current
+                }
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (_: Exception) {
+                // ponytail: a lost progress report is not retried; the next playback reports again.
+            }
+        }
     }
 
     fun onSeasonClicked(season: Int) {
@@ -52,28 +121,36 @@ class DetailViewModel(
         loadEpisodes(season)
     }
 
+    /** Picks up where it stopped if this is the episode in progress, else plays from the start. */
     fun onEpisodeClicked(episode: EpisodeSummary) {
         val detail = (mutableState.value as? DetailUiState.Loaded)?.detail ?: return
+        val target = PlayTarget.Episode(
+            tmdbId = detail.summary.tmdbId,
+            season = episode.season,
+            episode = episode.number,
+        )
         play(
-            target = PlayTarget.Episode(
-                tmdbId = detail.summary.tmdbId,
-                season = episode.season,
-                episode = episode.number,
-            ),
-            label = "${detail.summary.name} · S%02dE%02d · %s".format(episode.season, episode.number, episode.name),
+            target = target,
+            label = "${playerLabel(detail, target)} · ${episode.name}",
+            resume = detail.resume?.takeIf { it.target == target },
         )
     }
 
+    /** Plays [target]; with a [resume] point, asks for its release first and starts where it stopped. */
     private fun play(
         target: PlayTarget,
         label: String,
+        resume: ResumePoint?,
     ) {
         val loaded = mutableState.value as? DetailUiState.Loaded ?: return
-        if (loaded.playStatus == PlayStatus.Finding) return
-        setPlayStatus(PlayStatus.Finding)
+        if (loaded.playStatus is PlayStatus.Finding) return
+        setPlayStatus(PlayStatus.Finding(target))
         scope.launch {
             val result = try {
-                api.play(target)
+                api.play(
+                    target = target,
+                    preferredSourceId = resume?.sourceId,
+                )
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
@@ -89,16 +166,25 @@ class DetailViewModel(
                         DetailEffect.StartPlayer(
                             streamUrl = result.streamUrl,
                             title = label,
+                            target = target,
+                            sourceId = result.source.id,
+                            start = resume?.let { resumeStart(it, playedSourceId = result.source.id) }
+                                ?: StartPosition.AtSeconds(0.0),
                         ),
                     )
                 }
                 is PlayResult.Failed -> setPlayStatus(
                     PlayStatus.Failed(
-                        if (result.tried.isEmpty()) result.reason else "${result.tried.size} releases failed: ${result.reason}",
+                        target = target,
+                        message = if (result.tried.isEmpty()) result.reason else "No working release (${result.tried.size} tried)",
                     ),
                 )
             }
         }
+    }
+
+    private fun updateDetail(change: (TitleDetail) -> TitleDetail) = mutableState.update { current ->
+        (current as? DetailUiState.Loaded)?.let { it.copy(detail = change(it.detail)) } ?: current
     }
 
     private fun setPlayStatus(status: PlayStatus) = mutableState.update { current ->
@@ -156,4 +242,13 @@ class DetailViewModel(
             }
         }
     }
+}
+
+/** "Frieren" for a movie, "Frieren · S01E08" for an episode. */
+private fun playerLabel(
+    detail: TitleDetail,
+    target: PlayTarget,
+): String = when (target) {
+    is PlayTarget.Movie -> detail.summary.name
+    is PlayTarget.Episode -> "${detail.summary.name} · S%02dE%02d".format(target.season, target.episode)
 }

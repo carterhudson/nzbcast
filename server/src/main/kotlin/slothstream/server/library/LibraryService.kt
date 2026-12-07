@@ -81,6 +81,7 @@ class LibraryService(private val database: Database) {
             it[durationSeconds] = report.durationSeconds
             it[watched] = report.durationSeconds > 0 && report.positionSeconds >= report.durationSeconds * WATCHED_FRACTION
             it[updatedAt] = System.currentTimeMillis()
+            it[sourceId] = report.sourceId
             it[name] = report.title.name
             it[year] = report.title.year
             it[posterUrl] = report.title.posterUrl
@@ -117,7 +118,14 @@ class LibraryService(private val database: Database) {
     ): ResumePoint? {
         val latest = query { titleProgress(type, tmdbId).maxByOrNull { it[ProgressTable.updatedAt] } } ?: return null
         val target = latest.target()
-        if (!latest[ProgressTable.watched]) return ResumePoint(target, latest[ProgressTable.positionSeconds])
+        if (!latest[ProgressTable.watched]) {
+            return ResumePoint(
+                target = target,
+                positionSeconds = latest[ProgressTable.positionSeconds],
+                durationSeconds = latest[ProgressTable.durationSeconds],
+                sourceId = latest[ProgressTable.sourceId],
+            )
+        }
         val episode = target as? PlayTarget.Episode ?: return null
         return nextEpisode(episode, seasons)?.let { ResumePoint(it, positionSeconds = 0.0) }
     }
@@ -156,7 +164,8 @@ class LibraryService(private val database: Database) {
                 url = "jdbc:sqlite:$file",
                 driver = "org.sqlite.JDBC",
             )
-            transaction(database) { SchemaUtils.create(MyListTable, ProgressTable) }
+            // Adds tables and columns introduced since the file was created; never drops anything.
+            transaction(database) { SchemaUtils.createMissingTablesAndColumns(MyListTable, ProgressTable) }
             return LibraryService(database)
         }
     }

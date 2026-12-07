@@ -36,15 +36,21 @@ class LibraryServiceTest {
             target = PlayTarget.Episode(tmdbId = 7, season = season, episode = episode),
             positionSeconds = positionSeconds,
             durationSeconds = 1_000.0,
+            sourceId = "release-a",
         ),
     )
 
     @Test
-    fun partlyWatchedEpisodeResumesFromItsPosition() = runTest {
+    fun partlyWatchedEpisodeResumesFromItsPositionOnItsRelease() = runTest {
         watch(season = 1, episode = 1, positionSeconds = 300.0)
 
         assertEquals(
-            expected = ResumePoint(PlayTarget.Episode(tmdbId = 7, season = 1, episode = 1), 300.0),
+            expected = ResumePoint(
+                target = PlayTarget.Episode(tmdbId = 7, season = 1, episode = 1),
+                positionSeconds = 300.0,
+                durationSeconds = 1_000.0,
+                sourceId = "release-a",
+            ),
             actual = library.resumePoint(MediaType.SHOW, 7, seasons),
         )
         assertEquals(
