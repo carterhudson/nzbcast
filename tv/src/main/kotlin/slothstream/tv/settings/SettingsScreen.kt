@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -13,12 +14,14 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import slothstream.tv.home.TvButton
+import slothstream.tv.ui.QrCode
 import slothstream.tv.ui.SCREEN_MARGIN
 
 @Composable
@@ -43,10 +46,19 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.headlineLarge,
                 )
                 Section("Server") {
-                    Text(
-                        text = state.settingsUrl,
-                        style = MaterialTheme.typography.headlineSmall,
-                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(24.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        QrCode(
+                            modifier = Modifier.size(160.dp),
+                            text = state.settingsUrl,
+                        )
+                        Text(
+                            text = "Scan with a phone, or open\n${state.settingsUrl}",
+                            style = MaterialTheme.typography.headlineSmall,
+                        )
+                    }
                 }
                 Section("Audio output") {
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {

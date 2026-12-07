@@ -21,6 +21,7 @@ dependencies {
     implementation(libs.ktor.client.content.negotiation)
     implementation(libs.ktor.serialization.json)
     implementation(libs.coroutines.swing)
+    implementation(libs.zxing.core)
     testImplementation(kotlin("test"))
     testImplementation(libs.coroutines.test)
 }
