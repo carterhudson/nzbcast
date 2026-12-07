@@ -41,6 +41,7 @@ class AppLauncher(
         streamUrl: String,
         title: String,
         start: StartPosition,
+        anime: Boolean,
     ): PlaybackPosition? = coroutineScope {
         var lastPosition: PlaybackPosition? = null
         val poller = launch {
@@ -58,6 +59,8 @@ class AppLauncher(
                 "--input-ipc-server=${player.socketPath}",
                 "--force-media-title=$title",
                 "--start=${start.mpvArgument()}",
+                // Subtitles stay off (mpv.conf) except forced ones; anime plays in Japanese with English subtitles.
+                *if (anime) arrayOf("--alang=ja,jpn,en,eng", "--slang=en,eng") else emptyArray(),
                 streamUrl,
             ),
             onStart = { player.active = true },

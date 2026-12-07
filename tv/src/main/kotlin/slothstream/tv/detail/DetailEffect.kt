@@ -11,5 +11,6 @@ sealed interface DetailEffect {
         val target: PlayTarget,
         val sourceId: String,
         val start: StartPosition,
+        val anime: Boolean,
     ) : DetailEffect
 }

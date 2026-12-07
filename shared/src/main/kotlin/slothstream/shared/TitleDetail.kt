@@ -16,4 +16,6 @@ data class TitleDetail(
     val resume: ResumePoint? = null,
     /** A finished movie, or a show with every regular-season episode watched. */
     val watched: Boolean = false,
+    /** Japanese animation: plays with Japanese audio and English subtitles. */
+    val anime: Boolean = false,
 )

@@ -50,4 +50,4 @@ class TmdbClient(private val http: HttpClient) {
     }
 }
 
-private const val ANIMATION_GENRE_ID = 16
+internal const val ANIMATION_GENRE_ID = 16

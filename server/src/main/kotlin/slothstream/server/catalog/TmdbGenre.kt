@@ -3,4 +3,7 @@ package slothstream.server.catalog
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class TmdbGenre(val name: String)
+data class TmdbGenre(
+    val id: Int = 0,
+    val name: String,
+)

@@ -177,6 +177,7 @@ fun main() {
                                         streamUrl = effect.streamUrl,
                                         title = effect.title,
                                         start = effect.start,
+                                        anime = effect.anime,
                                     )?.let { position ->
                                         detailViewModel.onPlaybackEnded(
                                             target = effect.target,

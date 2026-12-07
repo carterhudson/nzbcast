@@ -17,6 +17,7 @@ data class TmdbDetail(
     @SerialName("poster_path") val posterPath: String? = null,
     @SerialName("backdrop_path") val backdropPath: String? = null,
     val genres: List<TmdbGenre> = emptyList(),
+    @SerialName("original_language") val originalLanguage: String? = null,
     val seasons: List<TmdbSeason> = emptyList(),
     @SerialName("external_ids") val externalIds: TmdbExternalIds? = null,
 )

@@ -161,6 +161,7 @@ internal fun TmdbDetail.toTitleDetail(
     overview = overview,
     runtimeMinutes = runtime ?: episodeRunTime.firstOrNull(),
     genres = genres.map { it.name },
+    anime = originalLanguage == "ja" && genres.any { it.id == ANIMATION_GENRE_ID },
     backdropUrl = backdropPath?.let { "$BACKDROP_BASE_URL$it" },
     imdbId = externalIds?.imdbId,
     ratings = ratings,

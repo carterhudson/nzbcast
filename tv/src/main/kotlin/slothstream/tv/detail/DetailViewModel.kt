@@ -309,6 +309,7 @@ class DetailViewModel(
                             sourceId = result.source.id,
                             start = resume?.let { resumeStart(it, playedSourceId = result.source.id) }
                                 ?: StartPosition.AtSeconds(0.0),
+                            anime = (mutableState.value as? DetailUiState.Loaded)?.detail?.anime == true,
                         ),
                     )
                 }
