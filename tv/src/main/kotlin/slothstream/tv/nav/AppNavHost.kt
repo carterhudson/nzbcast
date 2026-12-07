@@ -1,6 +1,8 @@
 package slothstream.tv.nav
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.tween
@@ -31,8 +33,15 @@ fun AppNavHost(
         AnimatedContent(
             targetState = navigator.current,
             transitionSpec = {
-                fadeIn(tween(durationMillis = SCREEN_FADE_MILLIS)) togetherWith
-                    fadeOut(tween(durationMillis = SCREEN_FADE_MILLIS))
+                val screens = listOf(initialState, targetState)
+                // Home and a title share a backdrop and name; the screens' own parts move (see slideWithScreen and
+                // fadeWithScreen) rather than the whole screen fading, which would fade the backdrop too.
+                if (screens.any { it == Screen.Home } && screens.any { it is Screen.Detail }) {
+                    EnterTransition.None togetherWith ExitTransition.None
+                } else {
+                    fadeIn(tween(durationMillis = SCREEN_FADE_MILLIS)) togetherWith
+                        fadeOut(tween(durationMillis = SCREEN_FADE_MILLIS))
+                }
             },
         ) { screen ->
             CompositionLocalProvider(

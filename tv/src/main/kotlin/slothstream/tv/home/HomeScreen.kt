@@ -1,6 +1,11 @@
 package slothstream.tv.home
 
 import slothstream.tv.ui.SnappingRows
+import slothstream.tv.ui.SlothColors
+import slothstream.tv.ui.slideWithScreen
+import slothstream.tv.ui.fadeWithScreen
+import slothstream.tv.ui.ScreenBackground
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
@@ -63,8 +68,14 @@ fun HomeScreen(
     }
 
     SlothTheme {
-        Surface(modifier = Modifier.fillMaxSize()) {
+        // See-through, so the backdrop morphing in from the screen before shows; ScreenBackground fades in under it.
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = Color.Transparent,
+            contentColor = SlothColors.PaleBark,
+        ) {
             Box(modifier = Modifier.fillMaxSize()) {
+                ScreenBackground()
                 HeroBackdrop(
                     url = (state as? HomeUiState.Loaded)?.hero?.backdropUrl,
                     loadImage = loadImage,
@@ -80,6 +91,7 @@ fun HomeScreen(
                         ),
                 ) {
                     TopBar(
+                        modifier = Modifier.fadeWithScreen(),
                         searchButton = searchButton,
                         onSearchClicked = onSearchClicked,
                         onSettingsClicked = onSettingsClicked,
@@ -108,7 +120,9 @@ fun HomeScreen(
                             HeroText(state.hero)
 
                             SnappingRows(
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .slideWithScreen(),
                             ) { rowModifier ->
                                 // Keyed by label, so a row appearing above (Continue watching) keeps focus where it is.
                                 state.rows.forEach { row ->

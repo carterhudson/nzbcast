@@ -31,7 +31,10 @@ internal fun DetailBackdrop(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .sharedBetweenScreens(backdropKey(url)),
+            .sharedBetweenScreens(
+                key = backdropKey(url),
+                inFront = false,
+            ),
     ) {
         image?.let {
             Image(

@@ -31,6 +31,8 @@ import slothstream.shared.TitleDetail
 import slothstream.tv.ui.SlothColors
 import slothstream.tv.ui.TitleFacts
 import slothstream.tv.ui.backdropKey
+import slothstream.tv.ui.factsKey
+import slothstream.tv.ui.fadeWithScreen
 import slothstream.tv.ui.sharedBetweenScreens
 import slothstream.tv.ui.titleKey
 
@@ -55,9 +57,14 @@ internal fun HeroText(hero: TitleDetail?) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        TitleFacts(hero)
+        TitleFacts(
+            detail = hero,
+            modifier = Modifier.sharedBetweenScreens(factsKey(hero.summary)),
+        )
         Text(
-            modifier = Modifier.widthIn(max = 460.dp),
+            modifier = Modifier
+                .widthIn(max = 460.dp)
+                .fadeWithScreen(),
             // TMDB synopses sometimes carry blank lines, which would spend one of the two lines on nothing.
             text = hero.overview
                 .replace(Regex("\\s+"), " ")
@@ -83,7 +90,18 @@ internal fun BoxScope.HeroBackdrop(
         modifier = Modifier
             .align(Alignment.TopEnd)
             .fillMaxWidth(0.66f)
-            .aspectRatio(16f / 9f),
+            .aspectRatio(16f / 9f)
+            // The image and its fades move as one, so the edges stay soft as it grows into the title's page.
+            .then(
+                if (url != null) {
+                    Modifier.sharedBetweenScreens(
+                        key = backdropKey(url),
+                        inFront = false,
+                    )
+                } else {
+                    Modifier
+                },
+            ),
     ) {
         Crossfade(
             targetState = url,
@@ -95,9 +113,7 @@ internal fun BoxScope.HeroBackdrop(
             )
             backdrop?.let { image ->
                 Image(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .then(if (backdropUrl != null) Modifier.sharedBetweenScreens(backdropKey(backdropUrl)) else Modifier),
+                    modifier = Modifier.fillMaxSize(),
                     bitmap = image,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,

@@ -16,12 +16,13 @@ import slothstream.tv.ui.TvButton
 
 @Composable
 internal fun TopBar(
+    modifier: Modifier = Modifier,
     searchButton: FocusRequester,
     onSearchClicked: () -> Unit,
     onSettingsClicked: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {

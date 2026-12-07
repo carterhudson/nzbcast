@@ -74,6 +74,13 @@ fun main(args: Array<String>) = runBlocking {
         content = homeScreen,
     )
 
+    renderTransition(
+        file = File(outputDirectory, "transition-home-to-title.png"),
+        api = api,
+        hero = hero,
+        homeScreen = homeScreen,
+    )
+
     val titles = home.rows.flatMap { it.titles }
     listOf(
         titles.first { it.type == MediaType.MOVIE },

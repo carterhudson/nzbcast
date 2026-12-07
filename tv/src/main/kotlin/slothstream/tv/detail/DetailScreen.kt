@@ -28,7 +28,11 @@ import slothstream.shared.TitleDetail
 import slothstream.shared.TitleSummary
 import slothstream.tv.home.TitleRow
 import slothstream.tv.ui.SCREEN_MARGIN
+import androidx.compose.ui.graphics.Color
+import slothstream.tv.ui.ScreenBackground
 import slothstream.tv.ui.SlothColors
+import slothstream.tv.ui.factsKey
+import slothstream.tv.ui.fadeWithScreen
 import slothstream.tv.ui.SnappingRows
 import slothstream.tv.ui.TitleFacts
 import slothstream.tv.ui.TvButton
@@ -59,8 +63,14 @@ fun DetailScreen(
     }
 
     SlothTheme {
-        Surface(modifier = Modifier.fillMaxSize()) {
+        // See-through, so the backdrop morphing in from the screen before shows; ScreenBackground fades in under it.
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = Color.Transparent,
+            contentColor = SlothColors.PaleBark,
+        ) {
             Box {
+                ScreenBackground()
                 detail?.backdropUrl?.let { url ->
                     DetailBackdrop(
                         url = url,
@@ -92,12 +102,16 @@ fun DetailScreen(
                                 style = MaterialTheme.typography.displaySmall,
                             )
                             if (detail != null) {
-                                TitleFacts(detail)
+                                TitleFacts(
+                                detail = detail,
+                                modifier = Modifier.sharedBetweenScreens(factsKey(summary)),
+                            )
                                 detail.genres
                                     .take(3)
                                     .takeIf { it.isNotEmpty() }
                                     ?.let { genres ->
                                         Text(
+                                            modifier = Modifier.fadeWithScreen(),
                                             text = genres.joinToString(", "),
                                             style = MaterialTheme.typography.titleMedium,
                                             color = SlothColors.Lichen,
@@ -118,7 +132,9 @@ fun DetailScreen(
                             }
                             is DetailUiState.Loaded -> {
                                 Column(
-                                    modifier = Modifier.fillMaxWidth(0.55f),
+                                    modifier = Modifier
+                                        .fillMaxWidth(0.55f)
+                                        .fadeWithScreen(),
                                     verticalArrangement = Arrangement.spacedBy(16.dp),
                                 ) {
                                     ExpandableOverview(
@@ -147,19 +163,21 @@ fun DetailScreen(
                                 }
 
                                 if (state.selectedSeason != null && state.episodes != null) {
-                                    EpisodesSection(
-                                        seasons = state.detail.seasons,
-                                        selectedSeason = state.selectedSeason,
-                                        episodes = state.episodes,
-                                        loadImage = loadImage,
-                                        // A Continue button takes first focus when there is one.
-                                        selectedSeasonFocus = primaryAction.takeIf { state.detail.resume == null },
-                                        playStatus = state.playStatus,
-                                        onSeasonClicked = onSeasonClicked,
-                                        onEpisodeClicked = onEpisodeClicked,
-                                        onEpisodeFocusChanged = onEpisodeFocusChanged,
-                                        onSeasonFocusChanged = onSeasonFocusChanged,
-                                    )
+                                    Box(modifier = Modifier.fadeWithScreen()) {
+                                        EpisodesSection(
+                                            seasons = state.detail.seasons,
+                                            selectedSeason = state.selectedSeason,
+                                            episodes = state.episodes,
+                                            loadImage = loadImage,
+                                            // A Continue button takes first focus when there is one.
+                                            selectedSeasonFocus = primaryAction.takeIf { state.detail.resume == null },
+                                            playStatus = state.playStatus,
+                                            onSeasonClicked = onSeasonClicked,
+                                            onEpisodeClicked = onEpisodeClicked,
+                                            onEpisodeFocusChanged = onEpisodeFocusChanged,
+                                            onSeasonFocusChanged = onSeasonFocusChanged,
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -171,7 +189,7 @@ fun DetailScreen(
                         ?.takeIf { it.isNotEmpty() }
                         ?.let { similar ->
                             TitleRow(
-                                modifier = sectionModifier,
+                                modifier = sectionModifier.fadeWithScreen(),
                                 label = "More like this",
                                 titles = similar,
                                 loadPoster = loadImage,
