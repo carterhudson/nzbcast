@@ -120,9 +120,26 @@ internal fun parsePropfind(xml: String): List<DavFile> {
     val responses = document.getElementsByTagNameNS("DAV:", "response")
     return (0 until responses.length).mapNotNull { index ->
         val response = responses.item(index) as Element
-        val href = response.getElementsByTagNameNS("DAV:", "href").item(0)?.textContent ?: return@mapNotNull null
-        val size = response.getElementsByTagNameNS("DAV:", "getcontentlength").item(0)?.textContent?.toLongOrNull()
+
+        val href = response
+            .getElementsByTagNameNS(
+                "DAV:",
+                "href"
+            )
+            .item(0)
+            ?.textContent
+            ?: return@mapNotNull null
+
+        val size = response
+            .getElementsByTagNameNS(
+                "DAV:",
+                "getcontentlength"
+            )
+            .item(0)
+            ?.textContent
+            ?.toLongOrNull()
             ?: return@mapNotNull null // folders have no length
+
         DavFile(
             // URI.path decodes %XX but keeps "+"; URLDecoder would turn "DD+5.1" into "DD 5.1".
             path = URI(href).path ?: href,
