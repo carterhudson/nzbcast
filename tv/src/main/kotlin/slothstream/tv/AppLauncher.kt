@@ -12,6 +12,7 @@ import kotlinx.coroutines.withContext
 import slothstream.tv.input.GamepadReader
 import slothstream.tv.player.MpvRemote
 import java.io.IOException
+import java.awt.Toolkit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -27,7 +28,13 @@ class AppLauncher(
 
     /** Moonlight reads the controller itself, so the app stops reading it until Moonlight exits. */
     suspend fun launchMoonlight() = launch(
-        command = listOf("flatpak", "run", "com.moonlight_stream.Moonlight"),
+        command = listOf(
+            "flatpak",
+            "run",
+            // Moonlight's menus are sized for a monitor; on a 4K TV they are unreadable without scaling.
+            "--env=QT_SCALE_FACTOR=${moonlightScale()}",
+            "com.moonlight_stream.Moonlight",
+        ),
         onStart = { gamepad.paused = true },
         onExit = { gamepad.paused = false },
     )
@@ -101,3 +108,6 @@ class AppLauncher(
         }
     }
 }
+
+/** Scales Moonlight's menus to look as they would on a 1080p screen. */
+private fun moonlightScale(): Double = (Toolkit.getDefaultToolkit().screenSize.width / 1920.0).coerceAtLeast(1.0)
