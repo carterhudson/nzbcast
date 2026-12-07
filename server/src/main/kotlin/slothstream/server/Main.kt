@@ -76,6 +76,7 @@ fun appModule(settings: Settings) = module {
                 apiKey = settings.newznabApiKey,
             ),
             language = settings.language,
+            library = get(),
         )
     }
     single {

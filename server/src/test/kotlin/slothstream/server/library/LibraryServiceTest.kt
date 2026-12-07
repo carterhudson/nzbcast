@@ -121,4 +121,15 @@ class LibraryServiceTest {
         watch(season = 1, episode = 1, positionSeconds = 400.0)
         assertEquals(listOf(show), library.continueWatching())
     }
+
+    @Test
+    fun failedReleasesSurviveReopening() = runTest {
+        val file = createTempDirectory().resolve("library.db")
+        LibraryService.open(file).markReleaseFailed("dead-release")
+
+        assertEquals(
+            expected = setOf("dead-release"),
+            actual = LibraryService.open(file).failedReleases(),
+        )
+    }
 }

@@ -258,6 +258,21 @@ class LibraryService(private val database: Database) {
         .where { (ProgressTable.type eq type.name) and (ProgressTable.tmdbId eq tmdbId) }
         .toList()
 
+    suspend fun failedReleases(): Set<String> = query {
+        FailedReleaseTable
+            .selectAll()
+            .map { it[FailedReleaseTable.guid] }
+            .toSet()
+    }
+
+    suspend fun markReleaseFailed(guid: String) = query {
+        FailedReleaseTable.upsert {
+            it[FailedReleaseTable.guid] = guid
+            it[failedAt] = System.currentTimeMillis()
+        }
+        Unit
+    }
+
     private suspend fun <T> query(block: () -> T): T = withContext(Dispatchers.IO) { transaction(database) { block() } }
 
     companion object {
@@ -269,7 +284,12 @@ class LibraryService(private val database: Database) {
                 driver = "org.sqlite.JDBC",
             )
             // Adds tables and columns introduced since the file was created; never drops anything.
-            transaction(database) { SchemaUtils.createMissingTablesAndColumns(MyListTable, ProgressTable, ContinueHiddenTable) }
+            transaction(database) { SchemaUtils.createMissingTablesAndColumns(
+                    MyListTable,
+                    ProgressTable,
+                    ContinueHiddenTable,
+                    FailedReleaseTable,
+                ) }
             return LibraryService(database)
         }
     }

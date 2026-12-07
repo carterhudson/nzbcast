@@ -3,6 +3,7 @@ package slothstream.server.sources
 import kotlinx.coroutines.CancellationException
 import slothstream.server.Outcome
 import slothstream.server.catalog.TmdbClient
+import slothstream.server.library.LibraryService
 import slothstream.shared.PlayTarget
 import slothstream.shared.Source
 import java.time.Duration
@@ -13,10 +14,10 @@ class SourceService(
     private val tmdb: TmdbClient,
     private val indexer: NewznabClient,
     private val language: Language,
+    private val library: LibraryService,
 ) {
-    // ponytail: in-memory; failed releases and the id -> NZB map reset on restart. Move to SQLite with the watchlist.
+    // Filled by each listing, which every play and the source picker start with, so it need not survive a restart.
     private val itemsById = ConcurrentHashMap<String, NewznabItem>()
-    private val failedIds = ConcurrentHashMap.newKeySet<String>()
 
     suspend fun sources(target: PlayTarget): Outcome<List<Source>> = try {
         val items = when (target) {
@@ -39,7 +40,7 @@ class SourceService(
         Outcome.Ok(
             rankSources(
                 items = items,
-                failedIds = failedIds,
+                failedIds = library.failedReleases(),
                 now = ZonedDateTime.now(),
                 language = language,
             ),
@@ -55,9 +56,7 @@ class SourceService(
 
     fun item(sourceId: String): NewznabItem? = itemsById[sourceId]
 
-    fun markFailed(sourceId: String) {
-        failedIds += sourceId
-    }
+    suspend fun markFailed(sourceId: String) = library.markReleaseFailed(sourceId)
 }
 
 private val RESOLUTION = Regex("""(?i)\b(2160|1080|720|576|480)[pi]\b""")
