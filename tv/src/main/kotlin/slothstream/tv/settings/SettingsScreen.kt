@@ -1,6 +1,8 @@
 package slothstream.tv.settings
 
 import androidx.compose.desktop.ui.tooling.preview.Preview
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,11 +36,14 @@ fun SettingsScreen(
     LaunchedEffect(Unit) { firstButton.requestFocus() }
     MaterialTheme(colorScheme = darkColorScheme()) {
         Surface(modifier = Modifier.fillMaxSize()) {
+            // Scrolls, so sections below the fold get their full height and come into view as focus moves there.
             Column(
-                modifier = Modifier.padding(
-                    horizontal = SCREEN_MARGIN,
-                    vertical = 27.dp,
-                ),
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(
+                        horizontal = SCREEN_MARGIN,
+                        vertical = 27.dp,
+                    ),
                 verticalArrangement = Arrangement.spacedBy(32.dp),
             ) {
                 Text(
