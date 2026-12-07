@@ -1,12 +1,12 @@
 package slothstream.tv.detail
 
+import slothstream.tv.ui.rememberImage
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -23,12 +23,10 @@ internal fun DetailBackdrop(
     url: String,
     loadImage: suspend (String) -> ImageBitmap?,
 ) {
-    val image by produceState<ImageBitmap?>(
-        initialValue = null,
-        key1 = url,
-    ) {
-        value = loadImage(url)
-    }
+    val image by rememberImage(
+        url = url,
+        loadImage = loadImage,
+    )
 
     Box(
         modifier = Modifier

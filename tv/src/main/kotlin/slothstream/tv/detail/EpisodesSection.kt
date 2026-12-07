@@ -1,13 +1,13 @@
 package slothstream.tv.detail
 
+import slothstream.tv.ui.rememberImage
+import slothstream.tv.ui.focusRing
 import androidx.compose.ui.focus.onFocusChanged
 import slothstream.tv.ui.SlothColors
 import slothstream.tv.ui.TvButton
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -17,14 +17,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
@@ -34,7 +32,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,7 +42,6 @@ import slothstream.shared.SeasonSummary
 import slothstream.tv.ui.TvRow
 
 private val StillShape = RoundedCornerShape(6.dp)
-private val FocusRingShape = RoundedCornerShape(10.dp)
 
 /** A row of season tabs over a row of episode cards, both moved through with the D-pad. */
 @Composable
@@ -132,22 +128,15 @@ private fun EpisodeCard(
     val focused by interactionSource.collectIsFocusedAsState()
     val currentOnFocusChanged by rememberUpdatedState(onFocusChanged)
     LaunchedEffect(focused) { currentOnFocusChanged(focused) }
-    val still by produceState<ImageBitmap?>(
-        initialValue = null,
-        key1 = episode.stillUrl,
-    ) {
-        value = episode.stillUrl?.let { loadImage(it) }
-    }
+    val still by rememberImage(
+        url = episode.stillUrl,
+        loadImage = loadImage,
+    )
     Column(
         modifier = Modifier
             .width(184.dp)
             .scale(if (focused) 1.06f else 1f)
-            .border(
-                width = 2.dp,
-                color = if (focused) SlothColors.Ochre else Color.Transparent,
-                shape = FocusRingShape,
-            )
-            .padding(4.dp)
+            .focusRing(focused)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,

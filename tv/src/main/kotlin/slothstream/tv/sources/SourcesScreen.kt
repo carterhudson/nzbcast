@@ -1,5 +1,6 @@
 package slothstream.tv.sources
 
+import slothstream.tv.ui.SlothColors
 import androidx.compose.desktop.ui.tooling.preview.Preview
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -110,13 +111,13 @@ private fun SourceRow(
         modifier = modifier
             .fillMaxWidth()
             .background(
-                color = if (focused) Color.White.copy(alpha = 0.12f) else Color.Transparent,
+                color = if (focused) SlothColors.Understory else Color.Transparent,
                 shape = RowShape,
             )
             .border(
                 border = BorderStroke(
                     width = if (focused) 2.dp else 0.dp,
-                    color = if (focused) Color.White else Color.Transparent,
+                    color = if (focused) SlothColors.Ochre else Color.Transparent,
                 ),
                 shape = RowShape,
             )
@@ -140,7 +141,7 @@ private fun SourceRow(
         Text(
             text = facts(source),
             style = MaterialTheme.typography.bodyMedium,
-            color = if (source.previouslyFailed) MaterialTheme.colorScheme.error else Color.LightGray,
+            color = if (source.previouslyFailed) MaterialTheme.colorScheme.error else SlothColors.Lichen,
         )
     }
 }

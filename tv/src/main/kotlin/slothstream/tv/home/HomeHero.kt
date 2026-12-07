@@ -1,5 +1,6 @@
 package slothstream.tv.home
 
+import slothstream.tv.ui.rememberImage
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -89,12 +89,10 @@ internal fun BoxScope.HeroBackdrop(
             targetState = url,
             animationSpec = tween(durationMillis = 700),
         ) { backdropUrl ->
-            val backdrop by produceState<ImageBitmap?>(
-                initialValue = null,
-                key1 = backdropUrl,
-            ) {
-                value = backdropUrl?.let { loadImage(it) }
-            }
+            val backdrop by rememberImage(
+                url = backdropUrl,
+                loadImage = loadImage,
+            )
             backdrop?.let { image ->
                 Image(
                     modifier = Modifier

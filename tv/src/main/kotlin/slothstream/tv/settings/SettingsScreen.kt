@@ -1,5 +1,6 @@
 package slothstream.tv.settings
 
+import slothstream.tv.ui.SlothColors
 import androidx.compose.desktop.ui.tooling.preview.Preview
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -20,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import slothstream.tv.ui.TvButton
 import slothstream.tv.ui.QrCode
@@ -96,7 +96,7 @@ private fun Section(
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,
-            color = Color.LightGray,
+            color = SlothColors.Lichen,
         )
         content()
     }

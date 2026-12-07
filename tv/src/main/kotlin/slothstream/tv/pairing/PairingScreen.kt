@@ -1,5 +1,6 @@
 package slothstream.tv.pairing
 
+import slothstream.tv.ui.SlothColors
 import androidx.compose.desktop.ui.tooling.preview.Preview
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,7 +12,6 @@ import slothstream.tv.ui.SlothTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -37,7 +37,7 @@ fun PairingScreen(state: PairingUiState) {
                         is PairingUiState.Failed -> "Could not pair ${state.name}. Trying again…"
                     },
                     style = MaterialTheme.typography.titleLarge,
-                    color = Color.LightGray,
+                    color = SlothColors.Lichen,
                 )
             }
         }

@@ -1,5 +1,6 @@
 package slothstream.tv.search
 
+import slothstream.tv.ui.SlothColors
 import androidx.compose.desktop.ui.tooling.preview.Preview
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -24,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import slothstream.shared.TitleSummary
@@ -56,7 +56,7 @@ fun SearchScreen(
                 Text(
                     text = state.query.ifEmpty { "Type a title…" },
                     style = MaterialTheme.typography.headlineMedium,
-                    color = if (state.query.isEmpty()) Color.Gray else Color.White,
+                    color = if (state.query.isEmpty()) SlothColors.Lichen else SlothColors.PaleBark,
                 )
                 // Centered rows of 10, 10, 9 and 7 keys stagger like a physical QWERTY keyboard.
                 Column(
@@ -134,7 +134,7 @@ private fun Key(
         contentPadding = PaddingValues(0.dp),
         border = BorderStroke(
             width = if (focused) 3.dp else 1.dp,
-            color = if (focused) Color.White else Color.Gray,
+            color = if (focused) SlothColors.PaleBark else SlothColors.Lichen,
         ),
     ) {
         Text(
