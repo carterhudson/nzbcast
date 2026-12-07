@@ -1,5 +1,6 @@
 package slothstream.server
 
+import slothstream.server.settings.settingsRoutes
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
 import io.ktor.server.application.*
@@ -37,7 +38,11 @@ fun main() {
         factory = CIO,
         port = 8700,
     ) {
-        module(appModule(Settings.fromEnvironment()))
+        val settings = Settings.fromEnvironment()
+        module(
+            dependencies = appModule(settings),
+            settings = settings,
+        )
     }.start(wait = true)
 }
 
@@ -86,7 +91,10 @@ fun appModule(settings: Settings) = module {
     }
 }
 
-fun Application.module(dependencies: Module) {
+fun Application.module(
+    dependencies: Module,
+    settings: Settings,
+) {
     install(Koin) { modules(dependencies) }
     install(ContentNegotiation) { json() }
     val catalog by inject<CatalogService>()
@@ -94,7 +102,9 @@ fun Application.module(dependencies: Module) {
     val playback by inject<PlaybackService>()
     val library by inject<LibraryService>()
     routing {
-        get("/health") { call.respondText("ok") }
+        // "unconfigured" sends the TV to its Settings screen on start.
+        get("/health") { call.respondText(if (settings.missing.isEmpty()) "ok" else "unconfigured") }
+        settingsRoutes(settings)
         get("/home") { call.respondOutcome(catalog.home()) }
         get("/search") {
             val query = call.request.queryParameters["q"]?.takeIf { it.isNotBlank() }

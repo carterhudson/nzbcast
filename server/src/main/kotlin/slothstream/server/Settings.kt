@@ -4,8 +4,9 @@ import java.nio.file.Path
 import kotlin.io.path.Path
 
 /**
- * Everything the server needs from outside, read once at startup from the environment
- * (the systemd unit loads ~/.config/slothstream/server.env).
+ * Everything the server needs from outside, read once at startup from the environment (the systemd unit loads
+ * [environmentFile]). A missing required value starts the server anyway, listed in [missing], so the settings page
+ * can fill it in.
  */
 data class Settings(
     val tmdbReadToken: String,
@@ -17,10 +18,14 @@ data class Settings(
     val nzbDavWebDavUser: String,
     val nzbDavWebDavPassword: String,
     val libraryFile: Path,
+    val environmentFile: Path,
+    val missing: List<String>,
 ) {
     companion object {
         fun fromEnvironment(environment: Map<String, String> = System.getenv()): Settings {
-            fun required(name: String) = environment[name]?.takeIf { it.isNotBlank() } ?: error("$name is not set")
+            val missing = mutableListOf<String>()
+            fun required(name: String) = environment[name]?.takeIf { it.isNotBlank() } ?: "".also { missing += name }
+            val home = environment["HOME"] ?: System.getProperty("user.home")
             return Settings(
                 tmdbReadToken = required("TMDB_READ_TOKEN"),
                 omdbApiKey = environment["OMDB_API_KEY"]?.takeIf { it.isNotBlank() },
@@ -32,9 +37,14 @@ data class Settings(
                 nzbDavWebDavPassword = required("NZBDAV_WEBDAV_PASS"),
                 libraryFile = Path(
                     environment["SLOTHSTREAM_DATA_DIR"]
-                        ?: "${environment["XDG_DATA_HOME"] ?: "${required("HOME")}/.local/share"}/slothstream",
+                        ?: "${environment["XDG_DATA_HOME"] ?: "$home/.local/share"}/slothstream",
                     "library.db",
                 ),
+                environmentFile = Path(
+                    "${environment["XDG_CONFIG_HOME"] ?: "$home/.config"}/slothstream",
+                    "server.env",
+                ),
+                missing = missing,
             )
         }
     }
