@@ -1,5 +1,10 @@
 package slothstream.server.settings
 
+import io.ktor.client.HttpClient
+import kotlinx.coroutines.withTimeoutOrNull
+import org.koin.ktor.ext.inject
+import slothstream.server.sources.IndexerStatus
+import slothstream.server.sources.NewznabClient
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -14,7 +19,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import slothstream.server.Settings
-import slothstream.server.sources.Language
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
@@ -25,46 +29,24 @@ import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * One value in server.env, as the settings form shows it. Secrets are never sent back to the browser. A field with
- * [choices] (value to label) is a drop-down.
- */
-private class Field(
-    val name: String,
-    val label: String,
-    val secret: Boolean,
-    val choices: List<Pair<String, String>> = emptyList(),
-)
-
-private val FIELDS = listOf(
-    Field("TMDB_READ_TOKEN", "TMDB read access token", secret = true),
-    Field("OMDB_API_KEY", "OMDb API key (optional, for ratings)", secret = true),
-    Field("NEWZNAB_URL", "Indexer API URL", secret = false),
-    Field("NEWZNAB_API_KEY", "Indexer API key", secret = true),
-    Field("NZBDAV_URL", "NzbDAV URL", secret = false),
-    Field("NZBDAV_API_KEY", "NzbDAV API key", secret = true),
-    Field("NZBDAV_WEBDAV_USER", "NzbDAV WebDAV user", secret = false),
-    Field("NZBDAV_WEBDAV_PASS", "NzbDAV WebDAV password", secret = true),
-    Field("USENET_HOST", "Usenet provider host (optional; streams without NzbDAV)", secret = false),
-    Field("USENET_PORT", "Usenet port (563 for TLS, 119 plain)", secret = false),
-    Field("USENET_USER", "Usenet user", secret = false),
-    Field("USENET_PASS", "Usenet password", secret = true),
-    Field("USENET_CONNECTIONS", "Usenet connections (your plan's limit, 20 if blank)", secret = false),
-    Field(
-        name = "SLOTHSTREAM_LANGUAGE",
-        label = "Language (audio, releases and anime subtitles)",
-        secret = false,
-        choices = Language.entries.map { it.code to it.label },
-    ),
-)
-
-/**
  * A form on the LAN for the server's keys and addresses, reached from the TV's Settings screen. Saving rewrites
  * server.env and exits; systemd (Restart=always) starts the server again with the new values.
  */
 fun Route.settingsRoutes(settings: Settings) {
+    // Resolved on first request, so the server starts (and /health answers) before it is configured.
+    val http by inject<HttpClient>()
+
     get("/settings") {
+        val values = readEnvironment(settings.environmentFile)
         call.respondText(
-            text = page(readEnvironment(settings.environmentFile), saved = false),
+            text = page(
+                values = values,
+                saved = false,
+                indexerStatus = indexerStatus(
+                    http = http,
+                    values = values,
+                ),
+            ),
             contentType = ContentType.Text.Html,
         )
     }
@@ -88,7 +70,11 @@ fun Route.settingsRoutes(settings: Settings) {
             values = values,
         )
         call.respondText(
-            text = page(values, saved = true),
+            text = page(
+                values = values,
+                saved = true,
+                indexerStatus = null,
+            ),
             contentType = ContentType.Text.Html,
         )
         CoroutineScope(Dispatchers.Default).launch {
@@ -129,9 +115,29 @@ internal fun writeEnvironment(
     file.writeText(lines.joinToString(separator = "\n", postfix = "\n"))
 }
 
+/** The saved indexer's status; null until both its URL and key are set. */
+private suspend fun indexerStatus(
+    http: HttpClient,
+    values: Map<String, String>,
+): IndexerStatus? {
+    val url = values["NEWZNAB_URL"]?.takeIf { it.isNotBlank() } ?: return null
+    val apiKey = values["NEWZNAB_API_KEY"]?.takeIf { it.isNotBlank() } ?: return null
+
+    return withTimeoutOrNull(INDEXER_CHECK_TIMEOUT) {
+        NewznabClient(
+            http = http,
+            baseUrl = url,
+            apiKey = apiKey,
+        ).status()
+    } ?: IndexerStatus.Failed("No answer in ${INDEXER_CHECK_TIMEOUT.inWholeSeconds} seconds")
+}
+
+private val INDEXER_CHECK_TIMEOUT = 10.seconds
+
 private fun page(
     values: Map<String, String>,
     saved: Boolean,
+    indexerStatus: IndexerStatus?,
 ): String = buildString {
     append(
         """
@@ -146,6 +152,10 @@ private fun page(
                   background: #211f26; color: inherit; border: 1px solid #49454f; border-radius: 6px; }
           button { margin-top: 1.5rem; padding: .6rem 1.4rem; font: inherit; border-radius: 6px; }
           .note { color: #a8a4ad; }
+          .hint { display: block; margin-top: .25rem; color: #a8a4ad; font-size: .875rem; }
+          .status { margin: .5rem 0 0; font-size: .875rem; }
+          .working { color: #c8f7c5; }
+          .failed { color: #ffb4ab; }
           .saved { padding: .8rem 1rem; border-radius: 6px; background: #1e4620; color: #c8f7c5; font-weight: 600; }
         </style></head><body>
         <h1>SlothStream settings</h1>
@@ -160,7 +170,7 @@ private fun page(
             val placeholder = if (value.isEmpty()) "Not set" else "Set; leave blank to keep"
             append(
                 """<input id="${field.name}" name="${field.name}" type="password" autocomplete="off" """ +
-                    """placeholder="$placeholder"></label>""",
+                    """placeholder="$placeholder">""",
             )
         } else if (field.choices.isNotEmpty()) {
             append("""<select id="${field.name}" name="${field.name}">""")
@@ -168,13 +178,22 @@ private fun page(
                 val selected = if (choice == value) " selected" else ""
                 append("""<option value="$choice"$selected>$choiceLabel</option>""")
             }
-            append("</select></label>")
+            append("</select>")
         } else {
-            append("""<input id="${field.name}" name="${field.name}" value="${value.escapeHtml()}"></label>""")
+            append("""<input id="${field.name}" name="${field.name}" value="${value.escapeHtml()}">""")
         }
+        field.hint?.let { append("""<span class="hint">${it.escapeHtml()}</span>""") }
+        append("</label>")
+        // The indexer check sits under its key, the last of its fields.
+        if (field.name == "NEWZNAB_API_KEY") indexerStatus?.let { append(it.html()) }
     }
     append("""<button type="submit">Save and restart</button></form></body></html>""")
 }
 
 private fun String.escapeHtml() =
     replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
+
+private fun IndexerStatus.html(): String = when (this) {
+    is IndexerStatus.Working -> """<p class="status working">Connected to ${name.escapeHtml()}; the key works.</p>"""
+    is IndexerStatus.Failed -> """<p class="status failed">Indexer check failed: ${reason.escapeHtml()}</p>"""
+}

@@ -5,6 +5,7 @@ import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.statement.bodyAsText
 import io.ktor.client.statement.readRawBytes
+import kotlinx.coroutines.CancellationException
 import org.w3c.dom.Element
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -31,6 +32,30 @@ class NewznabClient(
         "season" to season.toString(),
         "ep" to episode.toString(),
     )
+
+    /**
+     * Asks the indexer its name, then runs one search: indexers answer their capabilities without a key, so only a
+     * search shows whether the key works.
+     */
+    suspend fun status(): IndexerStatus = try {
+        val caps = http.get(baseUrl) { parameter("t", "caps") }.bodyAsText()
+        val name = Regex("""<server[^>]*\btitle="([^"]*)"""")
+            .find(caps)
+            ?.groupValues
+            ?.get(1)
+            ?.takeIf { it.isNotBlank() }
+            ?: "Indexer"
+
+        search(
+            "t" to "search",
+            "q" to "test",
+        )
+        IndexerStatus.Working(name)
+    } catch (exception: CancellationException) {
+        throw exception
+    } catch (exception: Exception) {
+        IndexerStatus.Failed(exception.message ?: exception::class.simpleName.orEmpty())
+    }
 
     /** The NZB behind a result's link, which already carries the API key. */
     suspend fun nzb(link: String): ByteArray = http
