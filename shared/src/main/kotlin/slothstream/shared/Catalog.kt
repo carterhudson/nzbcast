@@ -16,3 +16,28 @@ data class TitleSummary(
 
 @Serializable
 data class HomeFeed(val trending: List<TitleSummary>)
+
+@Serializable
+data class Ratings(
+    val rottenTomatoesPercent: Int?,
+    val imdbRating: Double?,
+)
+
+@Serializable
+data class SeasonSummary(
+    val number: Int,
+    val name: String,
+    val episodeCount: Int,
+)
+
+@Serializable
+data class TitleDetail(
+    val summary: TitleSummary,
+    val overview: String,
+    val runtimeMinutes: Int?,
+    val genres: List<String>,
+    val backdropUrl: String?,
+    val imdbId: String?,
+    val ratings: Ratings,
+    val seasons: List<SeasonSummary>,
+)

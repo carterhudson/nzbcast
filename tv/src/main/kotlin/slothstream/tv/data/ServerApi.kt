@@ -13,6 +13,9 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.skia.Image
 import slothstream.shared.HomeFeed
+import slothstream.shared.MediaType
+import slothstream.shared.TitleDetail
+import slothstream.shared.TitleSummary
 import java.util.concurrent.ConcurrentHashMap
 
 /** The TV app's view of the SlothStream server. Runs on the same box, so localhost by default. */
@@ -27,14 +30,22 @@ class ServerApi(
 
     suspend fun home(): HomeFeed = http.get("/home").body()
 
-    private val posters = ConcurrentHashMap<String, ImageBitmap>()
+    suspend fun detail(title: TitleSummary): TitleDetail {
+        val type = when (title.type) {
+            MediaType.MOVIE -> "movie"
+            MediaType.SHOW -> "show"
+        }
+        return http.get("/titles/$type/${title.tmdbId}").body()
+    }
 
-    /** Downloads and decodes a poster, cached for the life of the app. Null when it cannot be loaded. */
-    suspend fun poster(url: String): ImageBitmap? {
-        posters[url]?.let { return it }
+    private val images = ConcurrentHashMap<String, ImageBitmap>()
+
+    /** Downloads and decodes a poster or backdrop, cached for the life of the app. Null when it cannot be loaded. */
+    suspend fun image(url: String): ImageBitmap? {
+        images[url]?.let { return it }
         return try {
             Image.makeFromEncoded(http.get(url).readRawBytes()).toComposeImageBitmap()
-                .also { posters[url] = it }
+                .also { images[url] = it }
         } catch (exception: CancellationException) {
             throw exception
         } catch (_: Exception) {

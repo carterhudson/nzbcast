@@ -59,8 +59,12 @@ fun HomeScreen(
     MaterialTheme(colorScheme = darkColorScheme()) {
         Surface(modifier = Modifier.fillMaxSize()) {
             Column(
-                modifier = Modifier.padding(48.dp),
-                verticalArrangement = Arrangement.spacedBy(32.dp),
+                // Android TV's overscan-safe margins.
+                modifier = Modifier.padding(
+                    horizontal = 48.dp,
+                    vertical = 27.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -69,7 +73,7 @@ fun HomeScreen(
                     Text(
                         modifier = Modifier.padding(end = 24.dp),
                         text = "SlothStream",
-                        style = MaterialTheme.typography.displaySmall,
+                        style = MaterialTheme.typography.headlineLarge,
                     )
                     TvButton(
                         modifier = Modifier.focusRequester(firstItem),
@@ -114,10 +118,10 @@ private fun TitleRow(
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(
             text = label,
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.titleLarge,
         )
         LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
             // Room for the focused poster to grow without being clipped.
             contentPadding = PaddingValues(
                 horizontal = 12.dp,
@@ -155,14 +159,14 @@ private fun PosterCard(
     Box(
         modifier = Modifier
             .size(
-                width = 180.dp,
-                height = 270.dp,
+                width = 140.dp,
+                height = 210.dp,
             )
             .scale(if (focused) 1.08f else 1f)
             .clip(PosterShape)
             .border(
                 border = BorderStroke(
-                    width = if (focused) 4.dp else 0.dp,
+                    width = if (focused) 3.dp else 0.dp,
                     color = Color.White,
                 ),
                 shape = PosterShape,
@@ -208,13 +212,13 @@ fun TvButton(
         onClick = onClick,
         interactionSource = interactionSource,
         border = BorderStroke(
-            width = if (focused) 4.dp else 1.dp,
+            width = if (focused) 3.dp else 1.dp,
             color = if (focused) Color.White else Color.Gray,
         ),
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.titleMedium,
         )
     }
 }

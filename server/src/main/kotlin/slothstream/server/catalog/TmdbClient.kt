@@ -19,6 +19,10 @@ class TmdbClient(private val http: HttpClient) {
 
     suspend fun search(query: String): TmdbPage = http.get("search/multi") { parameter("query", query) }.body()
 
+    suspend fun movie(id: Int): TmdbDetail = http.get("movie/$id") { parameter("append_to_response", "external_ids") }.body()
+
+    suspend fun show(id: Int): TmdbDetail = http.get("tv/$id") { parameter("append_to_response", "external_ids") }.body()
+
     companion object {
         fun httpClient(
             readToken: String,
@@ -48,3 +52,34 @@ data class TmdbResult(
     @SerialName("first_air_date") val firstAirDate: String? = null,
     @SerialName("poster_path") val posterPath: String? = null,
 )
+
+/** /movie/{id} or /tv/{id} with external_ids appended. Fields a type lacks stay null or empty. */
+@Serializable
+data class TmdbDetail(
+    val id: Int,
+    val title: String? = null,
+    val name: String? = null,
+    val overview: String = "",
+    val runtime: Int? = null,
+    @SerialName("episode_run_time") val episodeRunTime: List<Int> = emptyList(),
+    @SerialName("release_date") val releaseDate: String? = null,
+    @SerialName("first_air_date") val firstAirDate: String? = null,
+    @SerialName("poster_path") val posterPath: String? = null,
+    @SerialName("backdrop_path") val backdropPath: String? = null,
+    val genres: List<TmdbGenre> = emptyList(),
+    val seasons: List<TmdbSeason> = emptyList(),
+    @SerialName("external_ids") val externalIds: TmdbExternalIds? = null,
+)
+
+@Serializable
+data class TmdbGenre(val name: String)
+
+@Serializable
+data class TmdbSeason(
+    @SerialName("season_number") val seasonNumber: Int,
+    val name: String,
+    @SerialName("episode_count") val episodeCount: Int = 0,
+)
+
+@Serializable
+data class TmdbExternalIds(@SerialName("imdb_id") val imdbId: String? = null)

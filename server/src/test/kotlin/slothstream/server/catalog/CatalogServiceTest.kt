@@ -19,7 +19,8 @@ class CatalogServiceTest {
         status: HttpStatusCode = HttpStatusCode.OK,
         body: String,
     ) = CatalogService(
-        TmdbClient(
+        omdb = null,
+        tmdb = TmdbClient(
             TmdbClient.httpClient(
                 readToken = "token",
                 engine = MockEngine {
@@ -78,5 +79,24 @@ class CatalogServiceTest {
         ).home()
 
         assertIs<Outcome.Unavailable>(outcome)
+    }
+
+    @Test
+    fun omdbRatingsParseRottenTomatoesAndIgnoreUnrated() {
+        val response = OmdbResponse(
+            ratings = listOf(
+                OmdbRating(source = "Internet Movie Database", value = "8.0/10"),
+                OmdbRating(source = "Rotten Tomatoes", value = "93%"),
+            ),
+            imdbRating = "N/A",
+        )
+
+        assertEquals(
+            expected = slothstream.shared.Ratings(
+                rottenTomatoesPercent = 93,
+                imdbRating = null,
+            ),
+            actual = response.toRatings(),
+        )
     }
 }
