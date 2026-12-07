@@ -11,6 +11,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpMethod
 import io.ktor.http.encodeURLParameter
 import io.ktor.http.encodeURLPath
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.w3c.dom.Element
@@ -53,6 +54,23 @@ class NzbDavClient(
             name = slot.name,
             failMessage = slot.failMessage,
         )
+    }
+
+    /** Removes a job from the queue or the history, files included. Best effort: a failure leaves the job behind. */
+    suspend fun delete(jobId: String) {
+        for (mode in listOf("queue", "history")) {
+            try {
+                api<String>(mode) {
+                    parameter("name", "delete")
+                    parameter("value", jobId)
+                    parameter("del_files", 1)
+                }
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (_: Exception) {
+                // not in this list, or NzbDAV unreachable
+            }
+        }
     }
 
     /** The largest video in a finished job's folder. */

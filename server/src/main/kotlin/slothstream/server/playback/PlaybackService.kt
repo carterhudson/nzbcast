@@ -1,11 +1,13 @@
 package slothstream.server.playback
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import slothstream.server.Outcome
 import slothstream.server.sources.Language
@@ -66,8 +68,6 @@ class PlaybackService(
         val tried = mutableListOf<String>()
         var lastReason = ""
         val started = TimeSource.Monotonic.markNow()
-        // ponytail: a cancelled attempt's NzbDAV job keeps going and stays in its history; delete jobs through the
-        // API if that history grows into a problem.
         val playing = firstSuccess(
             candidates = candidates,
             parallelism = PARALLEL_ATTEMPTS,
@@ -93,37 +93,57 @@ class PlaybackService(
      * Only a release NzbDAV reports broken (missing articles, bad archive, no video) is marked failed. A timeout or an
      * unreachable NzbDAV or indexer says nothing about the release, so it stays eligible.
      */
-    private suspend fun attempt(source: Source): Outcome<String> = try {
-        val item = sources.item(source.id) ?: error("Unknown source")
-        val jobId = nzbDav.addUrl(
-            nzbUrl = item.link,
-            category = CATEGORY,
-        )
-        val finished = withTimeoutOrNull(JOB_TIMEOUT) { awaitFinished(jobId) }
-            ?: error("Timed out waiting for NzbDAV")
-        when (finished.state) {
-            JobState.FAILED -> {
-                sources.markFailed(source.id)
-                error(finished.failMessage ?: "NzbDAV could not process the release")
-            }
-            else -> {
-                val file = nzbDav.videoFile(
-                    category = CATEGORY,
-                    jobName = finished.name,
-                ) ?: run {
-                    sources.markFailed(source.id)
-                    error("No video file in the release")
+    private suspend fun attempt(source: Source): Outcome<String> {
+        var jobId: String? = null
+
+        return try {
+            val item = sources.item(source.id) ?: error("Unknown source")
+            val addedJobId = nzbDav.addUrl(
+                nzbUrl = item.link,
+                category = CATEGORY,
+            )
+            jobId = addedJobId
+
+            val finished = withTimeoutOrNull(JOB_TIMEOUT) { awaitFinished(addedJobId) }
+                ?: run {
+                    nzbDav.delete(addedJobId)
+                    error("Timed out waiting for NzbDAV")
                 }
-                Outcome.Ok(nzbDav.streamUrl(file))
-            }
+
+            playableStream(
+                source = source,
+                finished = finished,
+            )
+        } catch (exception: CancellationException) {
+            // Another release won, so this job is no longer wanted; delete it even though this coroutine is cancelled.
+            jobId?.let { withContext(NonCancellable) { nzbDav.delete(it) } }
+            throw exception
+        } catch (exception: Exception) {
+            Outcome.Unavailable(
+                service = "NzbDAV",
+                reason = exception.message ?: exception::class.simpleName.orEmpty(),
+            )
         }
-    } catch (exception: CancellationException) {
-        throw exception
-    } catch (exception: Exception) {
-        Outcome.Unavailable(
-            service = "NzbDAV",
-            reason = exception.message ?: exception::class.simpleName.orEmpty(),
-        )
+    }
+
+    private suspend fun playableStream(
+        source: Source,
+        finished: JobStatus,
+    ): Outcome<String> = when (finished.state) {
+        JobState.FAILED -> {
+            sources.markFailed(source.id)
+            error(finished.failMessage ?: "NzbDAV could not process the release")
+        }
+        else -> {
+            val file = nzbDav.videoFile(
+                category = CATEGORY,
+                jobName = finished.name,
+            ) ?: run {
+                sources.markFailed(source.id)
+                error("No video file in the release")
+            }
+            Outcome.Ok(nzbDav.streamUrl(file))
+        }
     }
 
     private suspend fun awaitFinished(jobId: String): JobStatus {
