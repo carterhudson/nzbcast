@@ -12,22 +12,14 @@ import io.ktor.server.routing.*
 import io.ktor.server.routing.get
 import org.koin.core.module.Module
 import org.koin.dsl.module
-import org.koin.ktor.ext.inject
 import org.koin.ktor.plugin.Koin
 import slothstream.server.catalog.CatalogService
 import slothstream.server.catalog.OmdbClient
 import slothstream.server.catalog.TmdbClient
-import slothstream.shared.MediaType
-import slothstream.shared.PlayRequest
-import slothstream.shared.ProgressReport
-import slothstream.shared.TitleSummary
-import slothstream.shared.WatchedChange
-import slothstream.shared.SeriesWatchedChange
 import slothstream.server.library.FailedReleaseStore
 import slothstream.server.library.LibraryDatabase
 import slothstream.server.library.MyListStore
 import slothstream.server.library.ProgressStore
-import slothstream.shared.SourcesRequest
 import slothstream.server.playback.NzbDavClient
 import slothstream.server.playback.PlaybackService
 import slothstream.server.sources.NewznabClient
@@ -38,7 +30,9 @@ import slothstream.server.usenet.UsenetStreamer
 import slothstream.server.usenet.streamRoutes
 import org.koin.ktor.ext.getKoin
 import io.ktor.client.HttpClient
-import io.ktor.server.request.receive
+import slothstream.server.catalog.catalogRoutes
+import slothstream.server.library.libraryRoutes
+import slothstream.server.playback.playbackRoutes
 import kotlinx.serialization.json.Json
 
 /** The TV app and mpv run on the same box, so streams are served to them on loopback. */
@@ -134,11 +128,6 @@ fun Application.module(
 ) {
     install(Koin) { modules(dependencies) }
     install(ContentNegotiation) { json() }
-    val catalog by inject<CatalogService>()
-    val sources by inject<SourceService>()
-    val playback by inject<PlaybackService>()
-    val progress by inject<ProgressStore>()
-    val myList by inject<MyListStore>()
     routing {
         // "unconfigured" sends the TV to its Settings screen on start.
         get("/health") { call.respondText(if (settings.missing.isEmpty()) "ok" else "unconfigured") }
@@ -146,79 +135,8 @@ fun Application.module(
         getKoin()
             .getOrNull<UsenetStreamer>()
             ?.let { streamer -> streamRoutes(streamer) }
-        get("/home") { call.respondOutcome(catalog.home()) }
-        get("/search") {
-            val query = call.request.queryParameters["q"]?.takeIf { it.isNotBlank() }
-                ?: return@get call.respond(HttpStatusCode.BadRequest, "Missing q")
-            call.respondOutcome(catalog.search(query))
-        }
-        get("/titles/{type}/{tmdbId}") {
-            val type = when (call.parameters["type"]) {
-                "movie" -> MediaType.MOVIE
-                "show" -> MediaType.SHOW
-                else -> return@get call.respond(HttpStatusCode.NotFound, "Unknown title type")
-            }
-            val tmdbId = call.parameters["tmdbId"]?.toIntOrNull()
-                ?: return@get call.respond(HttpStatusCode.BadRequest, "Invalid id")
-            call.respondOutcome(
-                catalog.detail(
-                    type = type,
-                    tmdbId = tmdbId,
-                ),
-            )
-        }
-        get("/shows/{tmdbId}/seasons/{season}") {
-            val showId = call.parameters["tmdbId"]?.toIntOrNull()
-            val season = call.parameters["season"]?.toIntOrNull()
-            if (showId == null || season == null) return@get call.respond(HttpStatusCode.BadRequest, "Invalid id")
-            call.respondOutcome(
-                catalog.episodes(
-                    showId = showId,
-                    season = season,
-                ),
-            )
-        }
-        post("/sources") { call.respondOutcome(sources.sources(call.receive<SourcesRequest>().target)) }
-        post("/play") { call.respond(playback.play(call.receive<PlayRequest>())) }
-        put("/my-list") {
-            myList.add(call.receive<TitleSummary>())
-            call.respond(HttpStatusCode.NoContent)
-        }
-        delete("/my-list/{type}/{tmdbId}") {
-            val type = call.parameters["type"]?.let { MediaType.entries.firstOrNull { entry -> entry.name == it } }
-            val tmdbId = call.parameters["tmdbId"]?.toIntOrNull()
-            if (type == null || tmdbId == null) return@delete call.respond(HttpStatusCode.BadRequest, "Invalid title")
-            myList.remove(
-                type = type,
-                tmdbId = tmdbId,
-            )
-            call.respond(HttpStatusCode.NoContent)
-        }
-        post("/watched") {
-            progress.setWatched(call.receive<WatchedChange>())
-            call.respond(HttpStatusCode.NoContent)
-        }
-        post("/watched/series") {
-            call.respondOutcome(catalog.setSeriesWatched(call.receive<SeriesWatchedChange>()))
-        }
-        delete("/continue-watching/{type}/{tmdbId}") {
-            val type = call.parameters["type"]?.let { MediaType.entries.firstOrNull { entry -> entry.name == it } }
-            val tmdbId = call.parameters["tmdbId"]?.toIntOrNull()
-            if (type == null || tmdbId == null) return@delete call.respond(HttpStatusCode.BadRequest, "Invalid title")
-            progress.hideFromContinueWatching(
-                type = type,
-                tmdbId = tmdbId,
-            )
-            call.respond(HttpStatusCode.NoContent)
-        }
-        post("/progress") {
-            progress.record(call.receive<ProgressReport>())
-            call.respond(HttpStatusCode.NoContent)
-        }
+        catalogRoutes()
+        libraryRoutes()
+        playbackRoutes()
     }
-}
-
-private suspend inline fun <reified T : Any> ApplicationCall.respondOutcome(outcome: Outcome<T>) = when (outcome) {
-    is Outcome.Ok -> respond(outcome.value)
-    is Outcome.Unavailable -> respond(HttpStatusCode.BadGateway, "${outcome.service}: ${outcome.reason}")
 }
