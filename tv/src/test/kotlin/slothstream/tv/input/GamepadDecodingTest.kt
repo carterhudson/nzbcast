@@ -2,6 +2,10 @@ package slothstream.tv.input
 
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -20,28 +24,29 @@ class GamepadDecodingTest {
         .array()
 
     @Test
-    fun crossPressIsConfirmAndReleaseIsIgnored() {
+    fun crossPressIsConfirmAndKernelRepeatIsIgnored() {
         assertEquals(
-            expected = PadButton.CONFIRM,
-            actual = decodePress(event(type = Evdev.EV_KEY, code = Evdev.BTN_SOUTH, value = 1)),
+            expected = PadEdge.Pressed(PadButton.CONFIRM),
+            actual = decodeEdge(event(type = Evdev.EV_KEY, code = Evdev.BTN_SOUTH, value = 1)),
         )
-        assertNull(decodePress(event(type = Evdev.EV_KEY, code = Evdev.BTN_SOUTH, value = 0)))
+        assertEquals(expected = PadEdge.Released, actual = decodeEdge(event(type = Evdev.EV_KEY, code = Evdev.BTN_SOUTH, value = 0)))
+        assertNull(decodeEdge(event(type = Evdev.EV_KEY, code = Evdev.BTN_SOUTH, value = 2)))
     }
 
     @Test
     fun hatAndDpadButtonsBothGiveDirections() {
         assertEquals(
-            expected = PadButton.UP,
-            actual = decodePress(event(type = Evdev.EV_ABS, code = Evdev.ABS_HAT0Y, value = -1)),
+            expected = PadEdge.Pressed(PadButton.UP),
+            actual = decodeEdge(event(type = Evdev.EV_ABS, code = Evdev.ABS_HAT0Y, value = -1)),
         )
         assertEquals(
-            expected = PadButton.RIGHT,
-            actual = decodePress(event(type = Evdev.EV_ABS, code = Evdev.ABS_HAT0X, value = 1)),
+            expected = PadEdge.Pressed(PadButton.RIGHT),
+            actual = decodeEdge(event(type = Evdev.EV_ABS, code = Evdev.ABS_HAT0X, value = 1)),
         )
-        assertNull(decodePress(event(type = Evdev.EV_ABS, code = Evdev.ABS_HAT0X, value = 0)))
+        assertEquals(expected = PadEdge.Released, actual = decodeEdge(event(type = Evdev.EV_ABS, code = Evdev.ABS_HAT0X, value = 0)))
         assertEquals(
-            expected = PadButton.LEFT,
-            actual = decodePress(event(type = Evdev.EV_KEY, code = Evdev.BTN_DPAD_LEFT, value = 1)),
+            expected = PadEdge.Pressed(PadButton.LEFT),
+            actual = decodeEdge(event(type = Evdev.EV_KEY, code = Evdev.BTN_DPAD_LEFT, value = 1)),
         )
     }
 
@@ -52,5 +57,31 @@ class GamepadDecodingTest {
         // Touchpad: BTN_LEFT and BTN_TOUCH only, no BTN_SOUTH.
         assertFalse(hasGamepadButtons("2420 0 0 0 0 0"))
         assertFalse(hasGamepadButtons("0"))
+    }
+
+    @Test
+    fun heldDirectionRepeatsUntilReleased() = runTest {
+        val edges = flow {
+            emit(PadEdge.Pressed(PadButton.RIGHT))
+            delay(1_000) // 400 ms initial delay, then repeats at 400, 510, 620, 730, 840, 950
+            emit(PadEdge.Released)
+            delay(1_000)
+        }
+        assertEquals(
+            expected = 7,
+            actual = edges.withDirectionRepeat().toList().size,
+        )
+    }
+
+    @Test
+    fun heldFaceButtonDoesNotRepeat() = runTest {
+        val edges = flow {
+            emit(PadEdge.Pressed(PadButton.CONFIRM))
+            delay(1_000)
+        }
+        assertEquals(
+            expected = listOf(PadButton.CONFIRM),
+            actual = edges.withDirectionRepeat().toList(),
+        )
     }
 }

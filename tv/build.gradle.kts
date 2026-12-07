@@ -22,6 +22,7 @@ dependencies {
     implementation(libs.ktor.serialization.json)
     implementation(libs.coroutines.swing)
     testImplementation(kotlin("test"))
+    testImplementation(libs.coroutines.test)
 }
 
 // Compose pulls jars from different groups under the same file name (org.jetbrains.compose.runtime and

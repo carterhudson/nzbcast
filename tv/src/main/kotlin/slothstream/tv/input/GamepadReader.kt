@@ -2,11 +2,13 @@ package slothstream.tv.input
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.trySendBlocking
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
@@ -20,10 +22,21 @@ import kotlin.io.path.exists
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
 import kotlin.io.path.readText
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /** Face buttons by position, so they mean the same on every controller (Cross/A is SOUTH, Triangle/Y is NORTH). */
 enum class PadButton { UP, DOWN, LEFT, RIGHT, CONFIRM, BACK, NORTH, WEST }
+
+private val DIRECTIONS = setOf(PadButton.UP, PadButton.DOWN, PadButton.LEFT, PadButton.RIGHT)
+
+/** A button going down or coming back up. Releases carry no button: any release ends a held direction's repeat. */
+internal sealed interface PadEdge {
+    data class Pressed(val button: PadButton) : PadEdge
+
+    data object Released : PadEdge
+}
 
 /**
  * Reads every connected gamepad straight from Linux evdev. Matching on the kernel's standard
@@ -39,7 +52,10 @@ class GamepadReader(
     @Volatile
     var paused = false
 
-    fun presses(): Flow<PadButton> = channelFlow {
+    /** Button presses, with a held direction repeating like a keyboard key. */
+    fun presses(): Flow<PadButton> = edges().withDirectionRepeat()
+
+    private fun edges(): Flow<PadEdge> = channelFlow {
         val readers = mutableMapOf<String, Job>()
         while (isActive) {
             for (device in gamepadDevices()) {
@@ -63,7 +79,7 @@ class GamepadReader(
 
     private fun readDevice(
         device: Path,
-        onPress: (PadButton) -> Unit,
+        onEdge: (PadEdge) -> Unit,
     ) {
         try {
             FileChannel.open(device).use { channel ->
@@ -74,7 +90,7 @@ class GamepadReader(
                         if (channel.read(event) < 0) return
                     }
                     if (paused) continue
-                    decodePress(event.array())?.let(onPress)
+                    decodeEdge(event.array())?.let(onEdge)
                 }
             }
         } catch (_: IOException) {
@@ -100,18 +116,47 @@ internal object Evdev {
     const val ABS_HAT0Y = 0x11
 }
 
-/** Decodes one input_event into a button press. Releases, repeats and other events give null. */
-internal fun decodePress(event: ByteArray): PadButton? {
+/**
+ * Gamepads get no kernel autorepeat, so a held direction repeats here: once after [initialDelay], then every
+ * [interval], until any release or another press. transformLatest cancels the repeat on the next edge.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun Flow<PadEdge>.withDirectionRepeat(
+    initialDelay: Duration = 400.milliseconds,
+    interval: Duration = 110.milliseconds,
+): Flow<PadButton> = transformLatest { edge ->
+    if (edge !is PadEdge.Pressed) return@transformLatest
+    emit(edge.button)
+    if (edge.button !in DIRECTIONS) return@transformLatest
+    delay(initialDelay)
+    while (true) {
+        emit(edge.button)
+        delay(interval)
+    }
+}
+
+/** Decodes one input_event into a press or release. Kernel key repeats and unrelated events give null. */
+internal fun decodeEdge(event: ByteArray): PadEdge? {
     val buffer = ByteBuffer.wrap(event).order(ByteOrder.LITTLE_ENDIAN)
     val type = buffer.getShort(16).toInt() and 0xffff
     val code = buffer.getShort(18).toInt() and 0xffff
     val value = buffer.getInt(20)
     return when (type) {
-        Evdev.EV_KEY -> if (value != 1) null else keyPress(code)
-        Evdev.EV_ABS -> hatPress(
-            code = code,
-            value = value,
-        )
+        Evdev.EV_KEY -> keyPress(code)?.let { button ->
+            when (value) {
+                1 -> PadEdge.Pressed(button)
+                0 -> PadEdge.Released
+                else -> null
+            }
+        }
+        Evdev.EV_ABS -> when {
+            code != Evdev.ABS_HAT0X && code != Evdev.ABS_HAT0Y -> null
+            value == 0 -> PadEdge.Released
+            else -> hatPress(
+                code = code,
+                value = value,
+            )?.let { PadEdge.Pressed(it) }
+        }
         else -> null
     }
 }
