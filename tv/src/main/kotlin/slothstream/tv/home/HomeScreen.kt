@@ -30,6 +30,10 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import slothstream.tv.ui.TvRow
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -63,8 +67,20 @@ fun HomeScreen(
     onRetryClicked: () -> Unit,
     onTitleClicked: (TitleSummary) -> Unit,
 ) {
-    val firstItem = remember { FocusRequester() }
-    LaunchedEffect(Unit) { firstItem.requestFocus() }
+    val searchButton = remember { FocusRequester() }
+    // The poster focused when the user left; saved with the screen, so Back returns to it.
+    var lastFocusedPoster by rememberSaveable { mutableStateOf<String?>(null) }
+    // Focus lands on the last focused poster, else the first poster of the first row.
+    val focusTarget = lastFocusedPoster ?: (state as? HomeUiState.Loaded)?.rows?.firstOrNull()?.let { row ->
+        row.titles.firstOrNull()?.let { posterKey(row.label, it) }
+    }
+    val posterFocus = remember { FocusRequester() }
+    val loaded = state is HomeUiState.Loaded
+    LaunchedEffect(loaded) {
+        // While rows load (or failed to), Search holds focus so the pad still works.
+        if (loaded) withFrameNanos {} // the rows lay out their visible posters first
+        if (!loaded || !posterFocus.requestFocus()) searchButton.requestFocus()
+    }
     MaterialTheme(colorScheme = darkColorScheme()) {
         Surface(modifier = Modifier.fillMaxSize()) {
             Column(
@@ -87,7 +103,7 @@ fun HomeScreen(
                         style = MaterialTheme.typography.headlineLarge,
                     )
                     TvButton(
-                        modifier = Modifier.focusRequester(firstItem),
+                        modifier = Modifier.focusRequester(searchButton),
                         text = "Search",
                         onClick = onSearchClicked,
                     )
@@ -117,6 +133,9 @@ fun HomeScreen(
                             titles = row.titles,
                             loadPoster = loadPoster,
                             onTitleClicked = onTitleClicked,
+                            restoreKey = focusTarget,
+                            restoreFocus = posterFocus,
+                            onPosterFocused = { lastFocusedPoster = it },
                         )
                     }
                 }
@@ -132,6 +151,9 @@ fun TitleRow(
     titles: List<TitleSummary>,
     loadPoster: suspend (String) -> ImageBitmap?,
     onTitleClicked: (TitleSummary) -> Unit,
+    restoreKey: String? = null,
+    restoreFocus: FocusRequester? = null,
+    onPosterFocused: (String) -> Unit = {},
 ) {
     // When focus enters the row, scroll the whole row (label, posters, captions) into view, not only the poster.
     val rowInView = remember { BringIntoViewRequester() }
@@ -150,7 +172,11 @@ fun TitleRow(
             items = titles,
             key = { "${it.type}-${it.tmdbId}" },
         ) { title ->
+            val posterKey = posterKey(label, title)
             PosterCard(
+                modifier = Modifier
+                    .then(if (posterKey == restoreKey && restoreFocus != null) Modifier.focusRequester(restoreFocus) else Modifier)
+                    .onFocusChanged { if (it.isFocused) onPosterFocused(posterKey) },
                 title = title,
                 loadPoster = loadPoster,
                 onClick = { onTitleClicked(title) },
@@ -161,6 +187,7 @@ fun TitleRow(
 
 @Composable
 private fun PosterCard(
+    modifier: Modifier,
     title: TitleSummary,
     loadPoster: suspend (String) -> ImageBitmap?,
     onClick: () -> Unit,
@@ -174,7 +201,7 @@ private fun PosterCard(
         value = title.posterUrl?.let { loadPoster(it) }
     }
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(
                 width = 140.dp,
                 height = 210.dp,
@@ -267,3 +294,9 @@ private fun HomeScreenPreview() {
         onTitleClicked = {},
     )
 }
+
+/** Label included: the same title can sit in two rows. */
+private fun posterKey(
+    rowLabel: String,
+    title: TitleSummary,
+) = "$rowLabel|${title.type}-${title.tmdbId}"

@@ -3,6 +3,7 @@ package slothstream.tv
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.window.Window
@@ -26,6 +27,14 @@ import slothstream.tv.search.SearchScreen
 import slothstream.tv.search.SearchViewModel
 
 sealed interface Screen {
+    /** Identifies the screen's saved state; a detail screen per title. */
+    val stateKey: String
+        get() = when (this) {
+            Home -> "home"
+            Search -> "search"
+            is Detail -> "detail-${title.type}-${title.tmdbId}"
+        }
+
     data object Home : Screen
 
     data object Search : Screen
@@ -50,6 +59,8 @@ fun main() {
         ) {
             val scope = rememberCoroutineScope()
             val backStack = remember { mutableStateListOf<Screen>(Screen.Home) }
+            // Keeps each screen's saveable state (scroll positions, last focused item) while it is under another.
+            val screenStates = rememberSaveableStateHolder()
             val searchViewModel = remember {
                 SearchViewModel(
                     api = api,
@@ -65,7 +76,7 @@ fun main() {
             GamepadNavigation(
                 reader = gamepad,
                 player = player,
-                onBack = { if (backStack.size > 1) backStack.removeLast() },
+                onBack = { if (backStack.size > 1) screenStates.removeState(backStack.removeLast().stateKey) },
                 onShortcut = { button ->
                     if (backStack.last() != Screen.Search) return@GamepadNavigation
                     when (button) {
@@ -76,7 +87,9 @@ fun main() {
                 },
             )
             TvDensity {
-                when (val current = backStack.last()) {
+                val current = backStack.last()
+                screenStates.SaveableStateProvider(current.stateKey) {
+                when (current) {
                     Screen.Home -> {
                         val homeState by homeViewModel.state.collectAsStateWithLifecycle()
                         HomeScreen(
@@ -128,6 +141,7 @@ fun main() {
                             onEpisodeClicked = detailViewModel::onEpisodeClicked,
                         )
                     }
+                }
                 }
             }
         }
