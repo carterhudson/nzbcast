@@ -12,23 +12,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import slothstream.shared.TitleSummary
 import slothstream.tv.data.ServerApi
-
-sealed interface SearchResults {
-    data object Empty : SearchResults
-
-    data object Loading : SearchResults
-
-    data class Found(val titles: List<TitleSummary>) : SearchResults
-
-    data class Failed(val message: String) : SearchResults
-}
-
-data class SearchUiState(
-    val query: String = "",
-    val results: SearchResults = SearchResults.Empty,
-)
 
 @OptIn(FlowPreview::class)
 class SearchViewModel(

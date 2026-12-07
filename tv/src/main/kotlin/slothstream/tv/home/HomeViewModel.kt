@@ -6,16 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import slothstream.shared.HomeRow
 import slothstream.tv.data.ServerApi
-
-sealed interface HomeUiState {
-    data object Loading : HomeUiState
-
-    data class Loaded(val rows: List<HomeRow>) : HomeUiState
-
-    data class Failed(val message: String) : HomeUiState
-}
 
 // ponytail: plain class on an injected scope; switch to the lifecycle ViewModel once there is navigation to outlive.
 class HomeViewModel(

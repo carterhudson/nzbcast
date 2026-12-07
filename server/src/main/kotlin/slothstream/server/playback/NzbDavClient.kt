@@ -18,19 +18,6 @@ import java.net.URI
 import java.net.URLDecoder
 import javax.xml.parsers.DocumentBuilderFactory
 
-enum class JobState { RUNNING, COMPLETED, FAILED }
-
-data class JobStatus(
-    val state: JobState,
-    val name: String,
-    val failMessage: String?,
-)
-
-data class DavFile(
-    val path: String,
-    val sizeBytes: Long,
-)
-
 /**
  * NzbDAV through its SABnzbd-compatible API (adding jobs, job status) and its WebDAV
  * (finding the video inside a finished job, which streams from Usenet on read).

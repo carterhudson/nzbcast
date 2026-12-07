@@ -15,50 +15,8 @@ import slothstream.shared.EpisodeSummary
 import slothstream.shared.MediaType
 import slothstream.shared.PlayResult
 import slothstream.shared.PlayTarget
-import slothstream.shared.TitleDetail
 import slothstream.shared.TitleSummary
 import slothstream.tv.data.ServerApi
-
-sealed interface PlayStatus {
-    data object Idle : PlayStatus
-
-    data object Finding : PlayStatus
-
-    data class Failed(val message: String) : PlayStatus
-}
-
-sealed interface EpisodesState {
-    data object Loading : EpisodesState
-
-    data class Loaded(val episodes: List<EpisodeSummary>) : EpisodesState
-
-    data class Failed(val message: String) : EpisodesState
-}
-
-sealed interface DetailUiState {
-    /** Shows what the home row already knows while the full detail loads. */
-    data class Loading(val summary: TitleSummary) : DetailUiState
-
-    /** selectedSeason and episodes are null for movies. */
-    data class Loaded(
-        val detail: TitleDetail,
-        val playStatus: PlayStatus = PlayStatus.Idle,
-        val selectedSeason: Int? = null,
-        val episodes: EpisodesState? = null,
-    ) : DetailUiState
-
-    data class Failed(
-        val summary: TitleSummary,
-        val message: String,
-    ) : DetailUiState
-}
-
-sealed interface DetailEffect {
-    data class StartPlayer(
-        val streamUrl: String,
-        val title: String,
-    ) : DetailEffect
-}
 
 class DetailViewModel(
     private val title: TitleSummary,

@@ -1,0 +1,15 @@
+package slothstream.shared
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class TitleDetail(
+    val summary: TitleSummary,
+    val overview: String,
+    val runtimeMinutes: Int?,
+    val genres: List<String>,
+    val backdropUrl: String?,
+    val imdbId: String?,
+    val ratings: Ratings,
+    val seasons: List<SeasonSummary>,
+)

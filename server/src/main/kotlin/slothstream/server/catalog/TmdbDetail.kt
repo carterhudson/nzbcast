@@ -1,0 +1,22 @@
+package slothstream.server.catalog
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/** /movie/{id} or /tv/{id} with external_ids appended. Fields a type lacks stay null or empty. */
+@Serializable
+data class TmdbDetail(
+    val id: Int,
+    val title: String? = null,
+    val name: String? = null,
+    val overview: String = "",
+    val runtime: Int? = null,
+    @SerialName("episode_run_time") val episodeRunTime: List<Int> = emptyList(),
+    @SerialName("release_date") val releaseDate: String? = null,
+    @SerialName("first_air_date") val firstAirDate: String? = null,
+    @SerialName("poster_path") val posterPath: String? = null,
+    @SerialName("backdrop_path") val backdropPath: String? = null,
+    val genres: List<TmdbGenre> = emptyList(),
+    val seasons: List<TmdbSeason> = emptyList(),
+    @SerialName("external_ids") val externalIds: TmdbExternalIds? = null,
+)

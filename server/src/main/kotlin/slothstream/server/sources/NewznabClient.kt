@@ -9,15 +9,6 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import javax.xml.parsers.DocumentBuilderFactory
 
-/** One search result. link is the NZB download URL, which carries the indexer key. */
-data class NewznabItem(
-    val guid: String,
-    val title: String,
-    val link: String,
-    val sizeBytes: Long,
-    val published: ZonedDateTime?,
-)
-
 /** Searches one Newznab indexer. Results come back as RSS XML, parsed with the JDK. */
 class NewznabClient(
     private val http: HttpClient,

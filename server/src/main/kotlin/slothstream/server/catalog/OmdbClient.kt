@@ -9,8 +9,6 @@ import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import slothstream.shared.Ratings
 
@@ -47,22 +45,4 @@ class OmdbClient(
 val NO_RATINGS = Ratings(
     rottenTomatoesPercent = null,
     imdbRating = null,
-)
-
-@Serializable
-data class OmdbResponse(
-    @SerialName("Ratings") val ratings: List<OmdbRating> = emptyList(),
-    val imdbRating: String? = null,
-)
-
-@Serializable
-data class OmdbRating(
-    @SerialName("Source") val source: String,
-    @SerialName("Value") val value: String,
-)
-
-internal fun OmdbResponse.toRatings() = Ratings(
-    rottenTomatoesPercent = ratings.firstOrNull { it.source == "Rotten Tomatoes" }
-        ?.value?.removeSuffix("%")?.toIntOrNull(),
-    imdbRating = imdbRating?.toDoubleOrNull(), // "N/A" when unrated
 )

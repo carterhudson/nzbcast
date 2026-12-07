@@ -26,18 +26,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/** Face buttons by position, so they mean the same on every controller (Cross/A is SOUTH, Triangle/Y is NORTH). */
-enum class PadButton { UP, DOWN, LEFT, RIGHT, CONFIRM, BACK, NORTH, WEST }
-
-private val DIRECTIONS = setOf(PadButton.UP, PadButton.DOWN, PadButton.LEFT, PadButton.RIGHT)
-
-/** A button going down or coming back up. Releases carry no button: any release ends a held direction's repeat. */
-internal sealed interface PadEdge {
-    data class Pressed(val button: PadButton) : PadEdge
-
-    data object Released : PadEdge
-}
-
 /**
  * Reads every connected gamepad straight from Linux evdev. Matching on the kernel's standard
  * gamepad codes (BTN_SOUTH, hat or BTN_DPAD_*) rather than device names covers most controllers:
@@ -191,3 +179,5 @@ internal fun hasGamepadButtons(keyBitmap: String): Boolean {
     val word = words.getOrNull(Evdev.BTN_SOUTH / 64) ?: return false
     return (java.lang.Long.parseUnsignedLong(word, 16) shr (Evdev.BTN_SOUTH % 64)) and 1L == 1L
 }
+
+private val DIRECTIONS = setOf(PadButton.UP, PadButton.DOWN, PadButton.LEFT, PadButton.RIGHT)
