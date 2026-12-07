@@ -46,6 +46,25 @@ class SourceParsingTest {
     }
 
     @Test
+    fun rankingDropsDubsAndPutsMultiLanguageAfterEnglish() {
+        val ranked = rankSources(
+            items = listOf(
+                item(guid = "multi", title = "Show.S01E02.MULTi.VFF.1080p.NF.WEB.H265", daysOld = 1),
+                item(guid = "french", title = "Show.S01E02.FRENCH.1080p.WEB.H264", daysOld = 1),
+                item(guid = "ita-eng", title = "Show.S01E02.1080p.ITA-ENG.WEBRip.x265", daysOld = 5),
+                item(guid = "english", title = "Show.S01E02.1080p.NF.WEB-DL.x264", daysOld = 300),
+            ),
+            failedIds = emptySet(),
+            now = now,
+        )
+
+        assertEquals(
+            expected = listOf("ita-eng", "english", "multi"),
+            actual = ranked.map { it.id },
+        )
+    }
+
+    @Test
     fun newznabResultsParse() {
         val xml = """
             <?xml version="1.0" encoding="UTF-8"?>
