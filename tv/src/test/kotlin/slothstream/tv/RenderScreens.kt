@@ -12,6 +12,10 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.platform.LocalFocusManager
 import java.io.File
+import slothstream.shared.MediaType
+import slothstream.tv.detail.DetailScreen
+import slothstream.tv.detail.DetailUiState
+import slothstream.tv.detail.EpisodesState
 
 private const val WIDTH = 1920
 private const val HEIGHT = 1080
@@ -60,6 +64,44 @@ fun main(args: Array<String>) = runBlocking {
         ),
         content = homeScreen,
     )
+
+    val titles = home.rows.flatMap { it.titles }
+    listOf(
+        titles.first { it.type == MediaType.MOVIE },
+        titles.first { it.type == MediaType.SHOW },
+    ).forEach { title ->
+        val detail = api.detail(title)
+        detail.backdropUrl?.let { api.image(it) }
+        val season = detail.seasons.firstOrNull { it.number > 0 }?.number
+        val episodes = season?.let {
+            api.episodes(
+                showId = title.tmdbId,
+                season = it,
+            )
+        }
+        episodes?.mapNotNull { it.stillUrl }?.forEach { api.image(it) }
+        render(
+            file = File(outputDirectory, "detail-${title.type.name.lowercase()}.png"),
+        ) {
+            DetailScreen(
+                state = DetailUiState.Loaded(
+                    detail = detail,
+                    selectedSeason = season,
+                    episodes = episodes?.let { EpisodesState.Loaded(it) },
+                ),
+                loadImage = api::image,
+                onPlayClicked = {},
+                onContinueClicked = {},
+                onMyListClicked = {},
+                onRetryClicked = {},
+                onSeasonClicked = {},
+                onEpisodeClicked = {},
+                onEpisodeFocusChanged = { _, _ -> },
+                onSeasonFocusChanged = { _, _ -> },
+                onTitleClicked = {},
+            )
+        }
+    }
 }
 
 private fun render(

@@ -1,5 +1,15 @@
 package slothstream.tv
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.CompositionLocalProvider
+import slothstream.tv.ui.LocalScreenVisibilityScope
+import slothstream.tv.ui.LocalSharedTransitionScope
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,6 +53,10 @@ import slothstream.tv.sources.SourcesScreen
 import slothstream.tv.sources.SourcesViewModel
 
 
+/** How long one screen takes to fade into the next. */
+private const val SCREEN_FADE_MILLIS = 250
+
+@OptIn(ExperimentalSharedTransitionApi::class)
 fun main() {
     val gamepad = GamepadReader()
     val player = MpvRemote()
@@ -124,7 +138,20 @@ fun main() {
                 if (padConnected && backStack.last() == Screen.Pairing) goBack()
             }
             TvDensity {
-                val current = backStack.last()
+                // Screens crossfade, and an element marked sharedBetweenScreens (a title's backdrop and name)
+                // moves from where it was on the old screen to where it is on the new one.
+                SharedTransitionLayout {
+                AnimatedContent(
+                    targetState = backStack.last(),
+                    transitionSpec = {
+                        fadeIn(tween(durationMillis = SCREEN_FADE_MILLIS)) togetherWith
+                            fadeOut(tween(durationMillis = SCREEN_FADE_MILLIS))
+                    },
+                ) { current ->
+                CompositionLocalProvider(
+                    LocalSharedTransitionScope provides this@SharedTransitionLayout,
+                    LocalScreenVisibilityScope provides this,
+                ) {
                 screenStates.SaveableStateProvider(current.stateKey) {
                 when (current) {
                     Screen.Home -> {
@@ -137,7 +164,9 @@ fun main() {
                                     if (held) homeViewModel.onRemoveFromContinueWatchingPressed()
                                 }
                             }
-                            onDispose { screenShortcut = { false } }
+                            val mine = screenShortcut
+                            // The leaving screen outlives the arriving one's setup by a fade; it clears only its own.
+                            onDispose { if (screenShortcut === mine) screenShortcut = { false } }
                         }
                         HomeScreen(
                             state = homeState,
@@ -160,7 +189,9 @@ fun main() {
                                     else -> false
                                 }
                             }
-                            onDispose { screenShortcut = { false } }
+                            val mine = screenShortcut
+                            // The leaving screen outlives the arriving one's setup by a fade; it clears only its own.
+                            onDispose { if (screenShortcut === mine) screenShortcut = { false } }
                         }
                         val searchState by searchViewModel.state.collectAsStateWithLifecycle()
                         SearchScreen(
@@ -179,6 +210,7 @@ fun main() {
                                 title = current.title,
                                 api = api,
                                 scope = scope,
+                                preloaded = homeViewModel.cachedDetail(current.title),
                             )
                         }
                         val detailState by detailViewModel.state.collectAsStateWithLifecycle()
@@ -198,7 +230,9 @@ fun main() {
                                     else -> false
                                 }
                             }
-                            onDispose { screenShortcut = { false } }
+                            val mine = screenShortcut
+                            // The leaving screen outlives the arriving one's setup by a fade; it clears only its own.
+                            onDispose { if (screenShortcut === mine) screenShortcut = { false } }
                         }
                         LaunchedEffect(detailViewModel) {
                             detailViewModel.effects.collect { effect ->
@@ -237,6 +271,7 @@ fun main() {
                             onEpisodeClicked = detailViewModel::onEpisodeClicked,
                             onEpisodeFocusChanged = detailViewModel::onEpisodeFocusChanged,
                             onSeasonFocusChanged = detailViewModel::onSeasonFocusChanged,
+                            onTitleClicked = { backStack += Screen.Detail(it) },
                         )
                     }
                     Screen.Settings -> {
@@ -287,6 +322,9 @@ fun main() {
                             onRetryClicked = sourcesViewModel::onRetryClicked,
                         )
                     }
+                }
+                }
+                }
                 }
                 }
             }

@@ -49,6 +49,9 @@ class HomeViewModel(
         if (isFocused) showHero(title)
     }
 
+    /** Details already fetched for the header, so the detail page can open with them. */
+    fun cachedDetail(title: TitleSummary): TitleDetail? = details[title]
+
     /** Shows [title]'s details at the top once focus has rested on it briefly, so scrolling past fetches nothing. */
     private fun showHero(title: TitleSummary) {
         heroJob?.cancel()

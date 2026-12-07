@@ -63,6 +63,9 @@ import slothstream.tv.ui.SlothColors
 import slothstream.tv.ui.SlothTheme
 import slothstream.tv.ui.TitleFacts
 import slothstream.tv.ui.TvButton
+import slothstream.tv.ui.backdropKey
+import slothstream.tv.ui.sharedBetweenScreens
+import slothstream.tv.ui.titleKey
 
 /** Room for the focused title's name, facts and two lines of synopsis, so the rows do not jump as focus moves. */
 private val HERO_HEIGHT = 180.dp
@@ -290,6 +293,7 @@ private fun HeroText(hero: TitleDetail?) {
         if (hero == null) return@Column
 
         Text(
+            modifier = Modifier.sharedBetweenScreens(titleKey(hero.summary)),
             text = hero.summary.name,
             style = MaterialTheme.typography.displaySmall,
             maxLines = 1,
@@ -337,7 +341,9 @@ private fun BoxScope.HeroBackdrop(
             }
             backdrop?.let { image ->
                 Image(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(if (backdropUrl != null) Modifier.sharedBetweenScreens(backdropKey(backdropUrl)) else Modifier),
                     bitmap = image,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,

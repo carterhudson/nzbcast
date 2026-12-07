@@ -1,5 +1,9 @@
 package slothstream.tv.detail
 
+import androidx.compose.ui.focus.onFocusChanged
+import slothstream.tv.ui.SlothColors
+import slothstream.tv.ui.TvButton
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -41,6 +45,7 @@ import slothstream.shared.SeasonSummary
 import slothstream.tv.ui.TvRow
 
 private val StillShape = RoundedCornerShape(6.dp)
+private val FocusRingShape = RoundedCornerShape(10.dp)
 
 /** A row of season tabs over a row of episode cards, both moved through with the D-pad. */
 @Composable
@@ -96,6 +101,7 @@ fun EpisodesSection(
     }
 }
 
+/** A season as a quiet text button; the selected one keeps a fill so it reads as chosen. */
 @Composable
 private fun SeasonTab(
     modifier: Modifier,
@@ -104,36 +110,13 @@ private fun SeasonTab(
     onClick: () -> Unit,
     onFocusChanged: (Boolean) -> Unit,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val focused by interactionSource.collectIsFocusedAsState()
-    val currentOnFocusChanged by rememberUpdatedState(onFocusChanged)
-    LaunchedEffect(focused) { currentOnFocusChanged(focused) }
-    Text(
-        modifier = modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (selected) Color.White.copy(alpha = 0.2f) else Color.Transparent)
-            .border(
-                border = BorderStroke(
-                    width = if (focused) 2.dp else 0.dp,
-                    color = Color.White,
-                ),
-                shape = RoundedCornerShape(50),
-            )
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick,
-            )
-            .focusable(interactionSource = interactionSource)
-            .padding(
-                horizontal = 12.dp,
-                vertical = 4.dp,
-            ),
-        text = (if (season.episodeCount > 0 && season.watchedEpisodeCount >= season.episodeCount) "✓ " else "") +
-            season.name,
-        style = MaterialTheme.typography.titleSmall,
-        color = if (selected || focused) Color.White else Color.LightGray,
-        maxLines = 1,
+    val watched = season.episodeCount > 0 && season.watchedEpisodeCount >= season.episodeCount
+
+    TvButton(
+        modifier = modifier.onFocusChanged { onFocusChanged(it.isFocused) },
+        text = (if (watched) "✓ " else "") + season.name,
+        quiet = !selected,
+        onClick = onClick,
     )
 }
 
@@ -157,8 +140,14 @@ private fun EpisodeCard(
     }
     Column(
         modifier = Modifier
-            .width(176.dp)
+            .width(184.dp)
             .scale(if (focused) 1.06f else 1f)
+            .border(
+                width = 2.dp,
+                color = if (focused) SlothColors.Ochre else Color.Transparent,
+                shape = FocusRingShape,
+            )
+            .padding(4.dp)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -172,14 +161,7 @@ private fun EpisodeCard(
                 .fillMaxWidth()
                 .height(99.dp) // 16:9 at 176 dp wide
                 .clip(StillShape)
-                .border(
-                    border = BorderStroke(
-                        width = if (focused) 3.dp else 0.dp,
-                        color = Color.White,
-                    ),
-                    shape = StillShape,
-                )
-                .background(Color.DarkGray),
+                .background(SlothColors.Understory),
         ) {
             still?.let {
                 Image(
@@ -196,13 +178,14 @@ private fun EpisodeCard(
                         .align(Alignment.BottomStart)
                         .fillMaxWidth(episode.watchedFraction.toFloat().coerceIn(0.05f, 1f))
                         .height(4.dp)
-                        .background(Color(0xFFE50914)),
+                        .background(SlothColors.Ochre),
                 )
             }
         }
         Text(
             text = (if (episode.watchedFraction >= 1.0) "✓ " else "") + "${episode.number}. ${episode.name}",
             style = MaterialTheme.typography.titleSmall,
+            color = if (focused) SlothColors.PaleBark else SlothColors.Lichen,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -210,7 +193,7 @@ private fun EpisodeCard(
             Text(
                 text = text,
                 style = MaterialTheme.typography.bodySmall,
-                color = if (failed) MaterialTheme.colorScheme.error else Color.LightGray,
+                color = if (failed) MaterialTheme.colorScheme.error else SlothColors.Lichen,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )

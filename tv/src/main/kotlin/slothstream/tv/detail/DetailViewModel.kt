@@ -29,6 +29,8 @@ class DetailViewModel(
     private val title: TitleSummary,
     private val api: ServerApi,
     private val scope: CoroutineScope,
+    /** Details the previous screen already has, shown at once (so the page can animate in) while a fresh copy loads. */
+    preloaded: TitleDetail? = null,
 ) {
     private val mutableState = MutableStateFlow<DetailUiState>(DetailUiState.Loading(title))
     val state: StateFlow<DetailUiState> = mutableState.asStateFlow()
@@ -37,7 +39,7 @@ class DetailViewModel(
     val effects: Flow<DetailEffect> = effectChannel.receiveAsFlow()
 
     init {
-        load()
+        load(preloaded)
     }
 
     fun onRetryClicked() = load()
@@ -360,29 +362,45 @@ class DetailViewModel(
         (current as? DetailUiState.Loaded)?.copy(playStatus = status) ?: current
     }
 
-    private fun load() {
-        mutableState.value = DetailUiState.Loading(title)
+    private fun load(preloaded: TitleDetail? = null) {
+        if (preloaded != null) show(preloaded) else mutableState.value = DetailUiState.Loading(title)
+
         scope.launch {
             val detail = try {
                 api.detail(title)
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
-                mutableState.value = DetailUiState.Failed(
-                    summary = title,
-                    message = exception.message ?: "Could not reach the server",
-                )
+                // With preloaded details on screen, a failed refresh leaves them there.
+                if (preloaded == null) {
+                    mutableState.value = DetailUiState.Failed(
+                        summary = title,
+                        message = exception.message ?: "Could not reach the server",
+                    )
+                }
                 return@launch
             }
-            // Regular seasons first; TMDB's season 0 ("Specials") is listed last.
-            val firstSeason = detail.seasons.firstOrNull()?.number?.takeIf { detail.summary.type == MediaType.SHOW }
-            mutableState.value = DetailUiState.Loaded(
-                detail = detail,
-                selectedSeason = firstSeason,
-                episodes = firstSeason?.let { EpisodesState.Loading },
-            )
-            if (firstSeason != null) loadEpisodes(firstSeason)
+
+            if (preloaded == null) {
+                show(detail)
+            } else {
+                // Fresh progress, My List and ratings; the season and episodes on screen stay.
+                mutableState.update { current ->
+                    (current as? DetailUiState.Loaded)?.copy(detail = detail) ?: current
+                }
+            }
         }
+    }
+
+    private fun show(detail: TitleDetail) {
+        // Regular seasons first; TMDB's season 0 ("Specials") is listed last.
+        val firstSeason = detail.seasons.firstOrNull()?.number?.takeIf { detail.summary.type == MediaType.SHOW }
+        mutableState.value = DetailUiState.Loaded(
+            detail = detail,
+            selectedSeason = firstSeason,
+            episodes = firstSeason?.let { EpisodesState.Loading },
+        )
+        if (firstSeason != null) loadEpisodes(firstSeason)
     }
 
     private fun loadEpisodes(season: Int) {

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -47,7 +48,14 @@ import slothstream.shared.Ratings
 import slothstream.shared.SeasonSummary
 import slothstream.shared.TitleDetail
 import slothstream.shared.TitleSummary
+import slothstream.tv.home.TitleRow
+import slothstream.tv.ui.SCREEN_MARGIN
+import slothstream.tv.ui.SlothColors
+import slothstream.tv.ui.TitleFacts
 import slothstream.tv.ui.TvButton
+import slothstream.tv.ui.backdropKey
+import slothstream.tv.ui.sharedBetweenScreens
+import slothstream.tv.ui.titleKey
 
 @Composable
 fun DetailScreen(
@@ -61,6 +69,7 @@ fun DetailScreen(
     onEpisodeClicked: (EpisodeSummary) -> Unit,
     onEpisodeFocusChanged: (EpisodeSummary, Boolean) -> Unit,
     onSeasonFocusChanged: (Int, Boolean) -> Unit,
+    onTitleClicked: (TitleSummary) -> Unit,
 ) {
     val primaryAction = remember { FocusRequester() }
     LaunchedEffect(state::class) { primaryAction.requestFocus() }
@@ -70,6 +79,7 @@ fun DetailScreen(
         is DetailUiState.Loaded -> state.detail.summary
         is DetailUiState.Failed -> state.summary
     }
+
     SlothTheme {
         Surface(modifier = Modifier.fillMaxSize()) {
             Box {
@@ -79,30 +89,42 @@ fun DetailScreen(
                         loadImage = loadImage,
                     )
                 }
+
                 Column(
                     modifier = Modifier
                         .verticalScroll(rememberScrollState())
                         .padding(
-                            horizontal = 48.dp,
-                            vertical = 27.dp,
+                            start = SCREEN_MARGIN,
+                            end = SCREEN_MARGIN,
+                            top = 40.dp,
+                            bottom = 24.dp,
                         ),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                Text(
-                    text = summary.name,
-                    style = MaterialTheme.typography.displaySmall,
-                )
-                Column(
-                    modifier = Modifier.fillMaxWidth(0.55f),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    FactsList(
-                        facts = facts(
-                            summary = summary,
-                            detail = detail,
-                        ),
-                    )
-                    detail?.ratings?.let { RatingsLine(it) }
+                    Column(
+                        modifier = Modifier.fillMaxWidth(0.55f),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            modifier = Modifier.sharedBetweenScreens(titleKey(summary)),
+                            text = summary.name,
+                            style = MaterialTheme.typography.displaySmall,
+                        )
+                        if (detail != null) {
+                            TitleFacts(detail)
+                            detail.genres
+                                .take(3)
+                                .takeIf { it.isNotEmpty() }
+                                ?.let { genres ->
+                                    Text(
+                                        text = genres.joinToString(", "),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = SlothColors.Lichen,
+                                    )
+                                }
+                        }
+                    }
+
                     when (state) {
                         is DetailUiState.Loading -> Text("Loading…")
                         is DetailUiState.Failed -> {
@@ -114,47 +136,62 @@ fun DetailScreen(
                             )
                         }
                         is DetailUiState.Loaded -> {
-                            ExpandableOverview(
-                                text = state.detail.overview,
-                                collapsedLines = if (state.selectedSeason == null) 5 else 3,
-                            )
-                            ActionButtons(
-                                state = state,
-                                primaryAction = primaryAction,
-                                onPlayClicked = onPlayClicked,
-                                onContinueClicked = onContinueClicked,
-                                onMyListClicked = onMyListClicked,
-                            )
-                            // Episode status shows on its card; here only when that card is not on screen.
-                            statusText(state.playStatus)
-                                ?.takeIf { !state.statusIsOnCard() }
-                                ?.let { (text, failed) ->
-                                    Text(
-                                        text = text,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = if (failed) MaterialTheme.colorScheme.error else Color.LightGray,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
+                            Column(
+                                modifier = Modifier.fillMaxWidth(0.55f),
+                                verticalArrangement = Arrangement.spacedBy(16.dp),
+                            ) {
+                                ExpandableOverview(
+                                    text = state.detail.overview,
+                                    collapsedLines = if (state.selectedSeason == null) 5 else 3,
+                                )
+                                ActionButtons(
+                                    state = state,
+                                    primaryAction = primaryAction,
+                                    onPlayClicked = onPlayClicked,
+                                    onContinueClicked = onContinueClicked,
+                                    onMyListClicked = onMyListClicked,
+                                )
+                                // Episode status shows on its card; here only when that card is not on screen.
+                                statusText(state.playStatus)
+                                    ?.takeIf { !state.statusIsOnCard() }
+                                    ?.let { (text, failed) ->
+                                        Text(
+                                            text = text,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = if (failed) MaterialTheme.colorScheme.error else SlothColors.Lichen,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                            }
+
+                            if (state.selectedSeason != null && state.episodes != null) {
+                                EpisodesSection(
+                                    seasons = state.detail.seasons,
+                                    selectedSeason = state.selectedSeason,
+                                    episodes = state.episodes,
+                                    loadImage = loadImage,
+                                    // A Continue button takes first focus when there is one.
+                                    selectedSeasonFocus = primaryAction.takeIf { state.detail.resume == null },
+                                    playStatus = state.playStatus,
+                                    onSeasonClicked = onSeasonClicked,
+                                    onEpisodeClicked = onEpisodeClicked,
+                                    onEpisodeFocusChanged = onEpisodeFocusChanged,
+                                    onSeasonFocusChanged = onSeasonFocusChanged,
+                                )
+                            }
+                            // ponytail: movies only. A show's page already scrolls through its episodes; add the
+                            // row there too once the page snaps whole sections like Home's rows.
+                            if (state.selectedSeason == null && state.detail.similar.isNotEmpty()) {
+                                TitleRow(
+                                    label = "More like this",
+                                    titles = state.detail.similar,
+                                    loadPoster = loadImage,
+                                    onTitleClicked = onTitleClicked,
+                                )
+                            }
                         }
                     }
-                }
-                if (state is DetailUiState.Loaded && state.selectedSeason != null && state.episodes != null) {
-                    EpisodesSection(
-                        seasons = state.detail.seasons,
-                        selectedSeason = state.selectedSeason,
-                        episodes = state.episodes,
-                        loadImage = loadImage,
-                        // A Continue button takes first focus when there is one.
-                        selectedSeasonFocus = primaryAction.takeIf { state.detail.resume == null },
-                        playStatus = state.playStatus,
-                        onSeasonClicked = onSeasonClicked,
-                        onEpisodeClicked = onEpisodeClicked,
-                        onEpisodeFocusChanged = onEpisodeFocusChanged,
-                        onSeasonFocusChanged = onSeasonFocusChanged,
-                    )
-                }
                 }
             }
         }
@@ -199,7 +236,7 @@ private fun ActionButtons(
         Text(
             text = "✓ Watched",
             style = MaterialTheme.typography.bodyMedium,
-            color = Color.Gray,
+            color = SlothColors.Lichen,
         )
     }
 }
@@ -238,10 +275,11 @@ private fun ExpandableOverview(
     val focused by interactionSource.collectIsFocusedAsState()
     Text(
         modifier = Modifier
+            .offset(x = (-6).dp) // the focus border sits in the margin, so the text lines up with the title
             .border(
                 border = BorderStroke(
                     width = if (focused) 2.dp else 0.dp,
-                    color = if (focused) Color.White else Color.Transparent,
+                    color = if (focused) SlothColors.Ochre else Color.Transparent,
                 ),
                 shape = RoundedCornerShape(6.dp),
             )
@@ -259,6 +297,7 @@ private fun ExpandableOverview(
     )
 }
 
+/** The backdrop, full bleed, fading into the canopy behind the text and toward the bottom. */
 @Composable
 private fun Backdrop(
     url: String,
@@ -270,57 +309,41 @@ private fun Backdrop(
     ) {
         value = loadImage(url)
     }
-    image?.let {
-        Image(
-            modifier = Modifier.fillMaxSize(),
-            bitmap = it,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-        )
-    }
-    // Darken the left side so the text stays readable over any backdrop.
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.horizontalGradient(listOf(Color.Black, Color.Black.copy(alpha = 0.85f), Color.Transparent))),
-    )
-}
-
-@Composable
-private fun RatingsLine(ratings: Ratings) {
-    val parts = listOfNotNull(
-        ratings.rottenTomatoesPercent?.let { "Critics $it% (Rotten Tomatoes)" },
-        ratings.imdbRating?.let { "IMDb $it" },
-        ratings.tmdbPercent?.let { "Audience $it% (TMDB)" },
-    )
-    if (parts.isEmpty()) return
-    Text(
-        text = parts.joinToString("   ·   "),
-        style = MaterialTheme.typography.titleMedium,
-    )
-}
-
-private fun facts(
-    summary: TitleSummary,
-    detail: TitleDetail?,
-): List<String> = listOfNotNull(
-    summary.year?.toString(),
-    detail?.runtimeMinutes?.let { minutes -> if (minutes >= 60) "${minutes / 60}h ${minutes % 60}m" else "${minutes}m" },
-    detail?.seasons?.count { it.number > 0 }?.takeIf { it > 0 }?.let { if (it == 1) "1 season" else "$it seasons" },
-    detail?.genres?.take(3)?.joinToString(", ")?.takeIf { it.isNotEmpty() },
-)
-
-/** One fact per line. */
-@Composable
-private fun FactsList(facts: List<String>) {
-    Column {
-        facts.forEach { fact ->
-            Text(
-                text = fact,
-                style = MaterialTheme.typography.titleMedium,
-                color = Color.LightGray,
+            .sharedBetweenScreens(backdropKey(url)),
+    ) {
+        image?.let {
+            Image(
+                modifier = Modifier.fillMaxSize(),
+                bitmap = it,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
             )
         }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.horizontalGradient(
+                        0f to SlothColors.Canopy,
+                        0.35f to SlothColors.Canopy.copy(alpha = 0.85f),
+                        0.8f to SlothColors.Canopy.copy(alpha = 0.15f),
+                    ),
+                ),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0.45f to Color.Transparent,
+                        1f to SlothColors.Canopy,
+                    ),
+                ),
+        )
     }
 }
 
@@ -366,5 +389,6 @@ private fun DetailScreenPreview() {
         onEpisodeClicked = {},
         onEpisodeFocusChanged = { _, _ -> },
         onSeasonFocusChanged = { _, _ -> },
+        onTitleClicked = {},
     )
 }
