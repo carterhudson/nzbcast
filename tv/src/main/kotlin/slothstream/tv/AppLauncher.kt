@@ -34,15 +34,16 @@ class AppLauncher(
 
     /**
      * Plays [streamUrl] from [start] and returns where playback stopped, or null if mpv never reported a
-     * position. The app keeps the controller and forwards presses to mpv over IPC (see MpvRemote).
+     * position. Each position polled along the way goes to [onProgress], so a crash or power cut loses only seconds.
+     * The app keeps the controller and forwards presses to mpv over IPC (see MpvRemote).
      */
-    // ponytail: progress is saved when mpv exits; a crash or power cut loses that session. Report each poll if it matters.
     suspend fun launchPlayer(
         streamUrl: String,
         title: String,
         start: StartPosition,
         anime: Boolean,
         languageCodes: List<String>,
+        onProgress: (PlaybackPosition) -> Unit,
     ): PlaybackPosition? = coroutineScope {
         val language = languageCodes.joinToString(",")
 
@@ -50,7 +51,10 @@ class AppLauncher(
         val poller = launch {
             while (true) {
                 delay(5.seconds)
-                player.position()?.let { lastPosition = it }
+                player.position()?.let { position ->
+                    lastPosition = position
+                    onProgress(position)
+                }
             }
         }
         launch(

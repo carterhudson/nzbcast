@@ -210,6 +210,13 @@ fun main() {
                                         start = effect.start,
                                         anime = effect.anime,
                                         languageCodes = effect.languageCodes,
+                                        onProgress = { position ->
+                                            detailViewModel.onPlaybackProgress(
+                                                target = effect.target,
+                                                sourceId = effect.sourceId,
+                                                position = position,
+                                            )
+                                        },
                                     )?.let { position ->
                                         detailViewModel.onPlaybackEnded(
                                             target = effect.target,

@@ -197,29 +197,57 @@ class DetailViewModel(
     }
 
     /** Saves where playback stopped, then refreshes the resume point and episode progress. */
+    /** Saves the position during playback; the page refreshes when playback ends. */
+    fun onPlaybackProgress(
+        target: PlayTarget,
+        sourceId: String,
+        position: PlaybackPosition,
+    ) {
+        scope.launch {
+            reportProgress(
+                target = target,
+                sourceId = sourceId,
+                position = position,
+            )
+        }
+    }
+
     fun onPlaybackEnded(
         target: PlayTarget,
         sourceId: String,
         position: PlaybackPosition,
     ) {
         scope.launch {
-            try {
-                api.reportProgress(
-                    ProgressReport(
-                        title = title,
-                        target = target,
-                        positionSeconds = position.positionSeconds,
-                        durationSeconds = position.durationSeconds,
-                        sourceId = sourceId,
-                    ),
-                )
-                refreshProgress()
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (_: Exception) {
-                // ponytail: a lost progress report is not retried; the next playback reports again.
-            }
+            val reported = reportProgress(
+                target = target,
+                sourceId = sourceId,
+                position = position,
+            )
+
+            if (reported) refreshProgress()
         }
+    }
+
+    // ponytail: a lost progress report is not retried; the next one, seconds later, replaces it.
+    private suspend fun reportProgress(
+        target: PlayTarget,
+        sourceId: String,
+        position: PlaybackPosition,
+    ): Boolean = try {
+        api.reportProgress(
+            ProgressReport(
+                title = title,
+                target = target,
+                positionSeconds = position.positionSeconds,
+                durationSeconds = position.durationSeconds,
+                sourceId = sourceId,
+            ),
+        )
+        true
+    } catch (exception: CancellationException) {
+        throw exception
+    } catch (_: Exception) {
+        false
     }
 
     fun onSeasonClicked(season: Int) {
