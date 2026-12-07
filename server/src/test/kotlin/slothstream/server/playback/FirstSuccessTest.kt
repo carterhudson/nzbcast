@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.runTest
 import slothstream.server.Outcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.seconds
 
 class FirstSuccessTest {
     @Test
@@ -17,6 +18,7 @@ class FirstSuccessTest {
         val winner = firstSuccess(
             candidates = listOf("a", "b", "c", "d", "e", "f", "g"),
             parallelism = 3,
+            grace = 10.seconds,
             keepStarting = { true },
             onStarted = { started += it },
             onUnavailable = { candidate, _ -> failed += candidate },
@@ -31,4 +33,31 @@ class FirstSuccessTest {
         assertEquals(listOf("a", "b", "c", "d"), failed)
         assertEquals(15_000, currentTime) // a, b, c died at 5 s and d, e, f took their places; d died at 10 s and g started; e was ready at 15 s
     }
+
+    @Test
+    fun aBetterReleaseReadyWithinTheGraceWins() = runTest {
+        val winner = raceTwo(bestReadyAfter = 12_000)
+        assertEquals("best" to "stream-best", winner)
+        assertEquals(12_000, currentTime)
+    }
+
+    @Test
+    fun aBetterReleaseTooSlowForTheGraceLoses() = runTest {
+        val winner = raceTwo(bestReadyAfter = 30_000)
+        assertEquals("second" to "stream-second", winner)
+        assertEquals(15_000, currentTime) // second was ready at 5 s, plus 10 s of grace
+    }
+
+    private suspend fun raceTwo(bestReadyAfter: Long) = firstSuccess(
+        candidates = listOf("best", "second"),
+        parallelism = 2,
+        grace = 10.seconds,
+        keepStarting = { true },
+        onStarted = {},
+        onUnavailable = { _, _ -> },
+        attempt = { candidate ->
+            delay(if (candidate == "best") bestReadyAfter else 5_000)
+            Outcome.Ok("stream-$candidate")
+        },
+    )
 }

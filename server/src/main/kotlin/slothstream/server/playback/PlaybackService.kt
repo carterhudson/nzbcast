@@ -12,6 +12,7 @@ import slothstream.server.sources.SourceService
 import slothstream.shared.PlayRequest
 import slothstream.shared.PlayResult
 import slothstream.shared.Source
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
@@ -24,6 +25,9 @@ private const val PARALLEL_ATTEMPTS = 3
 
 /** Dead releases usually fail in seconds, so keep trying until this much time has gone, not a fixed few. */
 private val SEARCH_BUDGET = 3.minutes
+
+/** When a lower-ranked release is ready first, how long a better one still starting may take to catch up. */
+private val BETTER_RELEASE_GRACE = 10.seconds
 private val JOB_TIMEOUT = 90.seconds
 private val POLL_INTERVAL = 1.seconds
 
@@ -65,6 +69,7 @@ class PlaybackService(
         val playing = firstSuccess(
             candidates = candidates,
             parallelism = PARALLEL_ATTEMPTS,
+            grace = BETTER_RELEASE_GRACE,
             keepStarting = { started.elapsedNow() < SEARCH_BUDGET },
             onStarted = { tried += it.releaseName },
             onUnavailable = { _, reason -> lastReason = reason },
@@ -128,42 +133,47 @@ class PlaybackService(
 }
 
 /**
- * Runs [attempt] on up to [parallelism] candidates at once, in list order, and returns the first that succeeds with
- * its value, cancelling the others. A failure starts the next candidate while [keepStarting] holds. The callbacks run
- * one at a time on the caller's coroutine, so they may touch plain state.
+ * Runs [attempt] on up to [parallelism] candidates at once, in list order (best first), and returns the best that
+ * succeeds with its value, cancelling the others. A failure starts the next candidate while [keepStarting] holds.
+ * Once one succeeds, better candidates still running get up to [grace] to succeed too; nothing new starts meanwhile.
+ * The callbacks run one at a time on the caller's coroutine, so they may touch plain state.
  */
 internal suspend fun <T, R> firstSuccess(
     candidates: List<T>,
     parallelism: Int,
+    grace: Duration,
     keepStarting: () -> Boolean,
     onStarted: (T) -> Unit,
     onUnavailable: (T, String) -> Unit,
     attempt: suspend (T) -> Outcome<R>,
 ): Pair<T, R>? = coroutineScope {
-    val finished = Channel<Pair<T, Outcome<R>>>(Channel.UNLIMITED)
-    val waiting = ArrayDeque(candidates)
-    var running = 0
+    val finished = Channel<Pair<IndexedValue<T>, Outcome<R>>>(Channel.UNLIMITED)
+    val waiting = ArrayDeque(candidates.withIndex().toList())
+    val running = mutableSetOf<Int>()
     fun startNext() {
         val candidate = waiting.removeFirstOrNull() ?: return
-        onStarted(candidate)
-        running++
-        launch { finished.send(candidate to attempt(candidate)) }
+        onStarted(candidate.value)
+        running += candidate.index
+        launch { finished.send(candidate to attempt(candidate.value)) }
     }
     repeat(parallelism) { startNext() }
-    while (running > 0) {
+    var best: Pair<IndexedValue<T>, R>? = null
+    fun bestIndex() = best?.first?.index ?: Int.MAX_VALUE
+    suspend fun takeResult() {
         val (candidate, outcome) = finished.receive()
-        running--
+        running -= candidate.index
         when (outcome) {
-            is Outcome.Ok -> {
-                coroutineContext.cancelChildren()
-                return@coroutineScope candidate to outcome.value
-            }
+            is Outcome.Ok -> if (candidate.index < bestIndex()) best = candidate to outcome.value
             is Outcome.Unavailable -> {
-                onUnavailable(candidate, outcome.reason)
-                if (keepStarting()) startNext()
+                onUnavailable(candidate.value, outcome.reason)
+                if (best == null && keepStarting()) startNext()
             }
         }
     }
-    null
+    while (best == null && running.isNotEmpty()) takeResult()
+    withTimeoutOrNull(grace) {
+        while (running.any { it < bestIndex() }) takeResult()
+    }
+    coroutineContext.cancelChildren()
+    best?.let { (candidate, value) -> candidate.value to value }
 }
-
