@@ -12,5 +12,6 @@ sealed interface DetailEffect {
         val sourceId: String,
         val start: StartPosition,
         val anime: Boolean,
+        val languageCodes: List<String>,
     ) : DetailEffect
 }

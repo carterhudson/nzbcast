@@ -75,6 +75,7 @@ fun appModule(settings: Settings) = module {
                 baseUrl = settings.newznabUrl,
                 apiKey = settings.newznabApiKey,
             ),
+            language = settings.language,
         )
     }
     single {
@@ -87,6 +88,7 @@ fun appModule(settings: Settings) = module {
                 webDavUser = settings.nzbDavWebDavUser,
                 webDavPassword = settings.nzbDavWebDavPassword,
             ),
+            language = settings.language,
         )
     }
 }

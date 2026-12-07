@@ -209,6 +209,7 @@ fun main() {
                                         title = effect.title,
                                         start = effect.start,
                                         anime = effect.anime,
+                                        languageCodes = effect.languageCodes,
                                     )?.let { position ->
                                         detailViewModel.onPlaybackEnded(
                                             target = effect.target,

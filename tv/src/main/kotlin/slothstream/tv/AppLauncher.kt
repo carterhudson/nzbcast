@@ -42,7 +42,10 @@ class AppLauncher(
         title: String,
         start: StartPosition,
         anime: Boolean,
+        languageCodes: List<String>,
     ): PlaybackPosition? = coroutineScope {
+        val language = languageCodes.joinToString(",")
+
         var lastPosition: PlaybackPosition? = null
         val poller = launch {
             while (true) {
@@ -58,8 +61,16 @@ class AppLauncher(
                 "--input-ipc-server=${player.socketPath}",
                 "--force-media-title=$title",
                 "--start=${start.mpvArgument()}",
-                // Subtitles stay off (mpv.conf) except forced ones; anime plays in Japanese with English subtitles.
-                *if (anime) arrayOf("--alang=ja,jpn,en,eng", "--slang=en,eng") else emptyArray(),
+                // Audio in the chosen language. Subtitles stay off (mpv.conf) except forced ones; anime plays in
+                // Japanese with subtitles in the chosen language.
+                *if (anime) {
+                    arrayOf(
+                        "--alang=ja,jpn,$language",
+                        "--slang=$language",
+                    )
+                } else {
+                    arrayOf("--alang=$language")
+                },
                 streamUrl,
             ),
             onStart = { player.active = true },

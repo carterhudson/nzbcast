@@ -8,6 +8,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import slothstream.server.Outcome
+import slothstream.server.sources.Language
 import slothstream.server.sources.SourceService
 import slothstream.shared.PlayRequest
 import slothstream.shared.PlayResult
@@ -34,6 +35,7 @@ private val POLL_INTERVAL = 1.seconds
 class PlaybackService(
     private val sources: SourceService,
     private val nzbDav: NzbDavClient,
+    private val language: Language,
 ) {
     /**
      * Tries the chosen source, or the ranked list from the top, until one yields a playable file.
@@ -79,6 +81,7 @@ class PlaybackService(
             PlayResult.Started(
                 streamUrl = streamUrl,
                 source = source,
+                languageCodes = language.trackCodes,
             )
         } ?: PlayResult.Failed(
             reason = lastReason,

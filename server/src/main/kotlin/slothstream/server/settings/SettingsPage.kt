@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import slothstream.server.Settings
+import slothstream.server.sources.Language
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
@@ -23,11 +24,15 @@ import kotlin.io.path.writeText
 import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.seconds
 
-/** One value in server.env, as the settings form shows it. Secrets are never sent back to the browser. */
+/**
+ * One value in server.env, as the settings form shows it. Secrets are never sent back to the browser. A field with
+ * [choices] (value to label) is a drop-down.
+ */
 private class Field(
     val name: String,
     val label: String,
     val secret: Boolean,
+    val choices: List<Pair<String, String>> = emptyList(),
 )
 
 private val FIELDS = listOf(
@@ -39,6 +44,12 @@ private val FIELDS = listOf(
     Field("NZBDAV_API_KEY", "NzbDAV API key", secret = true),
     Field("NZBDAV_WEBDAV_USER", "NzbDAV WebDAV user", secret = false),
     Field("NZBDAV_WEBDAV_PASS", "NzbDAV WebDAV password", secret = true),
+    Field(
+        name = "SLOTHSTREAM_LANGUAGE",
+        label = "Language (audio, releases and anime subtitles)",
+        secret = false,
+        choices = Language.entries.map { it.code to it.label },
+    ),
 )
 
 /**
@@ -126,7 +137,7 @@ private fun page(
           body { font: 16px system-ui, sans-serif; max-width: 34rem; margin: 2rem auto; padding: 0 1rem;
                  background: #141218; color: #e6e1e5; }
           label { display: block; margin-top: 1rem; }
-          input { width: 100%; box-sizing: border-box; padding: .5rem; margin-top: .25rem; font: inherit;
+          input, select { width: 100%; box-sizing: border-box; padding: .5rem; margin-top: .25rem; font: inherit;
                   background: #211f26; color: inherit; border: 1px solid #49454f; border-radius: 6px; }
           button { margin-top: 1.5rem; padding: .6rem 1.4rem; font: inherit; border-radius: 6px; }
           .note { color: #a8a4ad; }
@@ -145,6 +156,13 @@ private fun page(
                 """<input id="${field.name}" name="${field.name}" type="password" autocomplete="off" """ +
                     """placeholder="$placeholder"></label>""",
             )
+        } else if (field.choices.isNotEmpty()) {
+            append("""<select id="${field.name}" name="${field.name}">""")
+            for ((choice, choiceLabel) in field.choices) {
+                val selected = if (choice == value) " selected" else ""
+                append("""<option value="$choice"$selected>$choiceLabel</option>""")
+            }
+            append("</select></label>")
         } else {
             append("""<input id="${field.name}" name="${field.name}" value="${value.escapeHtml()}"></label>""")
         }

@@ -12,6 +12,7 @@ import java.util.concurrent.ConcurrentHashMap
 class SourceService(
     private val tmdb: TmdbClient,
     private val indexer: NewznabClient,
+    private val language: Language,
 ) {
     // ponytail: in-memory; failed releases and the id -> NZB map reset on restart. Move to SQLite with the watchlist.
     private val itemsById = ConcurrentHashMap<String, NewznabItem>()
@@ -40,6 +41,7 @@ class SourceService(
                 items = items,
                 failedIds = failedIds,
                 now = ZonedDateTime.now(),
+                language = language,
             ),
         )
     } catch (exception: CancellationException) {
@@ -63,13 +65,9 @@ private val RESOLUTION = Regex("""(?i)\b(2160|1080|720|576|480)[pi]\b""")
 // Whole-disc releases are folders of VOB or BDMV files, and box sets hold several films; neither is one video.
 private val NOT_ONE_VIDEO = Regex("""(?i)\b(DVD[59R]?|ISO|BDMV|COMPLETE[. ]BLU-?RAY|BD(25|50|66)|BoxSet|Box[. ]Set|Trilogy|Collection)\b""")
 
-// ponytail: English is fixed here; make the language a setting once Settings exists.
-// Releases dubbed into one other language. Names often carry a translated title too, which no list catches.
-private val OTHER_LANGUAGE = Regex(
-    """(?i)\b(FRENCH|TRUEFRENCH|VFF|VFQ|VFI|VF2|VOSTFR|SUBFRENCH|GERMAN|iTALiAN|ITA|SPANiSH|ESP|LATINO|CASTELLANO|""" +
-        """POLISH|RUSSIAN|RUS|NORDiC|DUTCH|CZECH|HUNGARIAN|TURKISH|HINDI|PORTUGUESE)\b""",
-)
-private val ENGLISH = Regex("""(?i)\b(ENG|ENGLISH)\b""")
+// Foreign audio in no listed language, or foreign subtitles burned in. Release names often carry a translated title
+// too, which no list catches.
+private val UNLISTED_FOREIGN = Regex("""(?i)\b(NORDiC|VOSTFR|SUBFRENCH)\b""")
 
 // Several audio tracks, English usually among them; mpv's alang picks it, but the default track may be another.
 private val MULTI_LANGUAGE = Regex("""(?i)\b(MULTi|DUAL)\b""")
@@ -83,17 +81,23 @@ private fun resolutionRank(resolution: Int?) = when (resolution) {
 }
 
 /**
- * Drops releases dubbed into another language and orders the rest best first: not previously failed, English
- * only before multi-language, preferred resolution, then newest, since older posts are likelier to have lost
- * articles to takedowns.
+ * Drops releases dubbed into a language other than [language] and orders the rest best first: not previously failed,
+ * in [language] only, then multi-language, then untagged; preferred resolution; then newest, since older posts are
+ * likelier to have lost articles to takedowns.
  */
 internal fun rankSources(
     items: List<NewznabItem>,
     failedIds: Set<String>,
     now: ZonedDateTime,
+    language: Language,
 ): List<Source> = items
     .filterNot { NOT_ONE_VIDEO.containsMatchIn(it.title) }
-    .filterNot { isDubbed(it.title) }
+    .filterNot {
+        isDubbed(
+            title = it.title,
+            language = language,
+        )
+    }
     .distinctBy { it.guid }
     .map { item ->
         Source(
@@ -107,10 +111,33 @@ internal fun rankSources(
     }
     .sortedWith(
         compareBy<Source> { it.previouslyFailed }
-            .thenBy { MULTI_LANGUAGE.containsMatchIn(it.releaseName) }
+            .thenBy {
+                languageRank(
+                    title = it.releaseName,
+                    language = language,
+                )
+            }
             .thenBy { resolutionRank(it.resolution) }
             .thenBy { it.ageDays ?: Int.MAX_VALUE },
     )
 
-private fun isDubbed(title: String) =
-    OTHER_LANGUAGE.containsMatchIn(title) && !ENGLISH.containsMatchIn(title) && !MULTI_LANGUAGE.containsMatchIn(title)
+private fun isDubbed(
+    title: String,
+    language: Language,
+): Boolean {
+    val foreign = UNLISTED_FOREIGN.containsMatchIn(title) ||
+        Language.entries.any { it != language && it.releaseTag.containsMatchIn(title) }
+
+    return foreign && !language.releaseTag.containsMatchIn(title) && !MULTI_LANGUAGE.containsMatchIn(title)
+}
+
+/** 0 for a release in [language] only, 1 for multi-language, 2 for an untagged one, likely the original language. */
+private fun languageRank(
+    title: String,
+    language: Language,
+) = when {
+    MULTI_LANGUAGE.containsMatchIn(title) -> 1
+    language.releaseTag.containsMatchIn(title) -> 0
+    language == Language.ENGLISH -> 0 // untagged releases are usually English
+    else -> 2
+}

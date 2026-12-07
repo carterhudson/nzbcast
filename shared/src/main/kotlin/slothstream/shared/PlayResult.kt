@@ -10,6 +10,8 @@ sealed interface PlayResult {
     data class Started(
         val streamUrl: String,
         val source: Source,
+        /** The chosen language's track codes, for mpv's alang and slang. */
+        val languageCodes: List<String> = listOf("en", "eng"),
     ) : PlayResult
 
     @Serializable

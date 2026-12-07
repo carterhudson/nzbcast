@@ -33,6 +33,7 @@ class SourceParsingTest {
             ),
             failedIds = setOf("hd-failed"),
             now = now,
+            language = Language.ENGLISH,
         )
 
         assertEquals(
@@ -56,10 +57,32 @@ class SourceParsingTest {
             ),
             failedIds = emptySet(),
             now = now,
+            language = Language.ENGLISH,
         )
 
         assertEquals(
             expected = listOf("ita-eng", "english", "multi"),
+            actual = ranked.map { it.id },
+        )
+    }
+
+    @Test
+    fun anotherLanguageKeepsItsDubsFirstAndDropsOthers() {
+        val ranked = rankSources(
+            items = listOf(
+                item(guid = "untagged", title = "Show.S01E02.1080p.NF.WEB-DL.x264", daysOld = 1),
+                item(guid = "multi", title = "Show.S01E02.MULTi.VFF.1080p.NF.WEB.H265", daysOld = 1),
+                item(guid = "french", title = "Show.S01E02.FRENCH.1080p.WEB.H264", daysOld = 300),
+                item(guid = "german", title = "Show.S01E02.GERMAN.1080p.WEB.H264", daysOld = 1),
+                item(guid = "vostfr", title = "Show.S01E02.VOSTFR.1080p.WEB.H264", daysOld = 1),
+            ),
+            failedIds = emptySet(),
+            now = now,
+            language = Language.FRENCH,
+        )
+
+        assertEquals(
+            expected = listOf("french", "multi", "untagged"),
             actual = ranked.map { it.id },
         )
     }

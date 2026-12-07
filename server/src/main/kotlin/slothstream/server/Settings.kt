@@ -1,5 +1,6 @@
 package slothstream.server
 
+import slothstream.server.sources.Language
 import java.nio.file.Path
 import kotlin.io.path.Path
 
@@ -17,6 +18,7 @@ data class Settings(
     val nzbDavApiKey: String,
     val nzbDavWebDavUser: String,
     val nzbDavWebDavPassword: String,
+    val language: Language,
     val libraryFile: Path,
     val environmentFile: Path,
     val missing: List<String>,
@@ -35,6 +37,7 @@ data class Settings(
                 nzbDavApiKey = required("NZBDAV_API_KEY"),
                 nzbDavWebDavUser = required("NZBDAV_WEBDAV_USER"),
                 nzbDavWebDavPassword = required("NZBDAV_WEBDAV_PASS"),
+                language = Language.fromCode(environment["SLOTHSTREAM_LANGUAGE"]),
                 libraryFile = Path(
                     environment["SLOTHSTREAM_DATA_DIR"]
                         ?: "${environment["XDG_DATA_HOME"] ?: "$home/.local/share"}/slothstream",
