@@ -1,0 +1,10 @@
+#!/bin/bash
+# Build both apps and copy them to the box. Usage: ./deploy.sh [user@host]
+set -euo pipefail
+HOST=${1:-kiosk@192.168.4.141}
+cd "$(dirname "$0")"
+./gradlew -q :server:installDist :tv:dist
+ssh "$HOST" 'mkdir -p slothstream'
+rsync -a --delete server/build/install/server/ "$HOST:slothstream/server/"
+rsync -a --delete tv/build/dist/ "$HOST:slothstream/tv/"
+ssh "$HOST" 'systemctl --user restart slothstream-server'
