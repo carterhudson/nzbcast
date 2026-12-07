@@ -8,10 +8,15 @@ import slothstream.server.sources.SourceService
 import slothstream.shared.PlayRequest
 import slothstream.shared.PlayResult
 import slothstream.shared.Source
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 private const val CATEGORY = "slothstream" // keeps these jobs out of any *arr's download categories
-private const val MAX_ATTEMPTS = 5
+private const val MAX_ATTEMPTS = 20
+
+/** Dead releases usually fail in seconds, so keep trying until this much time has gone, not a fixed few. */
+private val SEARCH_BUDGET = 3.minutes
 private val JOB_TIMEOUT = 90.seconds
 private val POLL_INTERVAL = 1.seconds
 
@@ -21,7 +26,8 @@ class PlaybackService(
 ) {
     /**
      * Tries the chosen source, or the ranked list from the top, until one yields a playable file.
-     * Dead releases fail fast in NzbDAV (missing articles), are remembered, and the next one is tried.
+     * Dead releases fail fast in NzbDAV (missing articles), are remembered, and the next one is tried, until
+     * [SEARCH_BUDGET] runs out or [MAX_ATTEMPTS] releases have failed.
      */
     suspend fun play(request: PlayRequest): PlayResult {
         val ranked = when (val outcome = sources.sources(request.target)) {
@@ -46,7 +52,9 @@ class PlaybackService(
         }
         val tried = mutableListOf<String>()
         var lastReason = ""
+        val started = TimeSource.Monotonic.markNow()
         for (source in candidates) {
+            if (tried.isNotEmpty() && started.elapsedNow() > SEARCH_BUDGET) break
             tried += source.releaseName
             when (val attempt = attempt(source)) {
                 is Outcome.Ok -> return PlayResult.Started(
