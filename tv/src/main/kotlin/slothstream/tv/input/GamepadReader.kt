@@ -7,6 +7,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.trySendBlocking
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.isActive
@@ -40,6 +43,11 @@ class GamepadReader(
     @Volatile
     var paused = false
 
+    private val mutableConnected = MutableStateFlow(true) // assume a pad until the first device scan says otherwise
+
+    /** Whether any gamepad is readable; updated while [presses] is collected. */
+    val connected: StateFlow<Boolean> = mutableConnected.asStateFlow()
+
     /** Button presses: held directions repeat like a keyboard key, and Cross is either a tap or a hold. */
     fun presses(): Flow<PadButton> = edges().withGestures()
 
@@ -52,6 +60,7 @@ class GamepadReader(
                     runInterruptible { readDevice(inputDirectory.resolve(device)) { channel.trySendBlocking(it) } }
                 }
             }
+            mutableConnected.value = readers.values.any { it.isActive }
             // ponytail: polls for hotplug every 2 s; switch to inotify on /dev/input if connect latency matters.
             delay(2.seconds)
         }

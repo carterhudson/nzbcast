@@ -1,5 +1,7 @@
 package slothstream.tv
 
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -28,6 +30,9 @@ import slothstream.tv.input.PadButton
 import slothstream.tv.player.MpvRemote
 import slothstream.tv.search.SearchScreen
 import slothstream.tv.sources.SourcesScreen
+import slothstream.tv.pairing.Bluetoothctl
+import slothstream.tv.pairing.PairingScreen
+import slothstream.tv.pairing.PairingViewModel
 import slothstream.tv.sources.SourcesViewModel
 import slothstream.tv.search.SearchViewModel
 
@@ -80,6 +85,16 @@ fun main() {
                 onBack = { goBack() },
                 onShortcut = { button -> screenShortcut(button) },
             )
+            // With no working controller nothing can be pressed, so pairing opens by itself and closes on connect.
+            val padConnected by gamepad.connected.collectAsStateWithLifecycle()
+            LaunchedEffect(padConnected) {
+                if (padConnected) {
+                    if (backStack.last() == Screen.Pairing) goBack()
+                } else {
+                    delay(3.seconds) // a reconnecting pad comes back within this
+                    if (backStack.last() != Screen.Pairing) backStack += Screen.Pairing
+                }
+            }
             TvDensity {
                 val current = backStack.last()
                 screenStates.SaveableStateProvider(current.stateKey) {
@@ -184,6 +199,17 @@ fun main() {
                             onEpisodeFocusChanged = detailViewModel::onEpisodeFocusChanged,
                             onSeasonFocusChanged = detailViewModel::onSeasonFocusChanged,
                         )
+                    }
+                    Screen.Pairing -> {
+                        val pairingScope = rememberCoroutineScope() // scanning stops when the screen closes
+                        val pairingViewModel = remember {
+                            PairingViewModel(
+                                bluetooth = Bluetoothctl(),
+                                scope = pairingScope,
+                            )
+                        }
+                        val pairingState by pairingViewModel.state.collectAsStateWithLifecycle()
+                        PairingScreen(pairingState)
                     }
                     is Screen.Sources -> {
                         val sourcesViewModel = remember(current) {

@@ -11,11 +11,14 @@ sealed interface Screen {
             Search -> "search"
             is Detail -> "detail-${title.type}-${title.tmdbId}"
             is Sources -> "sources-$target"
+            Pairing -> "pairing"
         }
 
     data object Home : Screen
 
     data object Search : Screen
+
+    data object Pairing : Screen
 
     data class Detail(val title: TitleSummary) : Screen
 
