@@ -4,7 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.platform.LocalFocusManager
 import slothstream.tv.player.MpvRemote
 import java.awt.KeyboardFocusManager
@@ -22,19 +25,28 @@ fun GamepadNavigation(
     val currentOnBack by rememberUpdatedState(onBack)
     val currentOnShortcut by rememberUpdatedState(onShortcut)
     LaunchedEffect(reader) {
+        withContext(Dispatchers.IO) { NavigationSound.warmUp() }
         reader.presses().collect { button ->
             if (player.handle(button)) return@collect
             when (button) {
-                PadButton.UP -> focusManager.moveFocus(FocusDirection.Up)
-                PadButton.DOWN -> focusManager.moveFocus(FocusDirection.Down)
-                PadButton.LEFT -> focusManager.moveFocus(FocusDirection.Left)
-                PadButton.RIGHT -> focusManager.moveFocus(FocusDirection.Right)
+                PadButton.UP -> moveFocus(focusManager, FocusDirection.Up)
+                PadButton.DOWN -> moveFocus(focusManager, FocusDirection.Down)
+                PadButton.LEFT -> moveFocus(focusManager, FocusDirection.Left)
+                PadButton.RIGHT -> moveFocus(focusManager, FocusDirection.Right)
                 PadButton.CONFIRM -> pressEnter()
                 PadButton.BACK -> currentOnBack()
                 PadButton.NORTH, PadButton.WEST -> currentOnShortcut(button)
             }
         }
     }
+}
+
+/** Ticks only when focus actually moved, so pushing against an edge stays silent. */
+private fun moveFocus(
+    focusManager: FocusManager,
+    direction: FocusDirection,
+) {
+    if (focusManager.moveFocus(direction)) NavigationSound.tick()
 }
 
 /** Compose clickables treat Enter on the focused item as a click, so a synthetic Enter is a select. */

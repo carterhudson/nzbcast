@@ -6,7 +6,7 @@ export DEBIAN_FRONTEND=noninteractive
 HERE=$(dirname "$0")
 
 apt-get update
-apt-get install -y openjdk-21-jre cage bluez flatpak pipewire pipewire-pulse wireplumber mpv intel-media-va-driver
+apt-get install -y openjdk-21-jre cage bluez flatpak pipewire pipewire-pulse pipewire-alsa wireplumber mpv intel-media-va-driver
 flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 flatpak install -y --noninteractive flathub com.moonlight_stream.Moonlight
 
