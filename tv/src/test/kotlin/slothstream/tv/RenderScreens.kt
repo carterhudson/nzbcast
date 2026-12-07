@@ -12,6 +12,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.platform.LocalFocusManager
 import java.io.File
+import slothstream.tv.launcher.LauncherScreen
 import slothstream.shared.MediaType
 import slothstream.tv.detail.DetailScreen
 import slothstream.tv.detail.DetailUiState
@@ -27,6 +28,15 @@ private const val HEIGHT = 1080
 fun main(args: Array<String>) = runBlocking {
     val outputDirectory = File(args.firstOrNull() ?: "build/screens").apply { mkdirs() }
     val api = ServerApi()
+
+    render(
+        file = File(outputDirectory, "launcher.png"),
+    ) {
+        LauncherScreen(
+            onMoviesClicked = {},
+            onGamesClicked = {},
+        )
+    }
 
     val home = api.home()
     home.rows
@@ -44,7 +54,6 @@ fun main(args: Array<String>) = runBlocking {
             ),
             loadImage = api::image,
             onSearchClicked = {},
-            onMoonlightClicked = {},
             onSettingsClicked = {},
             onRetryClicked = {},
             onTitleClicked = {},

@@ -18,7 +18,6 @@ import slothstream.tv.ui.TvButton
 internal fun TopBar(
     searchButton: FocusRequester,
     onSearchClicked: () -> Unit,
-    onMoonlightClicked: () -> Unit,
     onSettingsClicked: () -> Unit,
 ) {
     Row(
@@ -36,11 +35,6 @@ internal fun TopBar(
             text = "Search",
             quiet = true,
             onClick = onSearchClicked,
-        )
-        TvButton(
-            text = "Moonlight",
-            quiet = true,
-            onClick = onMoonlightClicked,
         )
         TvButton(
             text = "Settings",

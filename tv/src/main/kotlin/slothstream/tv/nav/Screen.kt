@@ -7,6 +7,7 @@ sealed interface Screen {
     /** Identifies the screen's saved state; a detail screen per title. */
     val stateKey: String
         get() = when (this) {
+            Launcher -> "launcher"
             Home -> "home"
             Search -> "search"
             is Detail -> "detail-${title.type}-${title.tmdbId}"
@@ -14,6 +15,9 @@ sealed interface Screen {
             Pairing -> "pairing"
             Settings -> "settings"
         }
+
+    /** The first screen: Movies & TV (Home) or Games (Moonlight). */
+    data object Launcher : Screen
 
     data object Home : Screen
 

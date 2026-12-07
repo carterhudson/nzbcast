@@ -36,7 +36,6 @@ fun HomeScreen(
     state: HomeUiState,
     loadImage: suspend (String) -> ImageBitmap?,
     onSearchClicked: () -> Unit,
-    onMoonlightClicked: () -> Unit,
     onSettingsClicked: () -> Unit,
     onRetryClicked: () -> Unit,
     onTitleClicked: (TitleSummary) -> Unit,
@@ -82,7 +81,6 @@ fun HomeScreen(
                     TopBar(
                         searchButton = searchButton,
                         onSearchClicked = onSearchClicked,
-                        onMoonlightClicked = onMoonlightClicked,
                         onSettingsClicked = onSettingsClicked,
                     )
 
@@ -175,7 +173,6 @@ private fun HomeScreenPreview() {
         ),
         loadImage = { null },
         onSearchClicked = {},
-        onMoonlightClicked = {},
         onSettingsClicked = {},
         onRetryClicked = {},
         onTitleClicked = {},
