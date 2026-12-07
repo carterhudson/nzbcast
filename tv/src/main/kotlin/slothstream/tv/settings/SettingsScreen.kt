@@ -1,7 +1,7 @@
 package slothstream.tv.settings
 
 import slothstream.tv.ui.SlothColors
-import androidx.compose.desktop.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement

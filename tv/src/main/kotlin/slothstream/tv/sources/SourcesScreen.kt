@@ -1,7 +1,7 @@
 package slothstream.tv.sources
 
 import slothstream.tv.ui.SlothColors
-import androidx.compose.desktop.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
