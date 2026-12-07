@@ -1,20 +1,25 @@
 package slothstream.tv
 
-import kotlinx.coroutines.CancellationException
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.awt.AWTEvent
+import java.awt.Toolkit
+import java.awt.event.AWTEventListener
+import java.awt.event.KeyEvent
+import java.awt.event.MouseEvent
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import slothstream.shared.TitleSummary
 import slothstream.tv.data.ServerApi
@@ -26,17 +31,17 @@ import slothstream.tv.home.HomeViewModel
 import slothstream.tv.input.GamepadNavigation
 import slothstream.tv.input.GamepadReader
 import slothstream.tv.input.PadButton
+import slothstream.tv.pairing.Bluetoothctl
+import slothstream.tv.pairing.PairingScreen
+import slothstream.tv.pairing.PairingViewModel
 import slothstream.tv.player.MpvRemote
 import slothstream.tv.search.SearchScreen
-import slothstream.tv.sources.SourcesScreen
-import slothstream.tv.pairing.Bluetoothctl
+import slothstream.tv.search.SearchViewModel
 import slothstream.tv.settings.AudioOutput
 import slothstream.tv.settings.SettingsScreen
 import slothstream.tv.settings.SettingsViewModel
-import slothstream.tv.pairing.PairingScreen
-import slothstream.tv.pairing.PairingViewModel
+import slothstream.tv.sources.SourcesScreen
 import slothstream.tv.sources.SourcesViewModel
-import slothstream.tv.search.SearchViewModel
 
 
 fun main() {
@@ -66,6 +71,23 @@ fun main() {
                 val leaving = backStack.removeLast()
                 screenStates.removeState(leaving.stateKey)
                 if (leaving is Screen.Detail && leaving !in backStack) detailViewModels.remove(leaving)
+            }
+            // Keyboard and mouse, at the box or over VNC: Escape or a right click goes back.
+            DisposableEffect(Unit) {
+                val listener = AWTEventListener { event ->
+                    val back = when (event) {
+                        is KeyEvent -> event.id == KeyEvent.KEY_PRESSED && event.keyCode == KeyEvent.VK_ESCAPE
+                        is MouseEvent -> event.id == MouseEvent.MOUSE_PRESSED && event.button == MouseEvent.BUTTON3
+                        else -> false
+                    }
+                    if (back) goBack()
+                }
+                val toolkit = Toolkit.getDefaultToolkit()
+                toolkit.addAWTEventListener(
+                    listener,
+                    AWTEvent.KEY_EVENT_MASK or AWTEvent.MOUSE_EVENT_MASK,
+                )
+                onDispose { toolkit.removeAWTEventListener(listener) }
             }
             val searchViewModel = remember {
                 SearchViewModel(
