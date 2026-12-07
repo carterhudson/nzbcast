@@ -2,10 +2,9 @@ package slothstream.tv
 
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.application
@@ -21,10 +20,15 @@ import slothstream.tv.home.HomeScreen
 import slothstream.tv.home.HomeViewModel
 import slothstream.tv.input.GamepadNavigation
 import slothstream.tv.input.GamepadReader
+import slothstream.tv.input.PadButton
 import slothstream.tv.player.MpvRemote
+import slothstream.tv.search.SearchScreen
+import slothstream.tv.search.SearchViewModel
 
 sealed interface Screen {
     data object Home : Screen
+
+    data object Search : Screen
 
     data class Detail(val title: TitleSummary) : Screen
 }
@@ -45,8 +49,13 @@ fun main() {
             undecorated = true,
         ) {
             val scope = rememberCoroutineScope()
-            // ponytail: a single back step; becomes a stack when screens nest deeper than home -> detail.
-            var screen by remember { mutableStateOf<Screen>(Screen.Home) }
+            val backStack = remember { mutableStateListOf<Screen>(Screen.Home) }
+            val searchViewModel = remember {
+                SearchViewModel(
+                    api = api,
+                    scope = scope,
+                )
+            }
             val homeViewModel = remember {
                 HomeViewModel(
                     api = api,
@@ -56,18 +65,39 @@ fun main() {
             GamepadNavigation(
                 reader = gamepad,
                 player = player,
-                onBack = { screen = Screen.Home },
+                onBack = { if (backStack.size > 1) backStack.removeLast() },
+                onShortcut = { button ->
+                    if (backStack.last() != Screen.Search) return@GamepadNavigation
+                    when (button) {
+                        PadButton.NORTH -> searchViewModel.onKeyClicked(' ')
+                        PadButton.WEST -> searchViewModel.onDeleteClicked()
+                        else -> Unit
+                    }
+                },
             )
             TvDensity {
-                when (val current = screen) {
+                when (val current = backStack.last()) {
                     Screen.Home -> {
                         val homeState by homeViewModel.state.collectAsStateWithLifecycle()
                         HomeScreen(
                             state = homeState,
                             loadPoster = api::image,
+                            onSearchClicked = { backStack += Screen.Search },
                             onMoonlightClicked = { scope.launch { launcher.launchMoonlight() } },
                             onRetryClicked = homeViewModel::onRetryClicked,
-                            onTitleClicked = { screen = Screen.Detail(it) },
+                            onTitleClicked = { backStack += Screen.Detail(it) },
+                        )
+                    }
+                    Screen.Search -> {
+                        val searchState by searchViewModel.state.collectAsStateWithLifecycle()
+                        SearchScreen(
+                            state = searchState,
+                            loadPoster = api::image,
+                            onKeyClicked = searchViewModel::onKeyClicked,
+                            onSpaceClicked = { searchViewModel.onKeyClicked(' ') },
+                            onDeleteClicked = searchViewModel::onDeleteClicked,
+                            onClearClicked = searchViewModel::onClearClicked,
+                            onTitleClicked = { backStack += Screen.Detail(it) },
                         )
                     }
                     is Screen.Detail -> {

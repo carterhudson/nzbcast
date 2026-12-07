@@ -9,6 +9,7 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.get
+import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
@@ -38,6 +39,8 @@ class ServerApi(
     }
 
     suspend fun home(): HomeFeed = http.get("/home").body()
+
+    suspend fun search(query: String): List<TitleSummary> = http.get("/search") { parameter("q", query) }.body()
 
     suspend fun detail(title: TitleSummary): TitleDetail {
         val type = when (title.type) {

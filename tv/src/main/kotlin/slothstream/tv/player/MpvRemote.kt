@@ -16,21 +16,36 @@ import java.nio.file.Path
 import kotlin.io.path.Path
 
 /**
- * Drives a running mpv over its JSON IPC socket. Ubuntu's mpv has no SDL gamepad support, so
+ * Drives a running mpv and its uosc controls over the JSON IPC socket. Ubuntu's mpv has no SDL gamepad support, so
  * the app keeps reading the controller while mpv is in front and forwards buttons here.
  */
 class MpvRemote(
     val socketPath: Path = Path(System.getenv("XDG_RUNTIME_DIR") ?: "/tmp", "slothstream-mpv.sock"),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    /** True while mpv is running; set by the launcher. */
+    /** True while mpv is running; set by the launcher. A new player starts with no menu open. */
     @Volatile
     var active = false
+        set(value) {
+            field = value
+            menuOpen = false
+        }
+
+    // ponytail: tracks uosc's menu from our own presses; read user-data/uosc/menu over IPC if this drifts.
+    @Volatile
+    private var menuOpen = false
 
     /** Returns false when no player is running, so the press goes to the UI instead. */
     suspend fun handle(button: PadButton): Boolean {
         if (!active) return false
-        send(playerCommand(button))
+        playerCommands(
+            button = button,
+            menuOpen = menuOpen,
+        ).forEach { send(it) }
+        menuOpen = menuOpenAfter(
+            button = button,
+            menuOpen = menuOpen,
+        )
         return true
     }
 
@@ -48,13 +63,43 @@ class MpvRemote(
     }
 }
 
-internal fun playerCommand(button: PadButton): List<Any> = when (button) {
-    PadButton.CONFIRM -> listOf("cycle", "pause")
-    PadButton.BACK -> listOf("quit")
-    PadButton.LEFT -> listOf("seek", -10)
-    PadButton.RIGHT -> listOf("seek", 30)
-    PadButton.UP -> listOf("seek", 300)
-    PadButton.DOWN -> listOf("seek", -300)
-    PadButton.NORTH -> listOf("cycle", "sub")
-    PadButton.WEST -> listOf("cycle", "audio")
+private val FLASH_TIMELINE = listOf("script-binding", "uosc/flash-timeline")
+private val FLASH_VOLUME = listOf("script-binding", "uosc/flash-volume")
+
+/** mpv commands for a press. With a uosc menu open, presses become the keys uosc's menus listen for. */
+internal fun playerCommands(
+    button: PadButton,
+    menuOpen: Boolean,
+): List<List<Any>> {
+    if (menuOpen) {
+        val key = when (button) {
+            PadButton.UP -> "UP"
+            PadButton.DOWN -> "DOWN"
+            PadButton.LEFT -> "LEFT"
+            PadButton.RIGHT -> "RIGHT"
+            PadButton.CONFIRM -> "ENTER"
+            PadButton.BACK, PadButton.NORTH, PadButton.WEST -> "ESC"
+        }
+        return listOf(listOf("keypress", key))
+    }
+    return when (button) {
+        PadButton.CONFIRM -> listOf(listOf("cycle", "pause"), FLASH_TIMELINE)
+        PadButton.BACK -> listOf(listOf("quit"))
+        PadButton.LEFT -> listOf(listOf("seek", -10), FLASH_TIMELINE)
+        PadButton.RIGHT -> listOf(listOf("seek", 30), FLASH_TIMELINE)
+        PadButton.UP -> listOf(listOf("add", "volume", 5), FLASH_VOLUME)
+        PadButton.DOWN -> listOf(listOf("add", "volume", -5), FLASH_VOLUME)
+        PadButton.NORTH -> listOf(listOf("script-binding", "uosc/subtitles"))
+        PadButton.WEST -> listOf(listOf("script-binding", "uosc/audio"))
+    }
+}
+
+/** Triangle and Square open a menu; selecting (Cross) or backing out closes it. */
+internal fun menuOpenAfter(
+    button: PadButton,
+    menuOpen: Boolean,
+): Boolean = when (button) {
+    PadButton.NORTH, PadButton.WEST -> !menuOpen
+    PadButton.CONFIRM, PadButton.BACK -> false
+    else -> menuOpen
 }

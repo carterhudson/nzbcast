@@ -7,4 +7,5 @@ cd "$(dirname "$0")"
 ssh "$HOST" 'mkdir -p slothstream'
 rsync -a --delete server/build/install/server/ "$HOST:slothstream/server/"
 rsync -a --delete tv/build/dist/ "$HOST:slothstream/tv/"
+rsync -a deploy/mpv/ "$HOST:.config/mpv/"
 ssh "$HOST" 'systemctl --user restart slothstream-server'

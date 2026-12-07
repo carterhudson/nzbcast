@@ -21,6 +21,12 @@ session  required pam_unix.so
 session  required pam_systemd.so
 EOF
 
+# uosc: mpv's on-screen controls (timeline, volume, track menus). Not packaged by Ubuntu.
+UOSC_VERSION=5.13.0
+sudo -u kiosk mkdir -p /home/kiosk/.config/mpv
+curl -sfL -o /tmp/uosc.zip "https://github.com/tomasklaen/uosc/releases/download/$UOSC_VERSION/uosc.zip"
+sudo -u kiosk python3 -c 'import zipfile; zipfile.ZipFile("/tmp/uosc.zip").extractall("/home/kiosk/.config/mpv")'
+
 install -m 644 "$HERE/cage@.service" /etc/systemd/system/cage@.service
 install -d -o kiosk -g kiosk /home/kiosk/.config/systemd/user
 install -m 644 -o kiosk -g kiosk "$HERE/slothstream-server.service" /home/kiosk/.config/systemd/user/

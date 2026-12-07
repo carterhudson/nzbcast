@@ -50,6 +50,7 @@ private val PosterShape = RoundedCornerShape(8.dp)
 fun HomeScreen(
     state: HomeUiState,
     loadPoster: suspend (String) -> ImageBitmap?,
+    onSearchClicked: () -> Unit,
     onMoonlightClicked: () -> Unit,
     onRetryClicked: () -> Unit,
     onTitleClicked: (TitleSummary) -> Unit,
@@ -77,6 +78,10 @@ fun HomeScreen(
                     )
                     TvButton(
                         modifier = Modifier.focusRequester(firstItem),
+                        text = "Search",
+                        onClick = onSearchClicked,
+                    )
+                    TvButton(
                         text = "Moonlight",
                         onClick = onMoonlightClicked,
                     )
@@ -109,7 +114,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun TitleRow(
+fun TitleRow(
     label: String,
     titles: List<TitleSummary>,
     loadPoster: suspend (String) -> ImageBitmap?,
@@ -239,6 +244,7 @@ private fun HomeScreenPreview() {
             },
         ),
         loadPoster = { null },
+        onSearchClicked = {},
         onMoonlightClicked = {},
         onRetryClicked = {},
         onTitleClicked = {},

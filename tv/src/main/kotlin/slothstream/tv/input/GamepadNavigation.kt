@@ -16,9 +16,11 @@ fun GamepadNavigation(
     reader: GamepadReader,
     player: MpvRemote,
     onBack: () -> Unit,
+    onShortcut: (PadButton) -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
     val currentOnBack by rememberUpdatedState(onBack)
+    val currentOnShortcut by rememberUpdatedState(onShortcut)
     LaunchedEffect(reader) {
         reader.presses().collect { button ->
             if (player.handle(button)) return@collect
@@ -29,7 +31,7 @@ fun GamepadNavigation(
                 PadButton.RIGHT -> focusManager.moveFocus(FocusDirection.Right)
                 PadButton.CONFIRM -> pressEnter()
                 PadButton.BACK -> currentOnBack()
-                PadButton.NORTH, PadButton.WEST -> Unit
+                PadButton.NORTH, PadButton.WEST -> currentOnShortcut(button)
             }
         }
     }
