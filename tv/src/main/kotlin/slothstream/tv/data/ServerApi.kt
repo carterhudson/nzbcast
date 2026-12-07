@@ -12,6 +12,7 @@ import io.ktor.client.request.put
 import io.ktor.client.request.delete
 import slothstream.shared.ProgressReport
 import slothstream.shared.WatchedChange
+import slothstream.shared.SeriesWatchedChange
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
@@ -89,6 +90,17 @@ class ServerApi(
             contentType(ContentType.Application.Json)
             setBody(change)
         }
+    }
+
+    suspend fun setSeriesWatched(change: SeriesWatchedChange) {
+        http.post("/watched/series") {
+            contentType(ContentType.Application.Json)
+            setBody(change)
+        }
+    }
+
+    suspend fun hideFromContinueWatching(title: TitleSummary) {
+        http.delete("/continue-watching/${title.type.name}/${title.tmdbId}")
     }
 
     suspend fun reportProgress(report: ProgressReport) {

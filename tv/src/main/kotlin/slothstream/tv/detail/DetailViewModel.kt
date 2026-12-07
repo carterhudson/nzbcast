@@ -19,6 +19,7 @@ import slothstream.shared.TitleSummary
 import slothstream.shared.ProgressReport
 import slothstream.shared.ResumePoint
 import slothstream.shared.WatchedChange
+import slothstream.shared.SeriesWatchedChange
 import slothstream.tv.player.StartPosition
 import slothstream.shared.TitleDetail
 import slothstream.tv.player.PlaybackPosition
@@ -63,7 +64,7 @@ class DetailViewModel(
         )
     }
 
-    /** The episode card with focus, so Triangle knows what to mark. Null when focus is elsewhere. */
+    /** The episode card with focus, so a held Cross knows what to mark. Null when focus is elsewhere. */
     private var focusedEpisode: EpisodeSummary? = null
 
     fun onEpisodeFocusChanged(
@@ -73,10 +74,34 @@ class DetailViewModel(
         if (focused) focusedEpisode = episode else if (focusedEpisode == episode) focusedEpisode = null
     }
 
-    /** Triangle: toggles the focused episode, or the movie on a movie page. */
+    /** The season tab with focus, so a held Cross can mark a whole season. */
+    private var focusedSeason: Int? = null
+
+    fun onSeasonFocusChanged(
+        season: Int,
+        focused: Boolean,
+    ) {
+        if (focused) focusedSeason = season else if (focusedSeason == season) focusedSeason = null
+    }
+
+    /**
+     * A held Cross toggles watched on what has focus: an episode card, a season tab, or otherwise the whole title
+     * (the movie, or every regular season of a show).
+     */
     fun onToggleWatchedPressed() {
         val loaded = mutableState.value as? DetailUiState.Loaded ?: return
         val episode = focusedEpisode
+        if (episode == null && loaded.selectedSeason != null) {
+            val season = focusedSeason?.let { number -> loaded.detail.seasons.firstOrNull { it.number == number } }
+            setSeriesWatched(
+                SeriesWatchedChange(
+                    title = title,
+                    season = season?.number,
+                    watched = if (season != null) season.watchedEpisodeCount < season.episodeCount else !loaded.detail.watched,
+                ),
+            )
+            return
+        }
         val change = when {
             episode != null -> WatchedChange(
                 title = title,
@@ -98,13 +123,42 @@ class DetailViewModel(
         scope.launch {
             try {
                 api.setWatched(change)
-                val fresh = api.detail(title)
-                updateDetail { it.copy(resume = fresh.resume, watched = fresh.watched) }
+                refreshProgress()
             } catch (exception: CancellationException) {
                 throw exception
             } catch (_: Exception) {
                 showWatched(change.copy(watched = !change.watched))
             }
+        }
+    }
+
+    private fun setSeriesWatched(change: SeriesWatchedChange) {
+        scope.launch {
+            try {
+                api.setSeriesWatched(change)
+                refreshProgress()
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (_: Exception) {
+                // The marks stay as they were; pressing again retries.
+            }
+        }
+    }
+
+    /** Reloads what progress changes: resume point, watched flags and counts, and the visible season's episodes. */
+    private suspend fun refreshProgress() {
+        val fresh = api.detail(title)
+        updateDetail { it.copy(resume = fresh.resume, watched = fresh.watched, seasons = fresh.seasons) }
+        val season = (mutableState.value as? DetailUiState.Loaded)?.selectedSeason ?: return
+        val episodes = api.episodes(
+            showId = title.tmdbId,
+            season = season,
+        )
+        mutableState.update { current ->
+            (current as? DetailUiState.Loaded)
+                ?.takeIf { it.selectedSeason == season }
+                ?.copy(episodes = EpisodesState.Loaded(episodes))
+                ?: current
         }
     }
 
@@ -159,19 +213,7 @@ class DetailViewModel(
                         sourceId = sourceId,
                     ),
                 )
-                val fresh = api.detail(title)
-                updateDetail { it.copy(resume = fresh.resume) }
-                val season = (mutableState.value as? DetailUiState.Loaded)?.selectedSeason ?: return@launch
-                val episodes = api.episodes(
-                    showId = title.tmdbId,
-                    season = season,
-                )
-                mutableState.update { current ->
-                    (current as? DetailUiState.Loaded)
-                        ?.takeIf { it.selectedSeason == season }
-                        ?.copy(episodes = EpisodesState.Loaded(episodes))
-                        ?: current
-                }
+                refreshProgress()
             } catch (exception: CancellationException) {
                 throw exception
             } catch (_: Exception) {

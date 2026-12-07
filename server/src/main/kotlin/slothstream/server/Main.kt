@@ -21,6 +21,7 @@ import slothstream.shared.PlayRequest
 import slothstream.shared.ProgressReport
 import slothstream.shared.TitleSummary
 import slothstream.shared.WatchedChange
+import slothstream.shared.SeriesWatchedChange
 import slothstream.server.library.LibraryService
 import slothstream.shared.SourcesRequest
 import slothstream.server.playback.NzbDavClient
@@ -144,6 +145,19 @@ fun Application.module(dependencies: Module) {
         }
         post("/watched") {
             library.setWatched(call.receive<WatchedChange>())
+            call.respond(HttpStatusCode.NoContent)
+        }
+        post("/watched/series") {
+            call.respondOutcome(catalog.setSeriesWatched(call.receive<SeriesWatchedChange>()))
+        }
+        delete("/continue-watching/{type}/{tmdbId}") {
+            val type = call.parameters["type"]?.let { MediaType.entries.firstOrNull { entry -> entry.name == it } }
+            val tmdbId = call.parameters["tmdbId"]?.toIntOrNull()
+            if (type == null || tmdbId == null) return@delete call.respond(HttpStatusCode.BadRequest, "Invalid title")
+            library.hideFromContinueWatching(
+                type = type,
+                tmdbId = tmdbId,
+            )
             call.respond(HttpStatusCode.NoContent)
         }
         post("/progress") {

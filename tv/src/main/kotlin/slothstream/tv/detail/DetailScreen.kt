@@ -60,6 +60,7 @@ fun DetailScreen(
     onSeasonClicked: (Int) -> Unit,
     onEpisodeClicked: (EpisodeSummary) -> Unit,
     onEpisodeFocusChanged: (EpisodeSummary, Boolean) -> Unit,
+    onSeasonFocusChanged: (Int, Boolean) -> Unit,
 ) {
     val primaryAction = remember { FocusRequester() }
     LaunchedEffect(state::class) { primaryAction.requestFocus() }
@@ -151,6 +152,7 @@ fun DetailScreen(
                         onSeasonClicked = onSeasonClicked,
                         onEpisodeClicked = onEpisodeClicked,
                         onEpisodeFocusChanged = onEpisodeFocusChanged,
+                        onSeasonFocusChanged = onSeasonFocusChanged,
                     )
                 }
                 }
@@ -195,9 +197,9 @@ private fun ActionButtons(
     }
     Text(
         text = when {
-            !isMovie -> "△ on an episode: mark watched or unwatched"
-            state.detail.watched -> "✓ Watched   ·   △ Mark unwatched"
-            else -> "△ Mark watched"
+            state.detail.watched -> "✓ Watched   ·   Hold ✕ to mark unwatched"
+            isMovie -> "Hold ✕ to mark watched"
+            else -> "Hold ✕ to mark watched: here the series, on a season or episode just that"
         },
         style = MaterialTheme.typography.bodyMedium,
         color = Color.Gray,
@@ -363,5 +365,6 @@ private fun DetailScreenPreview() {
         onSeasonClicked = {},
         onEpisodeClicked = {},
         onEpisodeFocusChanged = { _, _ -> },
+        onSeasonFocusChanged = { _, _ -> },
     )
 }

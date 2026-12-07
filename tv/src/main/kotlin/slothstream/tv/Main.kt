@@ -77,7 +77,7 @@ fun main() {
                 )
             }
             // The screen in front decides what Triangle and Square do.
-            var screenShortcut by remember { mutableStateOf<(PadButton) -> Unit>({}) }
+            var screenShortcut by remember { mutableStateOf<(PadButton) -> Boolean>({ false }) }
             GamepadNavigation(
                 reader = gamepad,
                 player = player,
@@ -92,6 +92,14 @@ fun main() {
                         val homeState by homeViewModel.state.collectAsStateWithLifecycle()
                         // Continue watching and My List change on other screens; refresh whenever Home shows.
                         LaunchedEffect(Unit) { homeViewModel.onShown() }
+                        DisposableEffect(Unit) {
+                            screenShortcut = { button ->
+                                (button == PadButton.NORTH_HELD).also { held ->
+                                    if (held) homeViewModel.onRemoveFromContinueWatchingPressed()
+                                }
+                            }
+                            onDispose { screenShortcut = { false } }
+                        }
                         HomeScreen(
                             state = homeState,
                             loadPoster = api::image,
@@ -99,18 +107,19 @@ fun main() {
                             onMoonlightClicked = { scope.launch { launcher.launchMoonlight() } },
                             onRetryClicked = homeViewModel::onRetryClicked,
                             onTitleClicked = { backStack += Screen.Detail(it) },
+                            onTitleFocusChanged = homeViewModel::onTitleFocusChanged,
                         )
                     }
                     Screen.Search -> {
                         DisposableEffect(Unit) {
                             screenShortcut = { button ->
                                 when (button) {
-                                    PadButton.NORTH -> searchViewModel.onKeyClicked(' ')
-                                    PadButton.WEST -> searchViewModel.onDeleteClicked()
-                                    else -> Unit
+                                    PadButton.NORTH -> true.also { searchViewModel.onKeyClicked(' ') }
+                                    PadButton.WEST -> true.also { searchViewModel.onDeleteClicked() }
+                                    else -> false
                                 }
                             }
-                            onDispose { screenShortcut = {} }
+                            onDispose { screenShortcut = { false } }
                         }
                         val searchState by searchViewModel.state.collectAsStateWithLifecycle()
                         SearchScreen(
@@ -134,9 +143,11 @@ fun main() {
                         val detailState by detailViewModel.state.collectAsStateWithLifecycle()
                         DisposableEffect(detailViewModel) {
                             screenShortcut = { button ->
-                                if (button == PadButton.NORTH) detailViewModel.onToggleWatchedPressed()
+                                (button == PadButton.CONFIRM_HELD).also { held ->
+                                    if (held) detailViewModel.onToggleWatchedPressed()
+                                }
                             }
-                            onDispose { screenShortcut = {} }
+                            onDispose { screenShortcut = { false } }
                         }
                         LaunchedEffect(detailViewModel) {
                             detailViewModel.effects.collect { effect ->
@@ -165,6 +176,7 @@ fun main() {
                             onSeasonClicked = detailViewModel::onSeasonClicked,
                             onEpisodeClicked = detailViewModel::onEpisodeClicked,
                             onEpisodeFocusChanged = detailViewModel::onEpisodeFocusChanged,
+                            onSeasonFocusChanged = detailViewModel::onSeasonFocusChanged,
                         )
                     }
                 }

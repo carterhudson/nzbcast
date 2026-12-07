@@ -67,6 +67,7 @@ fun HomeScreen(
     onMoonlightClicked: () -> Unit,
     onRetryClicked: () -> Unit,
     onTitleClicked: (TitleSummary) -> Unit,
+    onTitleFocusChanged: (String, TitleSummary, Boolean) -> Unit,
 ) {
     val searchButton = remember { FocusRequester() }
     // The poster focused when the user left; saved with the screen, so Back returns to it.
@@ -139,6 +140,8 @@ fun HomeScreen(
                             restoreKey = focusTarget,
                             restoreFocus = posterFocus,
                             onPosterFocused = { lastFocusedPoster = it },
+                            onTitleFocusChanged = { title, isFocused -> onTitleFocusChanged(row.label, title, isFocused) },
+                            hint = "Hold △ to remove".takeIf { row.label == HomeRow.CONTINUE_WATCHING },
                         )
                         }
                     }
@@ -158,6 +161,8 @@ fun TitleRow(
     restoreKey: String? = null,
     restoreFocus: FocusRequester? = null,
     onPosterFocused: (String) -> Unit = {},
+    onTitleFocusChanged: (TitleSummary, Boolean) -> Unit = { _, _ -> },
+    hint: String? = null,
 ) {
     // When focus enters the row, scroll the whole row (label, posters, captions) into view, not only the poster.
     val rowInView = remember { BringIntoViewRequester() }
@@ -168,10 +173,22 @@ fun TitleRow(
             .onFocusChanged { if (it.hasFocus) scope.launch { rowInView.bringIntoView() } },
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.titleLarge,
-        )
+        Row(
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleLarge,
+            )
+            hint?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.Gray,
+                )
+            }
+        }
         TvRow(
             items = titles,
             key = { "${it.type}-${it.tmdbId}" },
@@ -180,7 +197,10 @@ fun TitleRow(
             PosterCard(
                 modifier = Modifier
                     .then(if (posterKey == restoreKey && restoreFocus != null) Modifier.focusRequester(restoreFocus) else Modifier)
-                    .onFocusChanged { if (it.isFocused) onPosterFocused(posterKey) },
+                    .onFocusChanged {
+                        if (it.isFocused) onPosterFocused(posterKey)
+                        onTitleFocusChanged(title, it.isFocused)
+                    },
                 title = title,
                 loadPoster = loadPoster,
                 onClick = { onTitleClicked(title) },
@@ -296,6 +316,7 @@ private fun HomeScreenPreview() {
         onMoonlightClicked = {},
         onRetryClicked = {},
         onTitleClicked = {},
+        onTitleFocusChanged = { _, _, _ -> },
     )
 }
 

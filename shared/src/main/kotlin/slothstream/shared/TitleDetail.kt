@@ -14,6 +14,6 @@ data class TitleDetail(
     val seasons: List<SeasonSummary>,
     val inMyList: Boolean = false,
     val resume: ResumePoint? = null,
-    /** Movies only; episodes carry their own watchedFraction. */
+    /** A finished movie, or a show with every regular-season episode watched. */
     val watched: Boolean = false,
 )

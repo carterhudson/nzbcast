@@ -8,6 +8,7 @@ import slothstream.server.library.LibraryService
 import slothstream.shared.EpisodeSummary
 import slothstream.shared.HomeFeed
 import slothstream.shared.HomeRow
+import slothstream.shared.SeriesWatchedChange
 import slothstream.shared.MediaType
 import slothstream.shared.Ratings
 import slothstream.shared.SeasonSummary
@@ -28,7 +29,7 @@ class CatalogService(
             HomeFeed(
                 // The user's own rows lead, and only when they have something in them.
                 rows = listOf(
-                    HomeRow(label = "Continue watching", titles = library.continueWatching()),
+                    HomeRow(label = HomeRow.CONTINUE_WATCHING, titles = library.continueWatching()),
                     HomeRow(label = "My List", titles = library.myList()),
                     HomeRow(label = "Trending movies", titles = movies.await()),
                     HomeRow(label = "Trending TV", titles = shows.await()),
@@ -68,7 +69,10 @@ class CatalogService(
             type = type,
             ratings = imdbId?.let { omdb?.ratings(it) } ?: NO_RATINGS,
         )
+        val watchedCounts = if (type == MediaType.SHOW) library.watchedEpisodeCounts(tmdbId) else emptyMap()
+        val seasons = titleDetail.seasons.map { it.copy(watchedEpisodeCount = watchedCounts[it.number] ?: 0) }
         titleDetail.copy(
+            seasons = seasons,
             inMyList = library.isInMyList(
                 type = type,
                 tmdbId = tmdbId,
@@ -78,7 +82,25 @@ class CatalogService(
                 tmdbId = tmdbId,
                 seasons = titleDetail.seasons,
             ),
-            watched = type == MediaType.MOVIE && library.isMovieWatched(tmdbId),
+            watched = when (type) {
+                MediaType.MOVIE -> library.isMovieWatched(tmdbId)
+                MediaType.SHOW -> seasons.regular().let { regular ->
+                    regular.isNotEmpty() && regular.all { it.watchedEpisodeCount >= it.episodeCount }
+                }
+            },
+        )
+    }
+
+    /** Marks a season, or every regular season, of a show watched or unwatched. */
+    suspend fun setSeriesWatched(change: SeriesWatchedChange): Outcome<Unit> = tmdbCall {
+        val seasons = tmdb.show(change.title.tmdbId).toTitleDetail(
+            type = MediaType.SHOW,
+            ratings = NO_RATINGS,
+        ).seasons
+        library.setSeasonsWatched(
+            title = change.title,
+            seasons = change.season?.let { number -> seasons.filter { it.number == number } } ?: seasons.regular(),
+            watched = change.watched,
         )
     }
 }
@@ -155,3 +177,6 @@ internal fun TmdbDetail.toTitleDetail(
 
 private fun List<EpisodeSummary>.withWatchedFractions(fractions: Map<Int, Double>) =
     map { episode -> fractions[episode.number]?.let { episode.copy(watchedFraction = it) } ?: episode }
+
+/** Seasons other than TMDB's "Specials" (season 0), with at least one episode. */
+private fun List<SeasonSummary>.regular() = filter { it.number > 0 && it.episodeCount > 0 }

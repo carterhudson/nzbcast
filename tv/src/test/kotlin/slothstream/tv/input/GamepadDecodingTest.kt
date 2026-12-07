@@ -69,19 +69,50 @@ class GamepadDecodingTest {
         }
         assertEquals(
             expected = 7,
-            actual = edges.withDirectionRepeat().toList().size,
+            actual = edges.withGestures().toList().size,
         )
     }
 
     @Test
-    fun heldFaceButtonDoesNotRepeat() = runTest {
+    fun crossTapConfirmsOnRelease() = runTest {
         val edges = flow {
             emit(PadEdge.Pressed(PadButton.CONFIRM))
+            delay(100)
+            emit(PadEdge.Released)
             delay(1_000)
         }
         assertEquals(
             expected = listOf(PadButton.CONFIRM),
-            actual = edges.withDirectionRepeat().toList(),
+            actual = edges.withGestures().toList(),
+        )
+    }
+
+    @Test
+    fun crossHoldGivesOneHeldPressAndNoTap() = runTest {
+        val edges = flow {
+            emit(PadEdge.Pressed(PadButton.CONFIRM))
+            delay(1_000)
+            emit(PadEdge.Released)
+        }
+        assertEquals(
+            expected = listOf(PadButton.CONFIRM_HELD),
+            actual = edges.withGestures().toList(),
+        )
+    }
+
+    @Test
+    fun triangleTapsOnReleaseAndHoldsLikeCross() = runTest {
+        val edges = flow {
+            emit(PadEdge.Pressed(PadButton.NORTH))
+            delay(100)
+            emit(PadEdge.Released)
+            emit(PadEdge.Pressed(PadButton.NORTH))
+            delay(1_000)
+            emit(PadEdge.Released)
+        }
+        assertEquals(
+            expected = listOf(PadButton.NORTH, PadButton.NORTH_HELD),
+            actual = edges.withGestures().toList(),
         )
     }
 }

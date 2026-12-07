@@ -12,6 +12,8 @@ import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.upsert
+import org.jetbrains.exposed.v1.jdbc.batchUpsert
+import org.jetbrains.exposed.v1.core.inList
 import slothstream.shared.MediaType
 import slothstream.shared.PlayTarget
 import slothstream.shared.ProgressReport
@@ -118,20 +120,89 @@ class LibraryService(private val database: Database) {
         }
     }
 
+    /**
+     * Marks every episode of [seasons] watched, or clears them. Marked episodes get increasing timestamps in story
+     * order, so the last one reads as the latest and Continue moves past it. Marking also hides the show from
+     * Continue watching until it is played again.
+     */
+    suspend fun setSeasonsWatched(
+        title: TitleSummary,
+        seasons: List<SeasonSummary>,
+        watched: Boolean,
+    ) = query {
+        val numbers = seasons.map { it.number }
+        if (!watched) {
+            ProgressTable.deleteWhere {
+                (ProgressTable.type eq title.type.name) and
+                    (ProgressTable.tmdbId eq title.tmdbId) and
+                    (ProgressTable.season inList numbers)
+            }
+            return@query
+        }
+        val now = System.currentTimeMillis()
+        val episodes = seasons.sortedBy { it.number }.flatMap { season -> (1..season.episodeCount).map { season.number to it } }
+        ProgressTable.batchUpsert(episodes.withIndex()) { (index, episode) ->
+            this[ProgressTable.type] = title.type.name
+            this[ProgressTable.tmdbId] = title.tmdbId
+            this[ProgressTable.season] = episode.first
+            this[ProgressTable.episode] = episode.second
+            this[ProgressTable.positionSeconds] = 0.0
+            this[ProgressTable.durationSeconds] = 0.0
+            this[ProgressTable.watched] = true
+            this[ProgressTable.updatedAt] = now - episodes.size + index
+            this[ProgressTable.sourceId] = null
+            this[ProgressTable.name] = title.name
+            this[ProgressTable.year] = title.year
+            this[ProgressTable.posterUrl] = title.posterUrl
+        }
+        hide(title.type, title.tmdbId, now)
+    }
+
+    suspend fun hideFromContinueWatching(
+        type: MediaType,
+        tmdbId: Int,
+    ) = query { hide(type, tmdbId, System.currentTimeMillis()) }
+
+    /** Watched episodes per season number. */
+    suspend fun watchedEpisodeCounts(showId: Int): Map<Int, Int> = query {
+        titleProgress(MediaType.SHOW, showId)
+            .filter { it[ProgressTable.watched] }
+            .groupingBy { it[ProgressTable.season] }
+            .eachCount()
+    }
+
+    private fun hide(
+        type: MediaType,
+        tmdbId: Int,
+        at: Long,
+    ) {
+        ContinueHiddenTable.upsert {
+            it[ContinueHiddenTable.type] = type.name
+            it[ContinueHiddenTable.tmdbId] = tmdbId
+            it[hiddenAt] = at
+        }
+    }
+
     suspend fun isMovieWatched(tmdbId: Int): Boolean = query {
         titleProgress(MediaType.MOVIE, tmdbId).any { it[ProgressTable.watched] }
     }
 
     /**
      * Titles to pick up again, most recent first: anything stopped part way, plus shows whose last episode was
-     * finished (their next episode waits).
+     * finished (their next episode waits). Titles removed from the row stay out until played again.
      */
-    // ponytail: a show finished on its final episode still appears; drop it once detail knows there is no next one.
+    // ponytail: a show finished on its final episode still appears unless marked watched or removed.
     suspend fun continueWatching(): List<TitleSummary> = query {
+        val hiddenAt = ContinueHiddenTable.selectAll()
+            .associate { (it[ContinueHiddenTable.type] to it[ContinueHiddenTable.tmdbId]) to it[ContinueHiddenTable.hiddenAt] }
         ProgressTable.selectAll()
             .orderBy(ProgressTable.updatedAt, SortOrder.DESC)
             .distinctBy { it[ProgressTable.type] to it[ProgressTable.tmdbId] }
             .filter { !it[ProgressTable.watched] || it[ProgressTable.type] == MediaType.SHOW.name }
+            .filter { row ->
+                val hidden = hiddenAt[row[ProgressTable.type] to row[ProgressTable.tmdbId]] ?: return@filter true
+                row[ProgressTable.updatedAt] > hidden
+            }
             .map { row ->
                 TitleSummary(
                     tmdbId = row[ProgressTable.tmdbId],
@@ -198,7 +269,7 @@ class LibraryService(private val database: Database) {
                 driver = "org.sqlite.JDBC",
             )
             // Adds tables and columns introduced since the file was created; never drops anything.
-            transaction(database) { SchemaUtils.createMissingTablesAndColumns(MyListTable, ProgressTable) }
+            transaction(database) { SchemaUtils.createMissingTablesAndColumns(MyListTable, ProgressTable, ContinueHiddenTable) }
             return LibraryService(database)
         }
     }

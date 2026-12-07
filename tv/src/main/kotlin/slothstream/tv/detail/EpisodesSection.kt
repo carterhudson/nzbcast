@@ -54,6 +54,7 @@ fun EpisodesSection(
     onSeasonClicked: (Int) -> Unit,
     onEpisodeClicked: (EpisodeSummary) -> Unit,
     onEpisodeFocusChanged: (EpisodeSummary, Boolean) -> Unit,
+    onSeasonFocusChanged: (Int, Boolean) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         TvRow(
@@ -71,6 +72,7 @@ fun EpisodesSection(
                 season = season,
                 selected = season.number == selectedSeason,
                 onClick = { onSeasonClicked(season.number) },
+                onFocusChanged = { onSeasonFocusChanged(season.number, it) },
             )
         }
         when (episodes) {
@@ -100,9 +102,12 @@ private fun SeasonTab(
     season: SeasonSummary,
     selected: Boolean,
     onClick: () -> Unit,
+    onFocusChanged: (Boolean) -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
+    val currentOnFocusChanged by rememberUpdatedState(onFocusChanged)
+    LaunchedEffect(focused) { currentOnFocusChanged(focused) }
     Text(
         modifier = modifier
             .clip(RoundedCornerShape(50))
@@ -124,7 +129,8 @@ private fun SeasonTab(
                 horizontal = 12.dp,
                 vertical = 4.dp,
             ),
-        text = season.name,
+        text = (if (season.episodeCount > 0 && season.watchedEpisodeCount >= season.episodeCount) "✓ " else "") +
+            season.name,
         style = MaterialTheme.typography.titleSmall,
         color = if (selected || focused) Color.White else Color.LightGray,
         maxLines = 1,

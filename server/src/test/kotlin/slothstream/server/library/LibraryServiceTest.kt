@@ -100,4 +100,25 @@ class LibraryServiceTest {
         library.setWatched(WatchedChange(title = show, target = episode, watched = false))
         assertNull(library.resumePoint(MediaType.SHOW, 7, seasons))
     }
+
+    @Test
+    fun markingTheSeriesWatchedLeavesNothingToResumeAndHidesIt() = runTest {
+        watch(season = 1, episode = 1, positionSeconds = 300.0)
+        library.setSeasonsWatched(title = show, seasons = seasons, watched = true)
+
+        assertNull(library.resumePoint(MediaType.SHOW, 7, seasons))
+        assertEquals(mapOf(1 to 2, 2 to 10), library.watchedEpisodeCounts(7))
+        assertEquals(emptyList(), library.continueWatching())
+    }
+
+    @Test
+    fun removedTitleReturnsToContinueWatchingWhenPlayedAgain() = runTest {
+        watch(season = 1, episode = 1, positionSeconds = 300.0)
+        library.hideFromContinueWatching(MediaType.SHOW, 7)
+        assertEquals(emptyList(), library.continueWatching())
+
+        Thread.sleep(5) // a later timestamp than the hide
+        watch(season = 1, episode = 1, positionSeconds = 400.0)
+        assertEquals(listOf(show), library.continueWatching())
+    }
 }

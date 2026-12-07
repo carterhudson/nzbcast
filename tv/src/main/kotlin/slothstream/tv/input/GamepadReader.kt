@@ -40,8 +40,8 @@ class GamepadReader(
     @Volatile
     var paused = false
 
-    /** Button presses, with a held direction repeating like a keyboard key. */
-    fun presses(): Flow<PadButton> = edges().withDirectionRepeat()
+    /** Button presses: held directions repeat like a keyboard key, and Cross is either a tap or a hold. */
+    fun presses(): Flow<PadButton> = edges().withGestures()
 
     private fun edges(): Flow<PadEdge> = channelFlow {
         val readers = mutableMapOf<String, Job>()
@@ -105,21 +105,40 @@ internal object Evdev {
 }
 
 /**
- * Gamepads get no kernel autorepeat, so a held direction repeats here: once after [initialDelay], then every
- * [interval], until any release or another press. transformLatest cancels the repeat on the next edge.
+ * Turns edges into presses. Gamepads get no kernel autorepeat, so a held direction repeats here: once after
+ * [repeatDelay], then every [repeatInterval], until any release or another press. Cross and Triangle are taps
+ * (sent on release) unless held for [holdDelay] (their HELD press, sent while still held). transformLatest cancels
+ * the pending repeat or hold on the next edge.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-internal fun Flow<PadEdge>.withDirectionRepeat(
-    initialDelay: Duration = 400.milliseconds,
-    interval: Duration = 110.milliseconds,
-): Flow<PadButton> = transformLatest { edge ->
-    if (edge !is PadEdge.Pressed) return@transformLatest
-    emit(edge.button)
-    if (edge.button !in DIRECTIONS) return@transformLatest
-    delay(initialDelay)
-    while (true) {
+internal fun Flow<PadEdge>.withGestures(
+    repeatDelay: Duration = 400.milliseconds,
+    repeatInterval: Duration = 110.milliseconds,
+    holdDelay: Duration = 500.milliseconds,
+): Flow<PadButton> {
+    var tapPending: PadButton? = null // a holdable button is down and has not yet counted as a hold
+    return transformLatest { edge ->
+        if (edge !is PadEdge.Pressed) {
+            tapPending?.let { emit(it) }
+            tapPending = null
+            return@transformLatest
+        }
+        tapPending = null
+        val held = HOLDS[edge.button]
+        if (held != null) {
+            tapPending = edge.button
+            delay(holdDelay)
+            tapPending = null
+            emit(held)
+            return@transformLatest
+        }
         emit(edge.button)
-        delay(interval)
+        if (edge.button !in DIRECTIONS) return@transformLatest
+        delay(repeatDelay)
+        while (true) {
+            emit(edge.button)
+            delay(repeatInterval)
+        }
     }
 }
 
@@ -181,3 +200,9 @@ internal fun hasGamepadButtons(keyBitmap: String): Boolean {
 }
 
 private val DIRECTIONS = setOf(PadButton.UP, PadButton.DOWN, PadButton.LEFT, PadButton.RIGHT)
+
+/** Buttons with a hold gesture, and the press a hold sends. */
+private val HOLDS = mapOf(
+    PadButton.CONFIRM to PadButton.CONFIRM_HELD,
+    PadButton.NORTH to PadButton.NORTH_HELD,
+)

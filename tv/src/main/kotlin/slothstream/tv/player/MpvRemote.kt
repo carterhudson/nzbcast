@@ -47,6 +47,12 @@ class MpvRemote(
     /** Returns false when no player is running, so the press goes to the UI instead. */
     suspend fun handle(button: PadButton): Boolean {
         if (!active) return false
+        // The player has no use for a hold; it is a tap.
+        val button = when (button) {
+            PadButton.CONFIRM_HELD -> PadButton.CONFIRM
+            PadButton.NORTH_HELD -> PadButton.NORTH
+            else -> button
+        }
         playerCommands(
             button = button,
             menuOpen = menuOpen,
@@ -116,19 +122,19 @@ internal fun playerCommands(
             PadButton.DOWN -> "DOWN"
             PadButton.LEFT -> "LEFT"
             PadButton.RIGHT -> "RIGHT"
-            PadButton.CONFIRM -> "ENTER"
-            PadButton.BACK, PadButton.NORTH, PadButton.WEST -> "ESC"
+            PadButton.CONFIRM, PadButton.CONFIRM_HELD -> "ENTER"
+            PadButton.BACK, PadButton.NORTH, PadButton.NORTH_HELD, PadButton.WEST -> "ESC"
         }
         return listOf(listOf("keypress", key))
     }
     return when (button) {
-        PadButton.CONFIRM -> listOf(listOf("cycle", "pause"), FLASH_TIMELINE)
+        PadButton.CONFIRM, PadButton.CONFIRM_HELD -> listOf(listOf("cycle", "pause"), FLASH_TIMELINE)
         PadButton.BACK -> listOf(listOf("quit"))
         PadButton.LEFT -> listOf(listOf("seek", -10), FLASH_TIMELINE)
         PadButton.RIGHT -> listOf(listOf("seek", 30), FLASH_TIMELINE)
         PadButton.UP -> listOf(listOf("add", "volume", 5), FLASH_VOLUME)
         PadButton.DOWN -> listOf(listOf("add", "volume", -5), FLASH_VOLUME)
-        PadButton.NORTH -> listOf(listOf("script-binding", "uosc/subtitles"))
+        PadButton.NORTH, PadButton.NORTH_HELD -> listOf(listOf("script-binding", "uosc/subtitles"))
         PadButton.WEST -> listOf(listOf("script-binding", "uosc/audio"))
     }
 }
@@ -138,7 +144,7 @@ internal fun menuOpenAfter(
     button: PadButton,
     menuOpen: Boolean,
 ): Boolean = when (button) {
-    PadButton.NORTH, PadButton.WEST -> !menuOpen
-    PadButton.CONFIRM, PadButton.BACK -> false
+    PadButton.NORTH, PadButton.NORTH_HELD, PadButton.WEST -> !menuOpen
+    PadButton.CONFIRM, PadButton.CONFIRM_HELD, PadButton.BACK -> false
     else -> menuOpen
 }

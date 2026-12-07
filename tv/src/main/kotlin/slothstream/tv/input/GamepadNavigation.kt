@@ -19,7 +19,8 @@ fun GamepadNavigation(
     reader: GamepadReader,
     player: MpvRemote,
     onBack: () -> Unit,
-    onShortcut: (PadButton) -> Unit,
+    /** Triangle, Square and a held Cross go to the screen in front; returns false when it has no use for them. */
+    onShortcut: (PadButton) -> Boolean,
 ) {
     val focusManager = LocalFocusManager.current
     val currentOnBack by rememberUpdatedState(onBack)
@@ -34,6 +35,9 @@ fun GamepadNavigation(
                 PadButton.LEFT -> moveFocus(focusManager, FocusDirection.Left)
                 PadButton.RIGHT -> moveFocus(focusManager, FocusDirection.Right)
                 PadButton.CONFIRM -> pressEnter()
+                // A hold the screen does not use counts as a tap.
+                PadButton.CONFIRM_HELD -> if (!currentOnShortcut(button)) pressEnter()
+                PadButton.NORTH_HELD -> if (!currentOnShortcut(button)) currentOnShortcut(PadButton.NORTH)
                 PadButton.BACK -> currentOnBack()
                 PadButton.NORTH, PadButton.WEST -> currentOnShortcut(button)
             }
