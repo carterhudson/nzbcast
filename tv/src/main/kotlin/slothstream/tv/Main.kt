@@ -1,8 +1,6 @@
 package slothstream.tv
 
 import kotlinx.coroutines.CancellationException
-import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.delay
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -100,15 +98,10 @@ fun main() {
                 }
                 if (!configured) backStack += Screen.Settings
             }
-            // With no working controller nothing can be pressed, so pairing opens by itself and closes on connect.
+            // Pairing (opened from Settings) closes by itself once a controller connects.
             val padConnected by gamepad.connected.collectAsStateWithLifecycle()
             LaunchedEffect(padConnected) {
-                if (padConnected) {
-                    if (backStack.last() == Screen.Pairing) goBack()
-                } else {
-                    delay(3.seconds) // a reconnecting pad comes back within this
-                    if (backStack.last() != Screen.Pairing) backStack += Screen.Pairing
-                }
+                if (padConnected && backStack.last() == Screen.Pairing) goBack()
             }
             TvDensity {
                 val current = backStack.last()
