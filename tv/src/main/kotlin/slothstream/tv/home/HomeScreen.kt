@@ -1,0 +1,242 @@
+package slothstream.tv.home
+
+import androidx.compose.desktop.ui.tooling.preview.Preview
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import slothstream.shared.MediaType
+import slothstream.shared.TitleSummary
+
+private val PosterShape = RoundedCornerShape(8.dp)
+
+@Composable
+fun HomeScreen(
+    state: HomeUiState,
+    loadPoster: suspend (String) -> ImageBitmap?,
+    onMoonlightClicked: () -> Unit,
+    onRetryClicked: () -> Unit,
+    onTitleClicked: (TitleSummary) -> Unit,
+) {
+    val firstItem = remember { FocusRequester() }
+    LaunchedEffect(Unit) { firstItem.requestFocus() }
+    MaterialTheme(colorScheme = darkColorScheme()) {
+        Surface(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier.padding(48.dp),
+                verticalArrangement = Arrangement.spacedBy(32.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                ) {
+                    Text(
+                        modifier = Modifier.padding(end = 24.dp),
+                        text = "SlothStream",
+                        style = MaterialTheme.typography.displaySmall,
+                    )
+                    TvButton(
+                        modifier = Modifier.focusRequester(firstItem),
+                        text = "Moonlight",
+                        onClick = onMoonlightClicked,
+                    )
+                }
+                when (state) {
+                    HomeUiState.Loading -> Text(
+                        text = "Loading…",
+                        style = MaterialTheme.typography.headlineSmall,
+                    )
+                    is HomeUiState.Failed -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Text(
+                            text = state.message,
+                            style = MaterialTheme.typography.headlineSmall,
+                        )
+                        TvButton(
+                            text = "Retry",
+                            onClick = onRetryClicked,
+                        )
+                    }
+                    is HomeUiState.Loaded -> TitleRow(
+                        label = "Trending this week",
+                        titles = state.trending,
+                        loadPoster = loadPoster,
+                        onTitleClicked = onTitleClicked,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TitleRow(
+    label: String,
+    titles: List<TitleSummary>,
+    loadPoster: suspend (String) -> ImageBitmap?,
+    onTitleClicked: (TitleSummary) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.headlineMedium,
+        )
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            // Room for the focused poster to grow without being clipped.
+            contentPadding = PaddingValues(
+                horizontal = 12.dp,
+                vertical = 16.dp,
+            ),
+        ) {
+            items(
+                items = titles,
+                key = { "${it.type}-${it.tmdbId}" },
+            ) { title ->
+                PosterCard(
+                    title = title,
+                    loadPoster = loadPoster,
+                    onClick = { onTitleClicked(title) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PosterCard(
+    title: TitleSummary,
+    loadPoster: suspend (String) -> ImageBitmap?,
+    onClick: () -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val focused by interactionSource.collectIsFocusedAsState()
+    val poster by produceState<ImageBitmap?>(
+        initialValue = null,
+        key1 = title.posterUrl,
+    ) {
+        value = title.posterUrl?.let { loadPoster(it) }
+    }
+    Box(
+        modifier = Modifier
+            .size(
+                width = 180.dp,
+                height = 270.dp,
+            )
+            .scale(if (focused) 1.08f else 1f)
+            .clip(PosterShape)
+            .border(
+                border = BorderStroke(
+                    width = if (focused) 4.dp else 0.dp,
+                    color = Color.White,
+                ),
+                shape = PosterShape,
+            )
+            .background(Color.DarkGray)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+            )
+            .focusable(interactionSource = interactionSource),
+        contentAlignment = Alignment.Center,
+    ) {
+        val image = poster
+        if (image != null) {
+            Image(
+                modifier = Modifier.fillMaxSize(),
+                bitmap = image,
+                contentDescription = title.name,
+                contentScale = ContentScale.Crop,
+            )
+        } else {
+            Text(
+                modifier = Modifier.padding(12.dp),
+                text = title.name,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+/** A button with a clear focus ring, since a 10-foot UI is driven by focus, not a pointer. */
+@Composable
+fun TvButton(
+    modifier: Modifier = Modifier,
+    text: String,
+    onClick: () -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val focused by interactionSource.collectIsFocusedAsState()
+    OutlinedButton(
+        modifier = modifier,
+        onClick = onClick,
+        interactionSource = interactionSource,
+        border = BorderStroke(
+            width = if (focused) 4.dp else 1.dp,
+            color = if (focused) Color.White else Color.Gray,
+        ),
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.headlineSmall,
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun HomeScreenPreview() {
+    HomeScreen(
+        state = HomeUiState.Loaded(
+            List(6) { index ->
+                TitleSummary(
+                    tmdbId = index,
+                    type = MediaType.MOVIE,
+                    name = "Title $index",
+                    year = 2026,
+                    posterUrl = null,
+                )
+            },
+        ),
+        loadPoster = { null },
+        onMoonlightClicked = {},
+        onRetryClicked = {},
+        onTitleClicked = {},
+    )
+}

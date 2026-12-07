@@ -14,7 +14,12 @@ dependencies {
     // Both native Skia runtimes: develop on the Mac, run on the Linux box from the same dist output.
     implementation(compose.desktop.macos_arm64)
     implementation(compose.desktop.linux_x64)
+    implementation(project(":shared"))
     implementation(compose.material3)
+    implementation(libs.ktor.client.core)
+    implementation(libs.ktor.client.cio)
+    implementation(libs.ktor.client.content.negotiation)
+    implementation(libs.ktor.serialization.json)
     implementation(libs.coroutines.swing)
     testImplementation(kotlin("test"))
 }
