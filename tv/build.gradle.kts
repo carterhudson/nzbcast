@@ -45,3 +45,11 @@ val dist by tasks.registering(Sync::class) {
         name = "$group-$name"
     }
 }
+
+// Renders screens with live server data to tv/build/screens, for design review without a TV.
+tasks.register<JavaExec>("renderScreens") {
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass = "slothstream.tv.RenderScreensKt"
+    args(layout.buildDirectory.dir("screens").get().asFile.path)
+    environment("SLOTHSTREAM_SERVER", System.getenv("SLOTHSTREAM_SERVER") ?: "http://192.168.4.141:8700")
+}

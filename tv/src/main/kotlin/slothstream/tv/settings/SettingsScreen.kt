@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
+import slothstream.tv.ui.SlothTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -22,7 +22,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import slothstream.tv.home.TvButton
+import slothstream.tv.ui.TvButton
 import slothstream.tv.ui.QrCode
 import slothstream.tv.ui.SCREEN_MARGIN
 
@@ -34,7 +34,7 @@ fun SettingsScreen(
 ) {
     val firstButton = remember { FocusRequester() }
     LaunchedEffect(Unit) { firstButton.requestFocus() }
-    MaterialTheme(colorScheme = darkColorScheme()) {
+    SlothTheme {
         Surface(modifier = Modifier.fillMaxSize()) {
             // Scrolls, so sections below the fold get their full height and come into view as focus moves there.
             Column(

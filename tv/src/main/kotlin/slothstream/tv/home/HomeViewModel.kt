@@ -2,14 +2,22 @@ package slothstream.tv.home
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import slothstream.shared.HomeRow
+import slothstream.shared.TitleDetail
 import slothstream.shared.TitleSummary
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.update
 import slothstream.tv.data.ServerApi
+
+/** How long focus rests on a poster before its details load into the header. */
+private val HERO_DELAY = 300.milliseconds
 
 // ponytail: plain class on an injected scope; switch to the lifecycle ViewModel once there is navigation to outlive.
 class HomeViewModel(
@@ -28,6 +36,9 @@ class HomeViewModel(
     /** The poster with focus and the row it sits in, so a held Triangle knows what to remove. */
     private var focused: Pair<String, TitleSummary>? = null
 
+    private var heroJob: Job? = null
+    private val details = ConcurrentHashMap<TitleSummary, TitleDetail>()
+
     fun onTitleFocusChanged(
         rowLabel: String,
         title: TitleSummary,
@@ -35,6 +46,28 @@ class HomeViewModel(
     ) {
         val poster = rowLabel to title
         if (isFocused) focused = poster else if (focused == poster) focused = null
+        if (isFocused) showHero(title)
+    }
+
+    /** Shows [title]'s details at the top once focus has rested on it briefly, so scrolling past fetches nothing. */
+    private fun showHero(title: TitleSummary) {
+        heroJob?.cancel()
+        heroJob = scope.launch {
+            delay(HERO_DELAY)
+            val detail = details[title] ?: try {
+                api
+                    .detail(title)
+                    .also { details[title] = it }
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (_: Exception) {
+                return@launch // the header keeps the previous title
+            }
+
+            mutableState.update { current ->
+                (current as? HomeUiState.Loaded)?.copy(hero = detail) ?: current
+            }
+        }
     }
 
     /** Holding Triangle on a Continue watching poster removes it from the row until it is played again. */
@@ -43,8 +76,8 @@ class HomeViewModel(
         if (rowLabel != HomeRow.CONTINUE_WATCHING) return
         mutableState.update { current ->
             val loaded = current as? HomeUiState.Loaded ?: return@update current
-            HomeUiState.Loaded(
-                loaded.rows
+            loaded.copy(
+                rows = loaded.rows
                     .map { row -> if (row.label == rowLabel) row.copy(titles = row.titles - title) else row }
                     .filter { it.titles.isNotEmpty() },
             )
@@ -65,7 +98,10 @@ class HomeViewModel(
         if (mutableState.value !is HomeUiState.Loaded) return
         scope.launch {
             try {
-                mutableState.value = HomeUiState.Loaded(api.home().rows)
+                val rows = api.home().rows
+                mutableState.update { current ->
+                    (current as? HomeUiState.Loaded)?.copy(rows = rows) ?: HomeUiState.Loaded(rows)
+                }
             } catch (exception: CancellationException) {
                 throw exception
             } catch (_: Exception) {

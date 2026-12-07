@@ -11,6 +11,7 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import slothstream.shared.Ratings
+import java.util.concurrent.ConcurrentHashMap
 
 /** Rotten Tomatoes and IMDb scores by IMDb id. OMDb only takes its key as a query parameter. */
 class OmdbClient(
@@ -28,13 +29,19 @@ class OmdbClient(
         }
     }
 
-    /** Never fails the caller: missing or unreachable scores come back as nulls. */
-    suspend fun ratings(imdbId: String): Ratings = try {
+    // ponytail: in memory for the server's life. The TV asks on every focused poster, and the free key allows
+    // 1,000 calls a day; persist it if restarts make that a problem.
+    private val cache = ConcurrentHashMap<String, Ratings>()
+
+    /** Never fails the caller: missing or unreachable scores come back as nulls. Only answers are cached. */
+    suspend fun ratings(imdbId: String): Ratings = cache[imdbId] ?: try {
         val response: OmdbResponse = http.get("https://www.omdbapi.com/") {
             parameter("i", imdbId)
             parameter("apikey", apiKey)
         }.body()
-        response.toRatings()
+        response
+            .toRatings()
+            .also { cache[imdbId] = it }
     } catch (exception: CancellationException) {
         throw exception
     } catch (_: Exception) {

@@ -143,7 +143,7 @@ fun main() {
                         }
                         HomeScreen(
                             state = homeState,
-                            loadPoster = api::image,
+                            loadImage = api::image,
                             onSearchClicked = { backStack += Screen.Search },
                             onMoonlightClicked = { scope.launch { launcher.launchMoonlight() } },
                             onSettingsClicked = { backStack += Screen.Settings },

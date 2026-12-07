@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
+import slothstream.tv.ui.SlothTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,7 +47,7 @@ import slothstream.shared.Ratings
 import slothstream.shared.SeasonSummary
 import slothstream.shared.TitleDetail
 import slothstream.shared.TitleSummary
-import slothstream.tv.home.TvButton
+import slothstream.tv.ui.TvButton
 
 @Composable
 fun DetailScreen(
@@ -70,7 +70,7 @@ fun DetailScreen(
         is DetailUiState.Loaded -> state.detail.summary
         is DetailUiState.Failed -> state.summary
     }
-    MaterialTheme(colorScheme = darkColorScheme()) {
+    SlothTheme {
         Surface(modifier = Modifier.fillMaxSize()) {
             Box {
                 detail?.backdropUrl?.let { url ->

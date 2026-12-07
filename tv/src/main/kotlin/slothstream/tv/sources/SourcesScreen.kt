@@ -20,7 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
+import slothstream.tv.ui.SlothTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,7 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import slothstream.shared.Source
-import slothstream.tv.home.TvButton
+import slothstream.tv.ui.TvButton
 
 private val RowShape = RoundedCornerShape(8.dp)
 
@@ -45,7 +45,7 @@ fun SourcesScreen(
 ) {
     val firstItem = remember { FocusRequester() }
     LaunchedEffect(state::class) { if (state !is SourcesUiState.Loading) firstItem.requestFocus() }
-    MaterialTheme(colorScheme = darkColorScheme()) {
+    SlothTheme {
         Surface(modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier.padding(

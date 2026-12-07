@@ -15,7 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
+import slothstream.tv.ui.SlothTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,7 +44,7 @@ fun SearchScreen(
 ) {
     val firstKey = remember { FocusRequester() }
     LaunchedEffect(Unit) { firstKey.requestFocus() }
-    MaterialTheme(colorScheme = darkColorScheme()) {
+    SlothTheme {
         Surface(modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier.padding(

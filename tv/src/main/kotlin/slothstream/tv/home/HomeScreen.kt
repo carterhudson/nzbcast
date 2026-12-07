@@ -1,68 +1,65 @@
 package slothstream.tv.home
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.desktop.ui.tooling.preview.Preview
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.runtime.key
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import slothstream.tv.ui.TvRow
-import kotlinx.coroutines.launch
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.ExperimentalFoundationApi
-import slothstream.shared.HomeRow
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import slothstream.shared.HomeRow
 import slothstream.shared.MediaType
+import slothstream.shared.Ratings
+import slothstream.shared.TitleDetail
 import slothstream.shared.TitleSummary
+import slothstream.tv.ui.SCREEN_MARGIN
+import slothstream.tv.ui.SlothColors
+import slothstream.tv.ui.SlothTheme
+import slothstream.tv.ui.TitleFacts
+import slothstream.tv.ui.TvButton
 
-private val PosterShape = RoundedCornerShape(8.dp)
+/** Room for the focused title's name, facts and two lines of synopsis, so the rows do not jump as focus moves. */
+private val HERO_HEIGHT = 180.dp
 
 @Composable
 fun HomeScreen(
     state: HomeUiState,
-    loadPoster: suspend (String) -> ImageBitmap?,
+    loadImage: suspend (String) -> ImageBitmap?,
     onSearchClicked: () -> Unit,
     onMoonlightClicked: () -> Unit,
     onSettingsClicked: () -> Unit,
@@ -75,7 +72,12 @@ fun HomeScreen(
     var lastFocusedPoster by rememberSaveable { mutableStateOf<String?>(null) }
     // Focus lands on the last focused poster, else the first poster of the first row.
     val focusTarget = lastFocusedPoster ?: (state as? HomeUiState.Loaded)?.rows?.firstOrNull()?.let { row ->
-        row.titles.firstOrNull()?.let { posterKey(row.label, it) }
+        row.titles.firstOrNull()?.let {
+            posterKey(
+                rowLabel = row.label,
+                title = it,
+            )
+        }
     }
     val posterFocus = remember { FocusRequester() }
     val loaded = state is HomeUiState.Loaded
@@ -84,69 +86,77 @@ fun HomeScreen(
         if (loaded) withFrameNanos {} // the rows lay out their visible posters first
         if (!loaded || !posterFocus.requestFocus()) searchButton.requestFocus()
     }
-    MaterialTheme(colorScheme = darkColorScheme()) {
+
+    SlothTheme {
         Surface(modifier = Modifier.fillMaxSize()) {
-            Column(
-                // Android TV's overscan-safe margins.
-                modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(
-                        horizontal = 48.dp,
-                        vertical = 27.dp,
-                    ),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+            Box(modifier = Modifier.fillMaxSize()) {
+                HeroBackdrop(
+                    url = (state as? HomeUiState.Loaded)?.hero?.backdropUrl,
+                    loadImage = loadImage,
+                )
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(
+                            start = SCREEN_MARGIN,
+                            end = SCREEN_MARGIN,
+                            top = 24.dp,
+                        ),
                 ) {
-                    Text(
-                        modifier = Modifier.padding(end = 24.dp),
-                        text = "SlothStream",
-                        style = MaterialTheme.typography.headlineLarge,
+                    TopBar(
+                        searchButton = searchButton,
+                        onSearchClicked = onSearchClicked,
+                        onMoonlightClicked = onMoonlightClicked,
+                        onSettingsClicked = onSettingsClicked,
                     )
-                    TvButton(
-                        modifier = Modifier.focusRequester(searchButton),
-                        text = "Search",
-                        onClick = onSearchClicked,
-                    )
-                    TvButton(
-                        text = "Moonlight",
-                        onClick = onMoonlightClicked,
-                    )
-                    TvButton(
-                        text = "Settings",
-                        onClick = onSettingsClicked,
-                    )
-                }
-                when (state) {
-                    HomeUiState.Loading -> Text(
-                        text = "Loading…",
-                        style = MaterialTheme.typography.headlineSmall,
-                    )
-                    is HomeUiState.Failed -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text(
-                            text = state.message,
+
+                    when (state) {
+                        HomeUiState.Loading -> Text(
+                            modifier = Modifier.padding(top = 32.dp),
+                            text = "Loading…",
                             style = MaterialTheme.typography.headlineSmall,
                         )
-                        TvButton(
-                            text = "Retry",
-                            onClick = onRetryClicked,
-                        )
-                    }
-                    // Keyed by label, so a row appearing above (Continue watching) keeps focus where it is.
-                    is HomeUiState.Loaded -> state.rows.forEach { row ->
-                        key(row.label) {
-                        TitleRow(
-                            label = row.label,
-                            titles = row.titles,
-                            loadPoster = loadPoster,
-                            onTitleClicked = onTitleClicked,
-                            restoreKey = focusTarget,
-                            restoreFocus = posterFocus,
-                            onPosterFocused = { lastFocusedPoster = it },
-                            onTitleFocusChanged = { title, isFocused -> onTitleFocusChanged(row.label, title, isFocused) },
-                        )
+                        is HomeUiState.Failed -> Column(
+                            modifier = Modifier.padding(top = 32.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            Text(
+                                text = state.message,
+                                style = MaterialTheme.typography.headlineSmall,
+                            )
+                            TvButton(
+                                text = "Retry",
+                                onClick = onRetryClicked,
+                            )
+                        }
+                        is HomeUiState.Loaded -> {
+                            HeroText(state.hero)
+
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                // Keyed by label, so a row appearing above (Continue watching) keeps focus where it is.
+                                state.rows.forEach { row ->
+                                    key(row.label) {
+                                        TitleRow(
+                                            label = row.label,
+                                            titles = row.titles,
+                                            loadPoster = loadImage,
+                                            onTitleClicked = onTitleClicked,
+                                            restoreKey = focusTarget,
+                                            restoreFocus = posterFocus,
+                                            onPosterFocused = { lastFocusedPoster = it },
+                                            onTitleFocusChanged = { title, isFocused ->
+                                                onTitleFocusChanged(row.label, title, isFocused)
+                                            },
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -156,128 +166,128 @@ fun HomeScreen(
 }
 
 @Composable
-@OptIn(ExperimentalFoundationApi::class)
-fun TitleRow(
-    label: String,
-    titles: List<TitleSummary>,
-    loadPoster: suspend (String) -> ImageBitmap?,
-    onTitleClicked: (TitleSummary) -> Unit,
-    restoreKey: String? = null,
-    restoreFocus: FocusRequester? = null,
-    onPosterFocused: (String) -> Unit = {},
-    onTitleFocusChanged: (TitleSummary, Boolean) -> Unit = { _, _ -> },
+private fun TopBar(
+    searchButton: FocusRequester,
+    onSearchClicked: () -> Unit,
+    onMoonlightClicked: () -> Unit,
+    onSettingsClicked: () -> Unit,
 ) {
-    // When focus enters the row, scroll the whole row (label, posters, captions) into view, not only the poster.
-    val rowInView = remember { BringIntoViewRequester() }
-    val scope = rememberCoroutineScope()
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = "SlothStream",
+            style = MaterialTheme.typography.headlineSmall,
+        )
+        Spacer(modifier = Modifier.weight(1f))
+        TvButton(
+            modifier = Modifier.focusRequester(searchButton),
+            text = "Search",
+            quiet = true,
+            onClick = onSearchClicked,
+        )
+        TvButton(
+            text = "Moonlight",
+            quiet = true,
+            onClick = onMoonlightClicked,
+        )
+        TvButton(
+            text = "Settings",
+            quiet = true,
+            onClick = onSettingsClicked,
+        )
+    }
+}
+
+/** The focused title's name, facts and synopsis; blank until its details arrive. */
+@Composable
+private fun HeroText(hero: TitleDetail?) {
     Column(
         modifier = Modifier
-            .bringIntoViewRequester(rowInView)
-            .onFocusChanged { if (it.hasFocus) scope.launch { rowInView.bringIntoView() } },
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .height(HERO_HEIGHT)
+            .padding(top = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (hero == null) return@Column
+
         Text(
-            text = label,
-            style = MaterialTheme.typography.titleLarge,
+            text = hero.summary.name,
+            style = MaterialTheme.typography.displaySmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
-        TvRow(
-            items = titles,
-            key = { "${it.type}-${it.tmdbId}" },
-        ) { title ->
-            val posterKey = posterKey(label, title)
-            PosterCard(
-                modifier = Modifier
-                    .then(if (posterKey == restoreKey && restoreFocus != null) Modifier.focusRequester(restoreFocus) else Modifier)
-                    .onFocusChanged {
-                        if (it.isFocused) onPosterFocused(posterKey)
-                        onTitleFocusChanged(title, it.isFocused)
-                    },
-                title = title,
-                loadPoster = loadPoster,
-                onClick = { onTitleClicked(title) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun PosterCard(
-    modifier: Modifier,
-    title: TitleSummary,
-    loadPoster: suspend (String) -> ImageBitmap?,
-    onClick: () -> Unit,
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val focused by interactionSource.collectIsFocusedAsState()
-    val poster by produceState<ImageBitmap?>(
-        initialValue = null,
-        key1 = title.posterUrl,
-    ) {
-        value = title.posterUrl?.let { loadPoster(it) }
-    }
-    Box(
-        modifier = modifier
-            .size(
-                width = 140.dp,
-                height = 210.dp,
-            )
-            .scale(if (focused) 1.08f else 1f)
-            .clip(PosterShape)
-            .border(
-                border = BorderStroke(
-                    width = if (focused) 3.dp else 0.dp,
-                    color = Color.White,
-                ),
-                shape = PosterShape,
-            )
-            .background(Color.DarkGray)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick,
-            )
-            .focusable(interactionSource = interactionSource),
-        contentAlignment = Alignment.Center,
-    ) {
-        val image = poster
-        if (image != null) {
-            Image(
-                modifier = Modifier.fillMaxSize(),
-                bitmap = image,
-                contentDescription = title.name,
-                contentScale = ContentScale.Crop,
-            )
-        } else {
-            Text(
-                modifier = Modifier.padding(12.dp),
-                text = title.name,
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
-}
-
-/** A button with a clear focus ring, since a 10-foot UI is driven by focus, not a pointer. */
-@Composable
-fun TvButton(
-    modifier: Modifier = Modifier,
-    text: String,
-    onClick: () -> Unit,
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val focused by interactionSource.collectIsFocusedAsState()
-    OutlinedButton(
-        modifier = modifier,
-        onClick = onClick,
-        interactionSource = interactionSource,
-        border = BorderStroke(
-            width = if (focused) 3.dp else 1.dp,
-            color = if (focused) Color.White else Color.Gray,
-        ),
-    ) {
+        TitleFacts(hero)
         Text(
-            text = text,
-            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.widthIn(max = 460.dp),
+            // TMDB synopses sometimes carry blank lines, which would spend one of the two lines on nothing.
+            text = hero.overview
+                .replace(Regex("\\s+"), " ")
+                .trim(),
+            style = MaterialTheme.typography.bodyLarge,
+            color = SlothColors.PaleBark.copy(alpha = 0.85f),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/**
+ * The focused title's backdrop in the top right, fading into the canopy toward the text and the rows. A new
+ * backdrop crossfades in slowly: the screen's one piece of motion that the user did not ask for.
+ */
+@Composable
+private fun BoxScope.HeroBackdrop(
+    url: String?,
+    loadImage: suspend (String) -> ImageBitmap?,
+) {
+    Box(
+        modifier = Modifier
+            .align(Alignment.TopEnd)
+            .fillMaxWidth(0.66f)
+            .aspectRatio(16f / 9f),
+    ) {
+        Crossfade(
+            targetState = url,
+            animationSpec = tween(durationMillis = 700),
+        ) { backdropUrl ->
+            val backdrop by produceState<ImageBitmap?>(
+                initialValue = null,
+                key1 = backdropUrl,
+            ) {
+                value = backdropUrl?.let { loadImage(it) }
+            }
+            backdrop?.let { image ->
+                Image(
+                    modifier = Modifier.fillMaxSize(),
+                    bitmap = image,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                )
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.horizontalGradient(
+                        0f to SlothColors.Canopy,
+                        0.35f to SlothColors.Canopy.copy(alpha = 0.7f),
+                        1f to Color.Transparent,
+                    ),
+                ),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0.4f to Color.Transparent,
+                        1f to SlothColors.Canopy,
+                    ),
+                ),
         )
     }
 }
@@ -285,24 +295,39 @@ fun TvButton(
 @Preview
 @Composable
 private fun HomeScreenPreview() {
+    val titles = List(8) { index ->
+        TitleSummary(
+            tmdbId = index,
+            type = MediaType.MOVIE,
+            name = "Title $index",
+            year = 2026,
+            posterUrl = null,
+        )
+    }
     HomeScreen(
         state = HomeUiState.Loaded(
-            listOf(
+            rows = listOf(
                 HomeRow(
                     label = "Trending movies",
-                    titles = List(6) { index ->
-                        TitleSummary(
-                            tmdbId = index,
-                            type = MediaType.MOVIE,
-                            name = "Title $index",
-                            year = 2026,
-                            posterUrl = null,
-                        )
-                    },
+                    titles = titles,
                 ),
             ),
+            hero = TitleDetail(
+                summary = titles.first(),
+                overview = "A detective in 2015 talks to one in 1989 through an old walkie-talkie.",
+                runtimeMinutes = 136,
+                genres = emptyList(),
+                backdropUrl = null,
+                imdbId = null,
+                ratings = Ratings(
+                    rottenTomatoesPercent = 83,
+                    imdbRating = 8.7,
+                    tmdbPercent = 83,
+                ),
+                seasons = emptyList(),
+            ),
         ),
-        loadPoster = { null },
+        loadImage = { null },
         onSearchClicked = {},
         onMoonlightClicked = {},
         onSettingsClicked = {},
@@ -311,9 +336,3 @@ private fun HomeScreenPreview() {
         onTitleFocusChanged = { _, _, _ -> },
     )
 }
-
-/** Label included: the same title can sit in two rows. */
-private fun posterKey(
-    rowLabel: String,
-    title: TitleSummary,
-) = "$rowLabel|${title.type}-${title.tmdbId}"
