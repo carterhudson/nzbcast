@@ -3,7 +3,7 @@ package slothstream.server.sources
 import kotlinx.coroutines.CancellationException
 import slothstream.server.Outcome
 import slothstream.server.catalog.TmdbClient
-import slothstream.server.library.LibraryService
+import slothstream.server.library.FailedReleaseStore
 import slothstream.shared.PlayTarget
 import slothstream.shared.Source
 import java.time.Duration
@@ -14,7 +14,7 @@ class SourceService(
     private val tmdb: TmdbClient,
     private val indexer: NewznabClient,
     private val language: Language,
-    private val library: LibraryService,
+    private val failedReleases: FailedReleaseStore,
 ) {
     // Filled by each listing, which every play and the source picker start with, so it need not survive a restart.
     private val itemsById = ConcurrentHashMap<String, NewznabItem>()
@@ -40,7 +40,7 @@ class SourceService(
         Outcome.Ok(
             rankSources(
                 items = items,
-                failedIds = library.failedReleases(),
+                failedIds = failedReleases.all(),
                 now = ZonedDateTime.now(),
                 language = language,
             ),
@@ -58,7 +58,7 @@ class SourceService(
 
     suspend fun nzb(item: NewznabItem): ByteArray = indexer.nzb(item.link)
 
-    suspend fun markFailed(sourceId: String) = library.markReleaseFailed(sourceId)
+    suspend fun markFailed(sourceId: String) = failedReleases.markFailed(sourceId)
 }
 
 private val RESOLUTION = Regex("""(?i)\b(2160|1080|720|576|480)[pi]\b""")

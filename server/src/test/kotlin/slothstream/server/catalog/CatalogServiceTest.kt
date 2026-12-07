@@ -10,7 +10,9 @@ import slothstream.server.Outcome
 import slothstream.shared.HomeFeed
 import slothstream.shared.MediaType
 import slothstream.shared.TitleSummary
-import slothstream.server.library.LibraryService
+import slothstream.server.library.LibraryDatabase
+import slothstream.server.library.MyListStore
+import slothstream.server.library.ProgressStore
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -20,22 +22,27 @@ class CatalogServiceTest {
     private fun service(
         status: HttpStatusCode = HttpStatusCode.OK,
         body: String,
-    ) = CatalogService(
-        omdb = null,
-        library = LibraryService.open(createTempDirectory().resolve("library.db")),
-        tmdb = TmdbClient(
-            TmdbClient.httpClient(
-                readToken = "token",
-                engine = MockEngine {
-                    respond(
-                        content = body,
-                        status = status,
-                        headers = headersOf(HttpHeaders.ContentType, "application/json"),
-                    )
-                },
+    ): CatalogService {
+        val database = LibraryDatabase.open(createTempDirectory().resolve("library.db"))
+
+        return CatalogService(
+            omdb = null,
+            progress = ProgressStore(database),
+            myList = MyListStore(database),
+            tmdb = TmdbClient(
+                TmdbClient.httpClient(
+                    readToken = "token",
+                    engine = MockEngine {
+                        respond(
+                            content = body,
+                            status = status,
+                            headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                        )
+                    },
+                ),
             ),
-        ),
-    )
+        )
+    }
 
     @Test
     fun homeRowsTypeResultsByEndpoint() = runTest {

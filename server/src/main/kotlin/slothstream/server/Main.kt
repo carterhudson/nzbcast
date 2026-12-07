@@ -23,7 +23,10 @@ import slothstream.shared.ProgressReport
 import slothstream.shared.TitleSummary
 import slothstream.shared.WatchedChange
 import slothstream.shared.SeriesWatchedChange
-import slothstream.server.library.LibraryService
+import slothstream.server.library.FailedReleaseStore
+import slothstream.server.library.LibraryDatabase
+import slothstream.server.library.MyListStore
+import slothstream.server.library.ProgressStore
 import slothstream.shared.SourcesRequest
 import slothstream.server.playback.NzbDavClient
 import slothstream.server.playback.PlaybackService
@@ -56,12 +59,16 @@ fun main() {
 
 fun appModule(settings: Settings) = module {
     single { TmdbClient(TmdbClient.httpClient(settings.tmdbReadToken)) }
-    single { LibraryService.open(settings.libraryFile) }
+    single { LibraryDatabase.open(settings.libraryFile) }
+    single { ProgressStore(get()) }
+    single { MyListStore(get()) }
+    single { FailedReleaseStore(get()) }
     single {
         CatalogService(
             tmdb = get(),
             omdb = settings.omdbApiKey?.let { OmdbClient(it) },
-            library = get(),
+            progress = get(),
+            myList = get(),
         )
     }
     single {
@@ -84,7 +91,7 @@ fun appModule(settings: Settings) = module {
                 apiKey = settings.newznabApiKey,
             ),
             language = settings.language,
-            library = get(),
+            failedReleases = get(),
         )
     }
     settings.usenet?.let { provider ->
@@ -130,7 +137,8 @@ fun Application.module(
     val catalog by inject<CatalogService>()
     val sources by inject<SourceService>()
     val playback by inject<PlaybackService>()
-    val library by inject<LibraryService>()
+    val progress by inject<ProgressStore>()
+    val myList by inject<MyListStore>()
     routing {
         // "unconfigured" sends the TV to its Settings screen on start.
         get("/health") { call.respondText(if (settings.missing.isEmpty()) "ok" else "unconfigured") }
@@ -173,21 +181,21 @@ fun Application.module(
         post("/sources") { call.respondOutcome(sources.sources(call.receive<SourcesRequest>().target)) }
         post("/play") { call.respond(playback.play(call.receive<PlayRequest>())) }
         put("/my-list") {
-            library.addToMyList(call.receive<TitleSummary>())
+            myList.add(call.receive<TitleSummary>())
             call.respond(HttpStatusCode.NoContent)
         }
         delete("/my-list/{type}/{tmdbId}") {
             val type = call.parameters["type"]?.let { MediaType.entries.firstOrNull { entry -> entry.name == it } }
             val tmdbId = call.parameters["tmdbId"]?.toIntOrNull()
             if (type == null || tmdbId == null) return@delete call.respond(HttpStatusCode.BadRequest, "Invalid title")
-            library.removeFromMyList(
+            myList.remove(
                 type = type,
                 tmdbId = tmdbId,
             )
             call.respond(HttpStatusCode.NoContent)
         }
         post("/watched") {
-            library.setWatched(call.receive<WatchedChange>())
+            progress.setWatched(call.receive<WatchedChange>())
             call.respond(HttpStatusCode.NoContent)
         }
         post("/watched/series") {
@@ -197,14 +205,14 @@ fun Application.module(
             val type = call.parameters["type"]?.let { MediaType.entries.firstOrNull { entry -> entry.name == it } }
             val tmdbId = call.parameters["tmdbId"]?.toIntOrNull()
             if (type == null || tmdbId == null) return@delete call.respond(HttpStatusCode.BadRequest, "Invalid title")
-            library.hideFromContinueWatching(
+            progress.hideFromContinueWatching(
                 type = type,
                 tmdbId = tmdbId,
             )
             call.respond(HttpStatusCode.NoContent)
         }
         post("/progress") {
-            library.record(call.receive<ProgressReport>())
+            progress.record(call.receive<ProgressReport>())
             call.respond(HttpStatusCode.NoContent)
         }
     }

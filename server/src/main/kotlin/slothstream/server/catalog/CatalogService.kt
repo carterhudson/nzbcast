@@ -4,7 +4,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import slothstream.server.Outcome
-import slothstream.server.library.LibraryService
+import slothstream.server.library.MyListStore
+import slothstream.server.library.ProgressStore
 import slothstream.shared.EpisodeSummary
 import slothstream.shared.HomeFeed
 import slothstream.shared.HomeRow
@@ -20,7 +21,8 @@ import slothstream.shared.TitleSummary
 class CatalogService(
     private val tmdb: TmdbClient,
     private val omdb: OmdbClient?,
-    private val library: LibraryService,
+    private val progress: ProgressStore,
+    private val myList: MyListStore,
 ) {
     suspend fun home(): Outcome<HomeFeed> = tmdbCall {
         coroutineScope {
@@ -30,8 +32,8 @@ class CatalogService(
             HomeFeed(
                 // The user's own rows lead, and only when they have something in them.
                 rows = listOf(
-                    HomeRow(label = HomeRow.CONTINUE_WATCHING, titles = library.continueWatching()),
-                    HomeRow(label = "My List", titles = library.myList()),
+                    HomeRow(label = HomeRow.CONTINUE_WATCHING, titles = progress.continueWatching()),
+                    HomeRow(label = "My List", titles = myList.all()),
                     HomeRow(label = "Trending movies", titles = movies.await()),
                     HomeRow(label = "Trending TV", titles = shows.await()),
                     HomeRow(label = "Popular anime", titles = anime.await()),
@@ -50,7 +52,7 @@ class CatalogService(
             showId = showId,
             season = season,
         ).episodes.map { it.toEpisodeSummary() }.withWatchedFractions(
-            library.episodeFractions(
+            progress.episodeFractions(
                 showId = showId,
                 season = season,
             ),
@@ -70,21 +72,21 @@ class CatalogService(
             type = type,
             ratings = imdbId?.let { omdb?.ratings(it) } ?: NO_RATINGS,
         )
-        val watchedCounts = if (type == MediaType.SHOW) library.watchedEpisodeCounts(tmdbId) else emptyMap()
+        val watchedCounts = if (type == MediaType.SHOW) progress.watchedEpisodeCounts(tmdbId) else emptyMap()
         val seasons = titleDetail.seasons.map { it.copy(watchedEpisodeCount = watchedCounts[it.number] ?: 0) }
         titleDetail.copy(
             seasons = seasons,
-            inMyList = library.isInMyList(
+            inMyList = myList.contains(
                 type = type,
                 tmdbId = tmdbId,
             ),
-            resume = library.resumePoint(
+            resume = progress.resumePoint(
                 type = type,
                 tmdbId = tmdbId,
                 seasons = titleDetail.seasons,
             ),
             watched = when (type) {
-                MediaType.MOVIE -> library.isMovieWatched(tmdbId)
+                MediaType.MOVIE -> progress.isMovieWatched(tmdbId)
                 MediaType.SHOW -> seasons.regular().let { regular ->
                     regular.isNotEmpty() && regular.all { it.watchedEpisodeCount >= it.episodeCount }
                 }
@@ -98,7 +100,7 @@ class CatalogService(
             type = MediaType.SHOW,
             ratings = NO_RATINGS,
         ).seasons
-        library.setSeasonsWatched(
+        progress.setSeasonsWatched(
             title = change.title,
             seasons = change.season?.let { number -> seasons.filter { it.number == number } } ?: seasons.regular(),
             watched = change.watched,

@@ -13,7 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-class LibraryServiceTest {
+class LibraryStoresTest {
     private val show = TitleSummary(
         tmdbId = 7,
         type = MediaType.SHOW,
@@ -25,7 +25,9 @@ class LibraryServiceTest {
         SeasonSummary(number = 1, name = "Season 1", episodeCount = 2),
         SeasonSummary(number = 2, name = "Season 2", episodeCount = 10),
     )
-    private val library = LibraryService.open(createTempDirectory().resolve("library.db"))
+    private val database = LibraryDatabase.open(createTempDirectory().resolve("library.db"))
+    private val library = ProgressStore(database)
+    private val myList = MyListStore(database)
 
     private suspend fun watch(
         season: Int,
@@ -79,11 +81,11 @@ class LibraryServiceTest {
 
     @Test
     fun myListAddsAndRemoves() = runTest {
-        library.addToMyList(show)
-        assertEquals(listOf(show), library.myList())
+        myList.add(show)
+        assertEquals(listOf(show), myList.all())
 
-        library.removeFromMyList(MediaType.SHOW, 7)
-        assertEquals(emptyList(), library.myList())
+        myList.remove(MediaType.SHOW, 7)
+        assertEquals(emptyList(), myList.all())
     }
 
     @Test
@@ -125,11 +127,11 @@ class LibraryServiceTest {
     @Test
     fun failedReleasesSurviveReopening() = runTest {
         val file = createTempDirectory().resolve("library.db")
-        LibraryService.open(file).markReleaseFailed("dead-release")
+        FailedReleaseStore(LibraryDatabase.open(file)).markFailed("dead-release")
 
         assertEquals(
             expected = setOf("dead-release"),
-            actual = LibraryService.open(file).failedReleases(),
+            actual = FailedReleaseStore(LibraryDatabase.open(file)).all(),
         )
     }
 }
