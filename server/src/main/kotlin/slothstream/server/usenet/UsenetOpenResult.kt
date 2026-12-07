@@ -10,6 +10,6 @@ sealed interface UsenetOpenResult {
     /** The provider could not be reached; says nothing about the release. */
     data class Unavailable(val reason: String) : UsenetOpenResult
 
-    /** Not a plain video (RAR volumes, for one), which the server cannot stream yet. */
-    data object Unsupported : UsenetOpenResult
+    /** Packed in a way the server cannot stream (compressed RAR, for one); [reason] says how. */
+    data class Unsupported(val reason: String) : UsenetOpenResult
 }

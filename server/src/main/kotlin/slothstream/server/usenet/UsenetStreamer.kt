@@ -33,9 +33,7 @@ class UsenetStreamer(private val pool: NntpPool) {
         if (anyArticleMissing(nzb)) {
             UsenetOpenResult.Dead("Articles missing from the provider")
         } else {
-            val file = plainVideo(nzb) ?: storedRarVideo(nzb)
-
-            if (file == null) UsenetOpenResult.Unsupported else register(file)
+            plainVideo(nzb)?.let(::register) ?: storedRarVideo(nzb)
         }
     } catch (exception: CancellationException) {
         throw exception
@@ -108,19 +106,25 @@ class UsenetStreamer(private val pool: NntpPool) {
         )
     }
 
-    /** Null unless every volume holds an uncompressed, unencrypted slice of one video and the slices add up. */
-    private suspend fun storedRarVideo(nzb: Nzb): UsenetFile? = coroutineScope {
+    /** Ready only if every volume holds an uncompressed, unencrypted slice of one video and the slices add up. */
+    private suspend fun storedRarVideo(nzb: Nzb): UsenetOpenResult = coroutineScope {
+        fun unsupported(reason: String) = UsenetOpenResult.Unsupported(reason)
+
         val volumes = Rar.volumes(nzb.files)
-        if (volumes.isEmpty()) return@coroutineScope null
+        if (volumes.isEmpty()) return@coroutineScope unsupported("No video or RAR volumes among the file names")
 
         val heads = volumes
             .map { volume -> async { download(volume.segments.first()) } }
             .awaitAll()
 
         val pieces = volumes.zip(heads).map { (volume, head) ->
-            val entry = Rar.videoEntry(head.data) ?: return@coroutineScope null
-            if (!entry.stored || entry.encrypted) return@coroutineScope null
-            if (entry.dataOffset + entry.dataLength > head.fileSize) return@coroutineScope null
+            val entry = Rar.videoEntry(head.data)
+                ?: return@coroutineScope unsupported("No video header in the first article of ${volume.name}")
+            if (entry.encrypted) return@coroutineScope unsupported("Encrypted RAR")
+            if (!entry.stored) return@coroutineScope unsupported("Compressed RAR")
+            if (entry.dataOffset + entry.dataLength > head.fileSize) {
+                return@coroutineScope unsupported("RAR data runs past the end of ${volume.name}")
+            }
 
             entry to VideoPiece(
                 file = PostedFile(
@@ -135,12 +139,16 @@ class UsenetStreamer(private val pool: NntpPool) {
 
         val (firstEntry, _) = pieces.first()
         val size = pieces.sumOf { (_, piece) -> piece.length }
-        if (size != firstEntry.unpackedSize) return@coroutineScope null
+        if (size != firstEntry.unpackedSize) {
+            return@coroutineScope unsupported("RAR volumes hold $size bytes of ${firstEntry.unpackedSize}")
+        }
 
-        UsenetFile(
-            name = firstEntry.name,
-            size = size,
-            pieces = pieces.map { (_, piece) -> piece },
+        register(
+            UsenetFile(
+                name = firstEntry.name,
+                size = size,
+                pieces = pieces.map { (_, piece) -> piece },
+            ),
         )
     }
 

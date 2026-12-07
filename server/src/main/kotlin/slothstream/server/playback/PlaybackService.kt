@@ -157,7 +157,11 @@ class PlaybackService(
             service = "Usenet",
             reason = opened.reason,
         )
-        UsenetOpenResult.Unsupported -> null
+        is UsenetOpenResult.Unsupported -> {
+            // journald keeps this; count with: journalctl --user -u slothstream-server | grep "NzbDAV fallback"
+            System.err.println("NzbDAV fallback: ${source.releaseName}: ${opened.reason}")
+            null
+        }
     }
 
     private suspend fun playableStream(
