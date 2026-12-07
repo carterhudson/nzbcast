@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -48,8 +49,14 @@ class GamepadReader(
     /** Whether any gamepad is readable; updated while [presses] is collected. */
     val connected: StateFlow<Boolean> = mutableConnected.asStateFlow()
 
-    /** Button presses: held directions repeat like a keyboard key, and Cross is either a tap or a hold. */
-    fun presses(): Flow<PadButton> = edges().withGestures()
+    /**
+     * Button presses from the pads and the keyboard: held directions repeat, and Cross (or Space) is either a tap or
+     * a hold.
+     */
+    fun presses(): Flow<PadButton> = merge(
+        edges(),
+        keyboardEdges(),
+    ).withGestures()
 
     private fun edges(): Flow<PadEdge> = channelFlow {
         val readers = mutableMapOf<String, Job>()

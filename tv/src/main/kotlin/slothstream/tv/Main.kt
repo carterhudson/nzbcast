@@ -17,7 +17,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.awt.AWTEvent
 import java.awt.Toolkit
 import java.awt.event.AWTEventListener
-import java.awt.event.KeyEvent
 import java.awt.event.MouseEvent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -72,11 +71,10 @@ fun main() {
                 screenStates.removeState(leaving.stateKey)
                 if (leaving is Screen.Detail && leaving !in backStack) detailViewModels.remove(leaving)
             }
-            // Keyboard and mouse, at the box or over VNC: Escape or a right click goes back.
+            // The mouse, at the box or over VNC: a right click goes back. Escape comes in with the keyboard's other keys.
             DisposableEffect(Unit) {
                 val listener = AWTEventListener { event ->
                     val back = when (event) {
-                        is KeyEvent -> event.id == KeyEvent.KEY_PRESSED && event.keyCode == KeyEvent.VK_ESCAPE
                         is MouseEvent -> event.id == MouseEvent.MOUSE_PRESSED && event.button == MouseEvent.BUTTON3
                         else -> false
                     }
@@ -85,7 +83,7 @@ fun main() {
                 val toolkit = Toolkit.getDefaultToolkit()
                 toolkit.addAWTEventListener(
                     listener,
-                    AWTEvent.KEY_EVENT_MASK or AWTEvent.MOUSE_EVENT_MASK,
+                    AWTEvent.MOUSE_EVENT_MASK,
                 )
                 onDispose { toolkit.removeAWTEventListener(listener) }
             }
@@ -157,7 +155,8 @@ fun main() {
                             screenShortcut = { button ->
                                 when (button) {
                                     PadButton.NORTH -> true.also { searchViewModel.onKeyClicked(' ') }
-                                    PadButton.WEST -> true.also { searchViewModel.onDeleteClicked() }
+                                    // Square, or Backspace on a keyboard.
+                                    PadButton.WEST, PadButton.NORTH_HELD -> true.also { searchViewModel.onDeleteClicked() }
                                     else -> false
                                 }
                             }
