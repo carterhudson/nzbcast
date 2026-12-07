@@ -16,6 +16,7 @@ dependencies {
     implementation(compose.desktop.linux_x64)
     implementation(compose.material3)
     implementation(libs.coroutines.swing)
+    testImplementation(kotlin("test"))
 }
 
 // Compose pulls jars from different groups under the same file name (org.jetbrains.compose.runtime and
