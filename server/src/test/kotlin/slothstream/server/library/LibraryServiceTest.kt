@@ -7,6 +7,7 @@ import slothstream.shared.ProgressReport
 import slothstream.shared.ResumePoint
 import slothstream.shared.SeasonSummary
 import slothstream.shared.TitleSummary
+import slothstream.shared.WatchedChange
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -83,5 +84,20 @@ class LibraryServiceTest {
 
         library.removeFromMyList(MediaType.SHOW, 7)
         assertEquals(emptyList(), library.myList())
+    }
+
+    @Test
+    fun markingAnEpisodeWatchedMovesContinueOnAndUnmarkingForgetsIt() = runTest {
+        val episode = PlayTarget.Episode(tmdbId = 7, season = 1, episode = 1)
+        library.setWatched(WatchedChange(title = show, target = episode, watched = true))
+
+        assertEquals(mapOf(1 to 1.0), library.episodeFractions(showId = 7, season = 1))
+        assertEquals(
+            expected = PlayTarget.Episode(tmdbId = 7, season = 1, episode = 2),
+            actual = library.resumePoint(MediaType.SHOW, 7, seasons)?.target,
+        )
+
+        library.setWatched(WatchedChange(title = show, target = episode, watched = false))
+        assertNull(library.resumePoint(MediaType.SHOW, 7, seasons))
     }
 }

@@ -11,6 +11,7 @@ import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.put
 import io.ktor.client.request.delete
 import slothstream.shared.ProgressReport
+import slothstream.shared.WatchedChange
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
@@ -81,6 +82,13 @@ class ServerApi(
 
     suspend fun removeFromMyList(title: TitleSummary) {
         http.delete("/my-list/${title.type.name}/${title.tmdbId}")
+    }
+
+    suspend fun setWatched(change: WatchedChange) {
+        http.post("/watched") {
+            contentType(ContentType.Application.Json)
+            setBody(change)
+        }
     }
 
     suspend fun reportProgress(report: ProgressReport) {

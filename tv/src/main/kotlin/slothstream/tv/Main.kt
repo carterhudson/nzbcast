@@ -3,6 +3,9 @@ package slothstream.tv
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -73,18 +76,13 @@ fun main() {
                     scope = scope,
                 )
             }
+            // The screen in front decides what Triangle and Square do.
+            var screenShortcut by remember { mutableStateOf<(PadButton) -> Unit>({}) }
             GamepadNavigation(
                 reader = gamepad,
                 player = player,
                 onBack = { if (backStack.size > 1) screenStates.removeState(backStack.removeLast().stateKey) },
-                onShortcut = { button ->
-                    if (backStack.last() != Screen.Search) return@GamepadNavigation
-                    when (button) {
-                        PadButton.NORTH -> searchViewModel.onKeyClicked(' ')
-                        PadButton.WEST -> searchViewModel.onDeleteClicked()
-                        else -> Unit
-                    }
-                },
+                onShortcut = { button -> screenShortcut(button) },
             )
             TvDensity {
                 val current = backStack.last()
@@ -104,6 +102,16 @@ fun main() {
                         )
                     }
                     Screen.Search -> {
+                        DisposableEffect(Unit) {
+                            screenShortcut = { button ->
+                                when (button) {
+                                    PadButton.NORTH -> searchViewModel.onKeyClicked(' ')
+                                    PadButton.WEST -> searchViewModel.onDeleteClicked()
+                                    else -> Unit
+                                }
+                            }
+                            onDispose { screenShortcut = {} }
+                        }
                         val searchState by searchViewModel.state.collectAsStateWithLifecycle()
                         SearchScreen(
                             state = searchState,
@@ -124,6 +132,12 @@ fun main() {
                             )
                         }
                         val detailState by detailViewModel.state.collectAsStateWithLifecycle()
+                        DisposableEffect(detailViewModel) {
+                            screenShortcut = { button ->
+                                if (button == PadButton.NORTH) detailViewModel.onToggleWatchedPressed()
+                            }
+                            onDispose { screenShortcut = {} }
+                        }
                         LaunchedEffect(detailViewModel) {
                             detailViewModel.effects.collect { effect ->
                                 when (effect) {
@@ -150,6 +164,7 @@ fun main() {
                             onRetryClicked = detailViewModel::onRetryClicked,
                             onSeasonClicked = detailViewModel::onSeasonClicked,
                             onEpisodeClicked = detailViewModel::onEpisodeClicked,
+                            onEpisodeFocusChanged = detailViewModel::onEpisodeFocusChanged,
                         )
                     }
                 }

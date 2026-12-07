@@ -20,6 +20,7 @@ import slothstream.shared.MediaType
 import slothstream.shared.PlayRequest
 import slothstream.shared.ProgressReport
 import slothstream.shared.TitleSummary
+import slothstream.shared.WatchedChange
 import slothstream.server.library.LibraryService
 import slothstream.shared.SourcesRequest
 import slothstream.server.playback.NzbDavClient
@@ -139,6 +140,10 @@ fun Application.module(dependencies: Module) {
                 type = type,
                 tmdbId = tmdbId,
             )
+            call.respond(HttpStatusCode.NoContent)
+        }
+        post("/watched") {
+            library.setWatched(call.receive<WatchedChange>())
             call.respond(HttpStatusCode.NoContent)
         }
         post("/progress") {

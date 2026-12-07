@@ -18,6 +18,7 @@ import slothstream.shared.ProgressReport
 import slothstream.shared.ResumePoint
 import slothstream.shared.SeasonSummary
 import slothstream.shared.TitleSummary
+import slothstream.shared.WatchedChange
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 
@@ -87,6 +88,38 @@ class LibraryService(private val database: Database) {
             it[posterUrl] = report.title.posterUrl
         }
         Unit
+    }
+
+    /** Marking watched records a finished play now, so Continue moves past it; unmarking forgets the item. */
+    suspend fun setWatched(change: WatchedChange) = query {
+        val (season, episode) = change.target.seasonAndEpisode()
+        if (!change.watched) {
+            ProgressTable.deleteWhere {
+                (ProgressTable.type eq change.title.type.name) and
+                    (ProgressTable.tmdbId eq change.title.tmdbId) and
+                    (ProgressTable.season eq season) and
+                    (ProgressTable.episode eq episode)
+            }
+            return@query
+        }
+        ProgressTable.upsert {
+            it[type] = change.title.type.name
+            it[tmdbId] = change.title.tmdbId
+            it[ProgressTable.season] = season
+            it[ProgressTable.episode] = episode
+            it[positionSeconds] = 0.0
+            it[durationSeconds] = 0.0
+            it[watched] = true
+            it[updatedAt] = System.currentTimeMillis()
+            it[sourceId] = null
+            it[name] = change.title.name
+            it[year] = change.title.year
+            it[posterUrl] = change.title.posterUrl
+        }
+    }
+
+    suspend fun isMovieWatched(tmdbId: Int): Boolean = query {
+        titleProgress(MediaType.MOVIE, tmdbId).any { it[ProgressTable.watched] }
     }
 
     /**

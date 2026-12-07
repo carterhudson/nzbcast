@@ -22,6 +22,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,6 +53,7 @@ fun EpisodesSection(
     playStatus: PlayStatus,
     onSeasonClicked: (Int) -> Unit,
     onEpisodeClicked: (EpisodeSummary) -> Unit,
+    onEpisodeFocusChanged: (EpisodeSummary, Boolean) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         TvRow(
@@ -84,6 +87,7 @@ fun EpisodesSection(
                     status = statusText(playStatus)?.takeIf { playStatus.isFor(episode) },
                     loadImage = loadImage,
                     onClick = { onEpisodeClicked(episode) },
+                    onFocusChanged = { onEpisodeFocusChanged(episode, it) },
                 )
             }
         }
@@ -133,9 +137,12 @@ private fun EpisodeCard(
     status: Pair<String, Boolean>?,
     loadImage: suspend (String) -> ImageBitmap?,
     onClick: () -> Unit,
+    onFocusChanged: (Boolean) -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
+    val currentOnFocusChanged by rememberUpdatedState(onFocusChanged)
+    LaunchedEffect(focused) { currentOnFocusChanged(focused) }
     val still by produceState<ImageBitmap?>(
         initialValue = null,
         key1 = episode.stillUrl,

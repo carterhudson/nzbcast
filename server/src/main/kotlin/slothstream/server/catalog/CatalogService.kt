@@ -78,6 +78,7 @@ class CatalogService(
                 tmdbId = tmdbId,
                 seasons = titleDetail.seasons,
             ),
+            watched = type == MediaType.MOVIE && library.isMovieWatched(tmdbId),
         )
     }
 }

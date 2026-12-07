@@ -59,6 +59,7 @@ fun DetailScreen(
     onRetryClicked: () -> Unit,
     onSeasonClicked: (Int) -> Unit,
     onEpisodeClicked: (EpisodeSummary) -> Unit,
+    onEpisodeFocusChanged: (EpisodeSummary, Boolean) -> Unit,
 ) {
     val primaryAction = remember { FocusRequester() }
     LaunchedEffect(state::class) { primaryAction.requestFocus() }
@@ -149,6 +150,7 @@ fun DetailScreen(
                         playStatus = state.playStatus,
                         onSeasonClicked = onSeasonClicked,
                         onEpisodeClicked = onEpisodeClicked,
+                        onEpisodeFocusChanged = onEpisodeFocusChanged,
                     )
                 }
                 }
@@ -191,6 +193,15 @@ private fun ActionButtons(
             onClick = onMyListClicked,
         )
     }
+    Text(
+        text = when {
+            !isMovie -> "△ on an episode: mark watched or unwatched"
+            state.detail.watched -> "✓ Watched   ·   △ Mark unwatched"
+            else -> "△ Mark watched"
+        },
+        style = MaterialTheme.typography.bodyMedium,
+        color = Color.Gray,
+    )
 }
 
 /** The status line for [status] and whether it is a failure; null when idle. */
@@ -351,5 +362,6 @@ private fun DetailScreenPreview() {
         onRetryClicked = {},
         onSeasonClicked = {},
         onEpisodeClicked = {},
+        onEpisodeFocusChanged = { _, _ -> },
     )
 }

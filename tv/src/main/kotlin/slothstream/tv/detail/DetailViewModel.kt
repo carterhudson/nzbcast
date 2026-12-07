@@ -18,6 +18,7 @@ import slothstream.shared.PlayTarget
 import slothstream.shared.TitleSummary
 import slothstream.shared.ProgressReport
 import slothstream.shared.ResumePoint
+import slothstream.shared.WatchedChange
 import slothstream.tv.player.StartPosition
 import slothstream.shared.TitleDetail
 import slothstream.tv.player.PlaybackPosition
@@ -60,6 +61,70 @@ class DetailViewModel(
             label = playerLabel(detail, resume.target),
             resume = resume,
         )
+    }
+
+    /** The episode card with focus, so Triangle knows what to mark. Null when focus is elsewhere. */
+    private var focusedEpisode: EpisodeSummary? = null
+
+    fun onEpisodeFocusChanged(
+        episode: EpisodeSummary,
+        focused: Boolean,
+    ) {
+        if (focused) focusedEpisode = episode else if (focusedEpisode == episode) focusedEpisode = null
+    }
+
+    /** Triangle: toggles the focused episode, or the movie on a movie page. */
+    fun onToggleWatchedPressed() {
+        val loaded = mutableState.value as? DetailUiState.Loaded ?: return
+        val episode = focusedEpisode
+        val change = when {
+            episode != null -> WatchedChange(
+                title = title,
+                target = PlayTarget.Episode(
+                    tmdbId = title.tmdbId,
+                    season = episode.season,
+                    episode = episode.number,
+                ),
+                watched = episode.watchedFraction < 1.0,
+            )
+            loaded.selectedSeason == null -> WatchedChange(
+                title = title,
+                target = PlayTarget.Movie(title.tmdbId),
+                watched = !loaded.detail.watched,
+            )
+            else -> return
+        }
+        showWatched(change)
+        scope.launch {
+            try {
+                api.setWatched(change)
+                val fresh = api.detail(title)
+                updateDetail { it.copy(resume = fresh.resume, watched = fresh.watched) }
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (_: Exception) {
+                showWatched(change.copy(watched = !change.watched))
+            }
+        }
+    }
+
+    private fun showWatched(change: WatchedChange) {
+        when (val target = change.target) {
+            is PlayTarget.Movie -> updateDetail { it.copy(watched = change.watched) }
+            is PlayTarget.Episode -> mutableState.update { current ->
+                val loaded = current as? DetailUiState.Loaded ?: return@update current
+                val episodes = loaded.episodes as? EpisodesState.Loaded ?: return@update current
+                loaded.copy(
+                    episodes = EpisodesState.Loaded(
+                        episodes.episodes.map { episode ->
+                            if (episode.season != target.season || episode.number != target.episode) return@map episode
+                            episode.copy(watchedFraction = if (change.watched) 1.0 else 0.0)
+                                .also { if (focusedEpisode == episode) focusedEpisode = it }
+                        },
+                    ),
+                )
+            }
+        }
     }
 
     fun onMyListClicked() {
