@@ -69,13 +69,13 @@ class SourceParsingTest {
     }
 
     @Test
-    fun propfindKeepsFilesWithDecodedPaths() {
+    fun propfindKeepsFilesWithDecodedPathsAndPlusSigns() {
         val xml = """
             <?xml version="1.0" encoding="utf-8"?>
             <D:multistatus xmlns:D="DAV:">
               <D:response><D:href>http://localhost:8080/content/slothstream/Job/</D:href>
                 <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat></D:response>
-              <D:response><D:href>http://localhost:8080/content/slothstream/Job/Movie%20(1999).mkv</D:href>
+              <D:response><D:href>http://localhost:8080/content/slothstream/Job/Movie%20(1999).DD+5.1.mkv</D:href>
                 <D:propstat><D:prop><D:getcontentlength>987</D:getcontentlength></D:prop></D:propstat></D:response>
             </D:multistatus>
         """.trimIndent()
@@ -83,7 +83,7 @@ class SourceParsingTest {
         assertEquals(
             expected = listOf(
                 DavFile(
-                    path = "/content/slothstream/Job/Movie (1999).mkv",
+                    path = "/content/slothstream/Job/Movie (1999).DD+5.1.mkv",
                     sizeBytes = 987,
                 ),
             ),

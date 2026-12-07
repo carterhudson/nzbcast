@@ -15,7 +15,6 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.w3c.dom.Element
 import java.net.URI
-import java.net.URLDecoder
 import javax.xml.parsers.DocumentBuilderFactory
 
 /**
@@ -125,7 +124,8 @@ internal fun parsePropfind(xml: String): List<DavFile> {
         val size = response.getElementsByTagNameNS("DAV:", "getcontentlength").item(0)?.textContent?.toLongOrNull()
             ?: return@mapNotNull null // folders have no length
         DavFile(
-            path = URLDecoder.decode(URI(href).rawPath ?: href, Charsets.UTF_8),
+            // URI.path decodes %XX but keeps "+"; URLDecoder would turn "DD+5.1" into "DD 5.1".
+            path = URI(href).path ?: href,
             sizeBytes = size,
         )
     }
