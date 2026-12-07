@@ -1,4 +1,4 @@
-package slothstream.tv
+package slothstream.tv.nav
 
 import slothstream.shared.PlayTarget
 import slothstream.shared.TitleSummary

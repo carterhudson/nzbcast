@@ -1,0 +1,99 @@
+package slothstream.tv.detail
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import slothstream.tv.AppLauncher
+import slothstream.tv.data.ServerApi
+import slothstream.tv.input.PadButton
+import slothstream.tv.input.ScreenShortcut
+import slothstream.tv.input.ScreenShortcuts
+import slothstream.tv.nav.Navigator
+import slothstream.tv.nav.Screen
+
+@Composable
+fun DetailRoute(
+    screen: Screen.Detail,
+    viewModel: DetailViewModel,
+    api: ServerApi,
+    launcher: AppLauncher,
+    navigator: Navigator,
+    shortcuts: ScreenShortcuts,
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    ScreenShortcut(
+        shortcuts = shortcuts,
+        key = viewModel,
+    ) { button ->
+        when (button) {
+            PadButton.CONFIRM_HELD -> true.also { viewModel.onToggleWatchedPressed() }
+            PadButton.WEST -> true.also {
+                viewModel.sourcesTarget()?.let { (target, label) ->
+                    navigator.goTo(
+                        Screen.Sources(
+                            title = screen.title,
+                            target = target,
+                            label = label,
+                        ),
+                    )
+                }
+            }
+            else -> false
+        }
+    }
+    LaunchedEffect(viewModel) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                is DetailEffect.StartPlayer -> play(
+                    effect = effect,
+                    viewModel = viewModel,
+                    launcher = launcher,
+                )
+            }
+        }
+    }
+
+    DetailScreen(
+        state = state,
+        loadImage = api::image,
+        onPlayClicked = viewModel::onPlayClicked,
+        onContinueClicked = viewModel::onContinueClicked,
+        onMyListClicked = viewModel::onMyListClicked,
+        onRetryClicked = viewModel::onRetryClicked,
+        onSeasonClicked = viewModel::onSeasonClicked,
+        onEpisodeClicked = viewModel::onEpisodeClicked,
+        onEpisodeFocusChanged = viewModel::onEpisodeFocusChanged,
+        onSeasonFocusChanged = viewModel::onSeasonFocusChanged,
+        onTitleClicked = { navigator.goTo(Screen.Detail(it)) },
+    )
+}
+
+/** Runs mpv until it exits, reporting progress along the way and where playback stopped at the end. */
+private suspend fun play(
+    effect: DetailEffect.StartPlayer,
+    viewModel: DetailViewModel,
+    launcher: AppLauncher,
+) {
+    val stoppedAt = launcher.launchPlayer(
+        streamUrl = effect.streamUrl,
+        title = effect.title,
+        start = effect.start,
+        anime = effect.anime,
+        languageCodes = effect.languageCodes,
+        onProgress = { position ->
+            viewModel.onPlaybackProgress(
+                target = effect.target,
+                sourceId = effect.sourceId,
+                position = position,
+            )
+        },
+    ) ?: return
+
+    viewModel.onPlaybackEnded(
+        target = effect.target,
+        sourceId = effect.sourceId,
+        position = stoppedAt,
+    )
+}
