@@ -9,7 +9,8 @@ import kotlin.test.assertEquals
 class HealthTest {
     @Test
     fun healthReturnsOk() = testApplication {
-        application { module() }
+        // Routes inject lazily, so /health needs no bindings.
+        application { module(org.koin.dsl.module {}) }
         assertEquals(
             expected = "ok",
             actual = client.get("/health").bodyAsText(),

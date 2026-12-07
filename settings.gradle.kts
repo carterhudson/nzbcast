@@ -15,4 +15,4 @@ dependencyResolutionManagement {
     }
 }
 
-include(":server", ":tv")
+include(":shared", ":server", ":tv")
