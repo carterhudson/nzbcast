@@ -1,0 +1,162 @@
+package slothstream.tv.detail
+
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import slothstream.shared.PlayResult
+import slothstream.shared.PlayTarget
+import slothstream.shared.ProgressReport
+import slothstream.shared.ResumePoint
+import slothstream.shared.TitleDetail
+import slothstream.shared.TitleSummary
+import slothstream.tv.data.ServerApi
+import slothstream.tv.player.PlaybackPosition
+import slothstream.tv.player.StartPosition
+
+/**
+ * The detail page's playback: finds a release for a target, asks the screen to start mpv, and saves progress while
+ * it plays. Shares the page's [state], where it sets the play status.
+ */
+class DetailPlayback(
+    private val title: TitleSummary,
+    private val api: ServerApi,
+    private val scope: CoroutineScope,
+    private val state: MutableStateFlow<DetailUiState>,
+    /** Reloads resume point and watched marks once playback has ended and its last position is saved. */
+    private val onProgressSaved: suspend () -> Unit,
+) {
+    private val effectChannel = Channel<DetailEffect>(Channel.BUFFERED)
+    val effects: Flow<DetailEffect> = effectChannel.receiveAsFlow()
+
+    /** Plays [target]; with a [resume] point, asks for its release first and starts where it stopped. */
+    fun play(
+        target: PlayTarget,
+        label: String,
+        resume: ResumePoint?,
+        sourceId: String? = null,
+    ) {
+        val loaded = state.value as? DetailUiState.Loaded ?: return
+        if (loaded.playStatus is PlayStatus.Finding) return
+
+        setPlayStatus(PlayStatus.Finding(target))
+        scope.launch {
+            when (val result = findRelease(target, resume, sourceId)) {
+                is PlayResult.Started -> {
+                    setPlayStatus(PlayStatus.Idle)
+                    effectChannel.send(
+                        DetailEffect.StartPlayer(
+                            streamUrl = result.streamUrl,
+                            title = label,
+                            target = target,
+                            sourceId = result.source.id,
+                            start = resume?.let { resumeStart(it, playedSourceId = result.source.id) }
+                                ?: StartPosition.AtSeconds(0.0),
+                            anime = loaded.detail.anime,
+                            languageCodes = result.languageCodes,
+                        ),
+                    )
+                }
+                is PlayResult.Failed -> setPlayStatus(
+                    PlayStatus.Failed(
+                        target = target,
+                        message = if (result.tried.isEmpty()) {
+                            result.reason
+                        } else {
+                            "No working release (${result.tried.size} tried)"
+                        },
+                    ),
+                )
+            }
+        }
+    }
+
+    /** Saves the position during playback; the page refreshes when playback ends. */
+    fun onPlaybackProgress(
+        target: PlayTarget,
+        sourceId: String,
+        position: PlaybackPosition,
+    ) {
+        scope.launch {
+            reportProgress(
+                target = target,
+                sourceId = sourceId,
+                position = position,
+            )
+        }
+    }
+
+    fun onPlaybackEnded(
+        target: PlayTarget,
+        sourceId: String,
+        position: PlaybackPosition,
+    ) {
+        scope.launch {
+            val reported = reportProgress(
+                target = target,
+                sourceId = sourceId,
+                position = position,
+            )
+
+            if (reported) onProgressSaved()
+        }
+    }
+
+    private suspend fun findRelease(
+        target: PlayTarget,
+        resume: ResumePoint?,
+        sourceId: String?,
+    ): PlayResult = try {
+        api.play(
+            target = target,
+            preferredSourceId = resume?.sourceId,
+            sourceId = sourceId,
+        )
+    } catch (exception: CancellationException) {
+        throw exception
+    } catch (exception: Exception) {
+        PlayResult.Failed(
+            reason = exception.message ?: "Could not reach the server",
+            tried = emptyList(),
+        )
+    }
+
+    // ponytail: a lost progress report is not retried; the next one, seconds later, replaces it.
+    private suspend fun reportProgress(
+        target: PlayTarget,
+        sourceId: String,
+        position: PlaybackPosition,
+    ): Boolean = try {
+        api.reportProgress(
+            ProgressReport(
+                title = title,
+                target = target,
+                positionSeconds = position.positionSeconds,
+                durationSeconds = position.durationSeconds,
+                sourceId = sourceId,
+            ),
+        )
+        true
+    } catch (exception: CancellationException) {
+        throw exception
+    } catch (_: Exception) {
+        false
+    }
+
+    private fun setPlayStatus(status: PlayStatus) = state.update { current ->
+        (current as? DetailUiState.Loaded)?.copy(playStatus = status) ?: current
+    }
+}
+
+/** "Frieren" for a movie, "Frieren · S01E08" for an episode. */
+internal fun playerLabel(
+    detail: TitleDetail,
+    target: PlayTarget,
+): String = when (target) {
+    is PlayTarget.Movie -> detail.summary.name
+    is PlayTarget.Episode -> "${detail.summary.name} · S%02dE%02d".format(target.season, target.episode)
+}
