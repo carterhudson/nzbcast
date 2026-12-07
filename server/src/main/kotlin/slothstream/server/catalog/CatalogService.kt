@@ -11,6 +11,7 @@ import slothstream.shared.HomeRow
 import slothstream.shared.SeriesWatchedChange
 import slothstream.shared.MediaType
 import slothstream.shared.Ratings
+import kotlin.math.roundToInt
 import slothstream.shared.SeasonSummary
 import slothstream.shared.TitleDetail
 import slothstream.shared.TitleSummary
@@ -147,6 +148,8 @@ internal fun TmdbPage.toSummaries(endpointType: MediaType? = null): List<TitleSu
     )
 }
 
+private const val MIN_TMDB_VOTES = 50
+
 internal fun TmdbDetail.toTitleDetail(
     type: MediaType,
     ratings: Ratings,
@@ -164,7 +167,8 @@ internal fun TmdbDetail.toTitleDetail(
     anime = originalLanguage == "ja" && genres.any { it.id == ANIMATION_GENRE_ID },
     backdropUrl = backdropPath?.let { "$BACKDROP_BASE_URL$it" },
     imdbId = externalIds?.imdbId,
-    ratings = ratings,
+    // A handful of votes says little, so TMDB's score shows only past that.
+    ratings = ratings.copy(tmdbPercent = if (voteCount >= MIN_TMDB_VOTES) (voteAverage * 10).roundToInt() else null),
     // Season 0 is TMDB's "Specials"; list it last rather than first.
     seasons = seasons.sortedBy { if (it.seasonNumber == 0) Int.MAX_VALUE else it.seasonNumber }
         .map {

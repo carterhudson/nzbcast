@@ -20,4 +20,6 @@ data class TmdbDetail(
     @SerialName("original_language") val originalLanguage: String? = null,
     val seasons: List<TmdbSeason> = emptyList(),
     @SerialName("external_ids") val externalIds: TmdbExternalIds? = null,
+    @SerialName("vote_average") val voteAverage: Double = 0.0,
+    @SerialName("vote_count") val voteCount: Int = 0,
 )

@@ -289,8 +289,9 @@ private fun Backdrop(
 @Composable
 private fun RatingsLine(ratings: Ratings) {
     val parts = listOfNotNull(
-        ratings.rottenTomatoesPercent?.let { "Rotten Tomatoes $it%" },
+        ratings.rottenTomatoesPercent?.let { "Critics $it% (Rotten Tomatoes)" },
         ratings.imdbRating?.let { "IMDb $it" },
+        ratings.tmdbPercent?.let { "Audience $it% (TMDB)" },
     )
     if (parts.isEmpty()) return
     Text(
@@ -345,6 +346,7 @@ private fun DetailScreenPreview() {
                 ratings = Ratings(
                     rottenTomatoesPercent = 97,
                     imdbRating = 8.7,
+                    tmdbPercent = 87,
                 ),
                 seasons = listOf(
                     SeasonSummary(
