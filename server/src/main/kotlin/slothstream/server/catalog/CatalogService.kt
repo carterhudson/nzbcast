@@ -1,8 +1,12 @@
 package slothstream.server.catalog
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import slothstream.server.Outcome
+import slothstream.shared.EpisodeSummary
 import slothstream.shared.HomeFeed
+import slothstream.shared.HomeRow
 import slothstream.shared.MediaType
 import slothstream.shared.Ratings
 import slothstream.shared.SeasonSummary
@@ -14,9 +18,32 @@ class CatalogService(
     private val tmdb: TmdbClient,
     private val omdb: OmdbClient?,
 ) {
-    suspend fun home(): Outcome<HomeFeed> = tmdbCall { HomeFeed(trending = tmdb.trending().toSummaries()) }
+    suspend fun home(): Outcome<HomeFeed> = tmdbCall {
+        coroutineScope {
+            val movies = async { tmdb.trendingMovies().toSummaries(MediaType.MOVIE) }
+            val shows = async { tmdb.trendingShows().toSummaries(MediaType.SHOW) }
+            val anime = async { tmdb.popularAnime().toSummaries(MediaType.SHOW) }
+            HomeFeed(
+                rows = listOf(
+                    HomeRow(label = "Trending movies", titles = movies.await()),
+                    HomeRow(label = "Trending TV", titles = shows.await()),
+                    HomeRow(label = "Popular anime", titles = anime.await()),
+                ),
+            )
+        }
+    }
 
     suspend fun search(query: String): Outcome<List<TitleSummary>> = tmdbCall { tmdb.search(query).toSummaries() }
+
+    suspend fun episodes(
+        showId: Int,
+        season: Int,
+    ): Outcome<List<EpisodeSummary>> = tmdbCall {
+        tmdb.season(
+            showId = showId,
+            season = season,
+        ).episodes.map { it.toEpisodeSummary() }
+    }
 
     suspend fun detail(
         type: MediaType,
@@ -47,12 +74,24 @@ private suspend fun <T> tmdbCall(block: suspend () -> T): Outcome<T> = try {
 
 private const val POSTER_BASE_URL = "https://image.tmdb.org/t/p/w342"
 private const val BACKDROP_BASE_URL = "https://image.tmdb.org/t/p/w1280"
+private const val STILL_BASE_URL = "https://image.tmdb.org/t/p/w300"
+
+internal fun TmdbEpisode.toEpisodeSummary() = EpisodeSummary(
+    season = seasonNumber,
+    number = episodeNumber,
+    name = name,
+    overview = overview,
+    stillUrl = stillPath?.let { "$STILL_BASE_URL$it" },
+    airDate = airDate,
+    runtimeMinutes = runtime,
+)
 
 /** Drops people and anything without a name; TMDB's multi endpoints mix them in. */
-internal fun TmdbPage.toSummaries(): List<TitleSummary> = results.mapNotNull { result ->
+internal fun TmdbPage.toSummaries(endpointType: MediaType? = null): List<TitleSummary> = results.mapNotNull { result ->
     val type = when (result.mediaType) {
         "movie" -> MediaType.MOVIE
         "tv" -> MediaType.SHOW
+        null -> endpointType ?: return@mapNotNull null
         else -> return@mapNotNull null
     }
     TitleSummary(

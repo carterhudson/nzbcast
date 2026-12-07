@@ -35,39 +35,47 @@ class CatalogServiceTest {
     )
 
     @Test
-    fun trendingMapsMoviesAndShowsAndDropsPeople() = runTest {
+    fun homeRowsTypeResultsByEndpoint() = runTest {
+        // Typed endpoints (trending/movie, discover/tv) omit media_type; every row gets this body.
         val body = """
             {"page":1,"results":[
-              {"id":1,"media_type":"movie","title":"Dune","release_date":"2021-09-15","poster_path":"/dune.jpg"},
-              {"id":2,"media_type":"tv","name":"Severance","first_air_date":"2022-02-17","poster_path":null},
+              {"id":1,"title":"Dune","release_date":"2021-09-15","poster_path":"/dune.jpg"}
+            ]}
+        """.trimIndent()
+
+        val feed = assertIs<Outcome.Ok<HomeFeed>>(service(body = body).home()).value
+
+        assertEquals(
+            expected = listOf("Trending movies" to MediaType.MOVIE, "Trending TV" to MediaType.SHOW, "Popular anime" to MediaType.SHOW),
+            actual = feed.rows.map { it.label to it.titles.single().type },
+        )
+        assertEquals(
+            expected = TitleSummary(
+                tmdbId = 1,
+                type = MediaType.MOVIE,
+                name = "Dune",
+                year = 2021,
+                posterUrl = "https://image.tmdb.org/t/p/w342/dune.jpg",
+            ),
+            actual = feed.rows.first().titles.single(),
+        )
+    }
+
+    @Test
+    fun searchKeepsMoviesAndShowsAndDropsPeople() = runTest {
+        val body = """
+            {"page":1,"results":[
+              {"id":1,"media_type":"movie","title":"Dune"},
+              {"id":2,"media_type":"tv","name":"Severance"},
               {"id":3,"media_type":"person","name":"Someone"}
             ]}
         """.trimIndent()
 
-        val outcome = service(body = body).home()
+        val titles = assertIs<Outcome.Ok<List<TitleSummary>>>(service(body = body).search("x")).value
 
         assertEquals(
-            expected = Outcome.Ok(
-                HomeFeed(
-                    trending = listOf(
-                        TitleSummary(
-                            tmdbId = 1,
-                            type = MediaType.MOVIE,
-                            name = "Dune",
-                            year = 2021,
-                            posterUrl = "https://image.tmdb.org/t/p/w342/dune.jpg",
-                        ),
-                        TitleSummary(
-                            tmdbId = 2,
-                            type = MediaType.SHOW,
-                            name = "Severance",
-                            year = 2022,
-                            posterUrl = null,
-                        ),
-                    ),
-                ),
-            ),
-            actual = outcome,
+            expected = listOf(MediaType.MOVIE, MediaType.SHOW),
+            actual = titles.map { it.type },
         )
     }
 

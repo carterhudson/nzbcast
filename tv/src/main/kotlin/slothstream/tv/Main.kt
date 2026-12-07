@@ -124,6 +124,8 @@ fun main() {
                             loadImage = api::image,
                             onPlayClicked = detailViewModel::onPlayClicked,
                             onRetryClicked = detailViewModel::onRetryClicked,
+                            onSeasonClicked = detailViewModel::onSeasonClicked,
+                            onEpisodeClicked = detailViewModel::onEpisodeClicked,
                         )
                     }
                 }

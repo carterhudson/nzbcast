@@ -15,11 +15,25 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 class TmdbClient(private val http: HttpClient) {
-    suspend fun trending(): TmdbPage = http.get("trending/all/week").body()
+    suspend fun trendingMovies(): TmdbPage = http.get("trending/movie/week").body()
+
+    suspend fun trendingShows(): TmdbPage = http.get("trending/tv/week").body()
+
+    /** Popular Japanese animated series, TMDB's closest thing to an anime category. */
+    suspend fun popularAnime(): TmdbPage = http.get("discover/tv") {
+        parameter("with_genres", ANIMATION_GENRE_ID)
+        parameter("with_original_language", "ja")
+        parameter("sort_by", "popularity.desc")
+    }.body()
 
     suspend fun search(query: String): TmdbPage = http.get("search/multi") { parameter("query", query) }.body()
 
     suspend fun movie(id: Int): TmdbDetail = http.get("movie/$id") { parameter("append_to_response", "external_ids") }.body()
+
+    suspend fun season(
+        showId: Int,
+        season: Int,
+    ): TmdbSeasonDetail = http.get("tv/$showId/season/$season").body()
 
     suspend fun show(id: Int): TmdbDetail = http.get("tv/$id") { parameter("append_to_response", "external_ids") }.body()
 
@@ -38,10 +52,12 @@ class TmdbClient(private val http: HttpClient) {
     }
 }
 
+private const val ANIMATION_GENRE_ID = 16
+
 @Serializable
 data class TmdbPage(val results: List<TmdbResult>)
 
-/** One /trending or /search/multi result. Movies use title and release_date; shows use name and first_air_date. */
+/** One /trending, /discover or /search/multi result; only multi endpoints set media_type. Movies use title and release_date; shows use name and first_air_date. */
 @Serializable
 data class TmdbResult(
     val id: Int,
@@ -85,4 +101,18 @@ data class TmdbSeason(
 data class TmdbExternalIds(
     @SerialName("imdb_id") val imdbId: String? = null,
     @SerialName("tvdb_id") val tvdbId: Int? = null,
+)
+
+@Serializable
+data class TmdbSeasonDetail(val episodes: List<TmdbEpisode> = emptyList())
+
+@Serializable
+data class TmdbEpisode(
+    @SerialName("season_number") val seasonNumber: Int,
+    @SerialName("episode_number") val episodeNumber: Int,
+    val name: String = "",
+    val overview: String = "",
+    @SerialName("still_path") val stillPath: String? = null,
+    @SerialName("air_date") val airDate: String? = null,
+    val runtime: Int? = null,
 )

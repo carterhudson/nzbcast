@@ -6,13 +6,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import slothstream.shared.TitleSummary
+import slothstream.shared.HomeRow
 import slothstream.tv.data.ServerApi
 
 sealed interface HomeUiState {
     data object Loading : HomeUiState
 
-    data class Loaded(val trending: List<TitleSummary>) : HomeUiState
+    data class Loaded(val rows: List<HomeRow>) : HomeUiState
 
     data class Failed(val message: String) : HomeUiState
 }
@@ -35,7 +35,7 @@ class HomeViewModel(
         mutableState.value = HomeUiState.Loading
         scope.launch {
             mutableState.value = try {
-                HomeUiState.Loaded(api.home().trending)
+                HomeUiState.Loaded(api.home().rows)
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {

@@ -2,6 +2,7 @@ package slothstream.tv.detail
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -10,6 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import slothstream.shared.EpisodeSummary
 import slothstream.shared.MediaType
 import slothstream.shared.PlayResult
 import slothstream.shared.PlayTarget
@@ -25,13 +27,24 @@ sealed interface PlayStatus {
     data class Failed(val message: String) : PlayStatus
 }
 
+sealed interface EpisodesState {
+    data object Loading : EpisodesState
+
+    data class Loaded(val episodes: List<EpisodeSummary>) : EpisodesState
+
+    data class Failed(val message: String) : EpisodesState
+}
+
 sealed interface DetailUiState {
     /** Shows what the home row already knows while the full detail loads. */
     data class Loading(val summary: TitleSummary) : DetailUiState
 
+    /** selectedSeason and episodes are null for movies. */
     data class Loaded(
         val detail: TitleDetail,
         val playStatus: PlayStatus = PlayStatus.Idle,
+        val selectedSeason: Int? = null,
+        val episodes: EpisodesState? = null,
     ) : DetailUiState
 
     data class Failed(
@@ -64,13 +77,45 @@ class DetailViewModel(
 
     fun onRetryClicked() = load()
 
+    private var episodesJob: Job? = null
+
+    /** Movies only; shows play from their episode cards. */
     fun onPlayClicked() {
+        val detail = (mutableState.value as? DetailUiState.Loaded)?.detail ?: return
+        play(
+            target = PlayTarget.Movie(detail.summary.tmdbId),
+            label = detail.summary.name,
+        )
+    }
+
+    fun onSeasonClicked(season: Int) {
+        val loaded = mutableState.value as? DetailUiState.Loaded ?: return
+        if (loaded.selectedSeason == season) return
+        loadEpisodes(season)
+    }
+
+    fun onEpisodeClicked(episode: EpisodeSummary) {
+        val detail = (mutableState.value as? DetailUiState.Loaded)?.detail ?: return
+        play(
+            target = PlayTarget.Episode(
+                tmdbId = detail.summary.tmdbId,
+                season = episode.season,
+                episode = episode.number,
+            ),
+            label = "${detail.summary.name} · S%02dE%02d · %s".format(episode.season, episode.number, episode.name),
+        )
+    }
+
+    private fun play(
+        target: PlayTarget,
+        label: String,
+    ) {
         val loaded = mutableState.value as? DetailUiState.Loaded ?: return
         if (loaded.playStatus == PlayStatus.Finding) return
         setPlayStatus(PlayStatus.Finding)
         scope.launch {
             val result = try {
-                api.play(loaded.detail.playTarget())
+                api.play(target)
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
@@ -85,7 +130,7 @@ class DetailViewModel(
                     effectChannel.send(
                         DetailEffect.StartPlayer(
                             streamUrl = result.streamUrl,
-                            title = loaded.detail.summary.name,
+                            title = label,
                         ),
                     )
                 }
@@ -105,26 +150,52 @@ class DetailViewModel(
     private fun load() {
         mutableState.value = DetailUiState.Loading(title)
         scope.launch {
-            mutableState.value = try {
-                DetailUiState.Loaded(api.detail(title))
+            val detail = try {
+                api.detail(title)
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
-                DetailUiState.Failed(
+                mutableState.value = DetailUiState.Failed(
                     summary = title,
                     message = exception.message ?: "Could not reach the server",
                 )
+                return@launch
+            }
+            // Regular seasons first; TMDB's season 0 ("Specials") is listed last.
+            val firstSeason = detail.seasons.firstOrNull()?.number?.takeIf { detail.summary.type == MediaType.SHOW }
+            mutableState.value = DetailUiState.Loaded(
+                detail = detail,
+                selectedSeason = firstSeason,
+                episodes = firstSeason?.let { EpisodesState.Loading },
+            )
+            if (firstSeason != null) loadEpisodes(firstSeason)
+        }
+    }
+
+    private fun loadEpisodes(season: Int) {
+        mutableState.update { current ->
+            (current as? DetailUiState.Loaded)?.copy(
+                selectedSeason = season,
+                episodes = EpisodesState.Loading,
+            ) ?: current
+        }
+        episodesJob?.cancel()
+        episodesJob = scope.launch {
+            val episodes = try {
+                EpisodesState.Loaded(
+                    api.episodes(
+                        showId = title.tmdbId,
+                        season = season,
+                    ),
+                )
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                EpisodesState.Failed(exception.message ?: "Could not load episodes")
+            }
+            mutableState.update { current ->
+                (current as? DetailUiState.Loaded)?.copy(episodes = episodes) ?: current
             }
         }
     }
-}
-
-// ponytail: shows always start at the first episode of the first regular season until watch progress exists.
-private fun TitleDetail.playTarget(): PlayTarget = when (summary.type) {
-    MediaType.MOVIE -> PlayTarget.Movie(summary.tmdbId)
-    MediaType.SHOW -> PlayTarget.Episode(
-        tmdbId = summary.tmdbId,
-        season = seasons.firstOrNull { it.number > 0 }?.number ?: 1,
-        episode = 1,
-    )
 }

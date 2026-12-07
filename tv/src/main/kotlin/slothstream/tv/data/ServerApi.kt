@@ -18,6 +18,7 @@ import io.ktor.client.statement.readRawBytes
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.skia.Image
+import slothstream.shared.EpisodeSummary
 import slothstream.shared.HomeFeed
 import slothstream.shared.MediaType
 import slothstream.shared.PlayRequest
@@ -49,6 +50,11 @@ class ServerApi(
         }
         return http.get("/titles/$type/${title.tmdbId}").body()
     }
+
+    suspend fun episodes(
+        showId: Int,
+        season: Int,
+    ): List<EpisodeSummary> = http.get("/shows/$showId/seasons/$season").body()
 
     suspend fun play(target: PlayTarget): PlayResult = http.post("/play") {
         contentType(ContentType.Application.Json)

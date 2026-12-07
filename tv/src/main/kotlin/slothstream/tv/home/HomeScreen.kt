@@ -32,6 +32,20 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.ExperimentalFoundationApi
+import slothstream.shared.HomeRow
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
@@ -61,10 +75,12 @@ fun HomeScreen(
         Surface(modifier = Modifier.fillMaxSize()) {
             Column(
                 // Android TV's overscan-safe margins.
-                modifier = Modifier.padding(
-                    horizontal = 48.dp,
-                    vertical = 27.dp,
-                ),
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(
+                        horizontal = 48.dp,
+                        vertical = 27.dp,
+                    ),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 Row(
@@ -101,12 +117,14 @@ fun HomeScreen(
                             onClick = onRetryClicked,
                         )
                     }
-                    is HomeUiState.Loaded -> TitleRow(
-                        label = "Trending this week",
-                        titles = state.trending,
-                        loadPoster = loadPoster,
-                        onTitleClicked = onTitleClicked,
-                    )
+                    is HomeUiState.Loaded -> state.rows.forEach { row ->
+                        TitleRow(
+                            label = row.label,
+                            titles = row.titles,
+                            loadPoster = loadPoster,
+                            onTitleClicked = onTitleClicked,
+                        )
+                    }
                 }
             }
         }
@@ -114,22 +132,34 @@ fun HomeScreen(
 }
 
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
 fun TitleRow(
     label: String,
     titles: List<TitleSummary>,
     loadPoster: suspend (String) -> ImageBitmap?,
     onTitleClicked: (TitleSummary) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    // When focus enters the row, scroll the whole row (label, posters, captions) into view, not only the poster.
+    val rowInView = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
+    Column(
+        modifier = Modifier
+            .bringIntoViewRequester(rowInView)
+            .onFocusChanged { if (it.hasFocus) scope.launch { rowInView.bringIntoView() } },
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
         Text(
             text = label,
             style = MaterialTheme.typography.titleLarge,
         )
+        val focusMargin = with(LocalDensity.current) { (SCREEN_MARGIN + 12.dp).toPx() }
+        CompositionLocalProvider(LocalBringIntoViewSpec provides remember(focusMargin) { KeepAwayFromEdges(focusMargin) }) {
         LazyRow(
+            modifier = Modifier.bleedIntoScreenMargins(),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
-            // Room for the focused poster to grow without being clipped.
+            // Starts aligned with the label; extra room lets the focused poster grow without being clipped.
             contentPadding = PaddingValues(
-                horizontal = 12.dp,
+                horizontal = SCREEN_MARGIN + 12.dp,
                 vertical = 16.dp,
             ),
         ) {
@@ -143,6 +173,7 @@ fun TitleRow(
                     onClick = { onTitleClicked(title) },
                 )
             }
+        }
         }
     }
 }
@@ -233,15 +264,20 @@ fun TvButton(
 private fun HomeScreenPreview() {
     HomeScreen(
         state = HomeUiState.Loaded(
-            List(6) { index ->
-                TitleSummary(
-                    tmdbId = index,
-                    type = MediaType.MOVIE,
-                    name = "Title $index",
-                    year = 2026,
-                    posterUrl = null,
-                )
-            },
+            listOf(
+                HomeRow(
+                    label = "Trending movies",
+                    titles = List(6) { index ->
+                        TitleSummary(
+                            tmdbId = index,
+                            type = MediaType.MOVIE,
+                            name = "Title $index",
+                            year = 2026,
+                            posterUrl = null,
+                        )
+                    },
+                ),
+            ),
         ),
         loadPoster = { null },
         onSearchClicked = {},
@@ -249,4 +285,48 @@ private fun HomeScreenPreview() {
         onRetryClicked = {},
         onTitleClicked = {},
     )
+}
+
+/** Horizontal margin of the screens that host title rows (the overscan-safe area). */
+private val SCREEN_MARGIN = 48.dp
+
+/** Widens the row past its parent's padding to the screen edges, so posters scroll off-screen instead of being cut. */
+private fun Modifier.bleedIntoScreenMargins() = layout { measurable, constraints ->
+    val margin = SCREEN_MARGIN.roundToPx()
+    val placeable = measurable.measure(
+        constraints.copy(
+            minWidth = constraints.minWidth + 2 * margin,
+            maxWidth = constraints.maxWidth + 2 * margin,
+        ),
+    )
+    layout(
+        width = constraints.maxWidth,
+        height = placeable.height,
+    ) {
+        placeable.place(
+            x = -margin,
+            y = 0,
+        )
+    }
+}
+
+/**
+ * Scrolls a row so the focused poster stays [margin] from either screen edge, the same inset the row starts with,
+ * instead of the default of scrolling only until the poster touches the edge.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+private class KeepAwayFromEdges(private val margin: Float) : BringIntoViewSpec {
+    override fun calculateScrollDistance(
+        offset: Float,
+        size: Float,
+        containerSize: Float,
+    ): Float {
+        val pastStart = offset - margin
+        val pastEnd = offset + size - (containerSize - margin)
+        return when {
+            pastStart < 0 -> pastStart
+            pastEnd > 0 -> pastEnd
+            else -> 0f
+        }
+    }
 }

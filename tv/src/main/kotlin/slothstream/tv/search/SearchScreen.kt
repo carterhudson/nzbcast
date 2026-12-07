@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -57,7 +58,11 @@ fun SearchScreen(
                     style = MaterialTheme.typography.headlineMedium,
                     color = if (state.query.isEmpty()) Color.Gray else Color.White,
                 )
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                // Centered rows of 10, 10, 9 and 7 keys stagger like a physical QWERTY keyboard.
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
                     KEY_ROWS.forEachIndexed { rowIndex, keys ->
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             keys.forEachIndexed { keyIndex, key ->

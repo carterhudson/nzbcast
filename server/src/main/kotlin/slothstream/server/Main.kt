@@ -108,6 +108,17 @@ fun Application.module(dependencies: Module) {
                 ),
             )
         }
+        get("/shows/{tmdbId}/seasons/{season}") {
+            val showId = call.parameters["tmdbId"]?.toIntOrNull()
+            val season = call.parameters["season"]?.toIntOrNull()
+            if (showId == null || season == null) return@get call.respond(HttpStatusCode.BadRequest, "Invalid id")
+            call.respondOutcome(
+                catalog.episodes(
+                    showId = showId,
+                    season = season,
+                ),
+            )
+        }
         post("/sources") { call.respondOutcome(sources.sources(call.receive<SourcesRequest>().target)) }
         post("/play") { call.respond(playback.play(call.receive<PlayRequest>())) }
     }

@@ -19,6 +19,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -28,6 +39,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import slothstream.shared.EpisodeSummary
 import slothstream.shared.MediaType
 import slothstream.shared.Ratings
 import slothstream.shared.SeasonSummary
@@ -41,6 +53,8 @@ fun DetailScreen(
     loadImage: suspend (String) -> ImageBitmap?,
     onPlayClicked: () -> Unit,
     onRetryClicked: () -> Unit,
+    onSeasonClicked: (Int) -> Unit,
+    onEpisodeClicked: (EpisodeSummary) -> Unit,
 ) {
     val primaryAction = remember { FocusRequester() }
     LaunchedEffect(state::class) { primaryAction.requestFocus() }
@@ -61,24 +75,26 @@ fun DetailScreen(
                 }
                 Column(
                     modifier = Modifier
-                        .fillMaxWidth(0.55f)
+                        .verticalScroll(rememberScrollState())
                         .padding(
                             horizontal = 48.dp,
                             vertical = 27.dp,
                         ),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                Text(
+                    text = summary.name,
+                    style = MaterialTheme.typography.displaySmall,
+                )
+                Column(
+                    modifier = Modifier.fillMaxWidth(0.55f),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(
-                        text = summary.name,
-                        style = MaterialTheme.typography.displaySmall,
-                    )
-                    Text(
-                        text = factsLine(
+                    FactsList(
+                        facts = facts(
                             summary = summary,
                             detail = detail,
                         ),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color.LightGray,
                     )
                     detail?.ratings?.let { RatingsLine(it) }
                     when (state) {
@@ -92,17 +108,20 @@ fun DetailScreen(
                             )
                         }
                         is DetailUiState.Loaded -> {
-                            Text(
+                            ExpandableOverview(
                                 text = state.detail.overview,
-                                style = MaterialTheme.typography.bodyMedium,
-                                maxLines = 5,
-                                overflow = TextOverflow.Ellipsis,
+                                collapsedLines = if (state.selectedSeason == null) 5 else 3,
                             )
-                            TvButton(
-                                modifier = Modifier.focusRequester(primaryAction),
-                                text = if (state.playStatus == PlayStatus.Finding) "Finding a source…" else "Play",
-                                onClick = onPlayClicked,
-                            )
+                            // Shows play from their episode cards; only movies get a Play button.
+                            if (state.selectedSeason == null) {
+                                TvButton(
+                                    modifier = Modifier.focusRequester(primaryAction),
+                                    text = if (state.playStatus == PlayStatus.Finding) "Finding a source…" else "Play",
+                                    onClick = onPlayClicked,
+                                )
+                            } else if (state.playStatus == PlayStatus.Finding) {
+                                Text("Finding a source…")
+                            }
                             (state.playStatus as? PlayStatus.Failed)?.let {
                                 Text(
                                     text = it.message,
@@ -112,13 +131,56 @@ fun DetailScreen(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
-                            if (state.detail.seasons.isNotEmpty()) SeasonList(state.detail.seasons)
                         }
                     }
+                }
+                if (state is DetailUiState.Loaded && state.selectedSeason != null && state.episodes != null) {
+                    EpisodesSection(
+                        seasons = state.detail.seasons,
+                        selectedSeason = state.selectedSeason,
+                        episodes = state.episodes,
+                        loadImage = loadImage,
+                        selectedSeasonFocus = primaryAction,
+                        onSeasonClicked = onSeasonClicked,
+                        onEpisodeClicked = onEpisodeClicked,
+                    )
+                }
                 }
             }
         }
     }
+}
+
+/** Truncated synopsis; focus it and press Cross to show or hide the rest. */
+@Composable
+private fun ExpandableOverview(
+    text: String,
+    collapsedLines: Int,
+) {
+    var expanded by remember(text) { mutableStateOf(false) }
+    val interactionSource = remember { MutableInteractionSource() }
+    val focused by interactionSource.collectIsFocusedAsState()
+    Text(
+        modifier = Modifier
+            .border(
+                border = BorderStroke(
+                    width = if (focused) 2.dp else 0.dp,
+                    color = if (focused) Color.White else Color.Transparent,
+                ),
+                shape = RoundedCornerShape(6.dp),
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = { expanded = !expanded },
+            )
+            .focusable(interactionSource = interactionSource)
+            .padding(6.dp),
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        maxLines = if (expanded) Int.MAX_VALUE else collapsedLines,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 @Composable
@@ -161,29 +223,29 @@ private fun RatingsLine(ratings: Ratings) {
     )
 }
 
+private fun facts(
+    summary: TitleSummary,
+    detail: TitleDetail?,
+): List<String> = listOfNotNull(
+    summary.year?.toString(),
+    detail?.runtimeMinutes?.let { minutes -> if (minutes >= 60) "${minutes / 60}h ${minutes % 60}m" else "${minutes}m" },
+    detail?.seasons?.count { it.number > 0 }?.takeIf { it > 0 }?.let { if (it == 1) "1 season" else "$it seasons" },
+    detail?.genres?.take(3)?.joinToString(", ")?.takeIf { it.isNotEmpty() },
+)
+
+/** One fact per line. */
 @Composable
-private fun SeasonList(seasons: List<SeasonSummary>) {
-    // ponytail: read-only list; becomes a focusable season and episode picker when playback lands.
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        seasons.take(8).forEach { season ->
+private fun FactsList(facts: List<String>) {
+    Column {
+        facts.forEach { fact ->
             Text(
-                text = "${season.name} (${season.episodeCount})",
-                style = MaterialTheme.typography.bodyMedium,
+                text = fact,
+                style = MaterialTheme.typography.titleMedium,
                 color = Color.LightGray,
             )
         }
     }
 }
-
-private fun factsLine(
-    summary: TitleSummary,
-    detail: TitleDetail?,
-): String = listOfNotNull(
-    summary.year?.toString(),
-    detail?.runtimeMinutes?.let { minutes -> if (minutes >= 60) "${minutes / 60}h ${minutes % 60}m" else "${minutes}m" },
-    detail?.seasons?.count { it.number > 0 }?.takeIf { it > 0 }?.let { if (it == 1) "1 season" else "$it seasons" },
-    detail?.genres?.take(3)?.joinToString(", ")?.takeIf { it.isNotEmpty() },
-).joinToString("   ·   ")
 
 @Preview
 @Composable
@@ -220,5 +282,7 @@ private fun DetailScreenPreview() {
         loadImage = { null },
         onPlayClicked = {},
         onRetryClicked = {},
+        onSeasonClicked = {},
+        onEpisodeClicked = {},
     )
 }
