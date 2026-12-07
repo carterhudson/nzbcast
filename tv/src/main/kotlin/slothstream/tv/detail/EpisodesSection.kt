@@ -202,10 +202,6 @@ private fun EpisodeCard(
 }
 
 private fun PlayStatus.isFor(episode: EpisodeSummary): Boolean {
-    val target = when (this) {
-        PlayStatus.Idle -> return false
-        is PlayStatus.Finding -> target
-        is PlayStatus.Failed -> target
-    } as? PlayTarget.Episode ?: return false
+    val target = target as? PlayTarget.Episode ?: return false
     return target.season == episode.season && target.episode == episode.number
 }
