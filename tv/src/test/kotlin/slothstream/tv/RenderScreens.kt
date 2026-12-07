@@ -8,6 +8,9 @@ import org.jetbrains.skia.EncodedImageFormat
 import slothstream.tv.data.ServerApi
 import slothstream.tv.home.HomeScreen
 import slothstream.tv.home.HomeUiState
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.platform.LocalFocusManager
 import java.io.File
 
 private const val WIDTH = 1920
@@ -29,9 +32,7 @@ fun main(args: Array<String>) = runBlocking {
     val hero = api.detail(home.rows.first().titles.first())
     hero.backdropUrl?.let { api.image(it) }
 
-    render(
-        file = File(outputDirectory, "home.png"),
-    ) {
+    val homeScreen: @Composable () -> Unit = {
         HomeScreen(
             state = HomeUiState.Loaded(
                 rows = home.rows,
@@ -46,22 +47,49 @@ fun main(args: Array<String>) = runBlocking {
             onTitleFocusChanged = { _, _, _ -> },
         )
     }
+    render(
+        file = File(outputDirectory, "home.png"),
+        content = homeScreen,
+    )
+    // Two rows down: the focused row should sit whole at the top of the rows.
+    render(
+        file = File(outputDirectory, "home-scrolled.png"),
+        moves = listOf(
+            FocusDirection.Down,
+            FocusDirection.Down,
+        ),
+        content = homeScreen,
+    )
 }
 
 private fun render(
     file: File,
+    moves: List<FocusDirection> = emptyList(),
     content: @Composable () -> Unit,
 ) {
+    var focusManager: FocusManager? = null
     // The TV lays out 960 dp across, so a 1080p frame is density 2.
     val scene = ImageComposeScene(
         width = WIDTH,
         height = HEIGHT,
         density = Density(WIDTH / 960f),
-        content = content,
-    )
+    ) {
+        focusManager = LocalFocusManager.current
+        content()
+    }
     // Let effects run (focus, image loading) before the frame that is kept.
-    var frame = scene.render(0)
-    for (index in 1..30) frame = scene.render(index * 16_000_000L)
+    var time = 0L
+    var frame = scene.render(time)
+    fun settle() = repeat(60) {
+        time += 16_000_000L
+        frame = scene.render(time)
+    }
+
+    settle()
+    moves.forEach { direction ->
+        focusManager?.moveFocus(direction)
+        settle()
+    }
     file.writeBytes(frame.encodeToData(EncodedImageFormat.PNG)!!.bytes)
     scene.close()
     println("Wrote ${file.path}")

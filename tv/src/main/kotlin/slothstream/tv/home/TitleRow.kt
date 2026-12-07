@@ -1,6 +1,5 @@
 package slothstream.tv.home
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,8 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,7 +32,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
 import slothstream.shared.TitleSummary
 import slothstream.tv.ui.SlothColors
 import slothstream.tv.ui.TvRow
@@ -46,8 +41,8 @@ private val FocusRingShape = RoundedCornerShape(10.dp)
 
 /** A labelled row of posters. */
 @Composable
-@OptIn(ExperimentalFoundationApi::class)
 fun TitleRow(
+    modifier: Modifier = Modifier,
     label: String,
     titles: List<TitleSummary>,
     loadPoster: suspend (String) -> ImageBitmap?,
@@ -57,14 +52,8 @@ fun TitleRow(
     onPosterFocused: (String) -> Unit = {},
     onTitleFocusChanged: (TitleSummary, Boolean) -> Unit = { _, _ -> },
 ) {
-    // When focus enters the row, scroll the whole row (label and posters) into view, not only the poster.
-    val rowInView = remember { BringIntoViewRequester() }
-    val scope = rememberCoroutineScope()
-
     Column(
-        modifier = Modifier
-            .bringIntoViewRequester(rowInView)
-            .onFocusChanged { if (it.hasFocus) scope.launch { rowInView.bringIntoView() } },
+        modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(

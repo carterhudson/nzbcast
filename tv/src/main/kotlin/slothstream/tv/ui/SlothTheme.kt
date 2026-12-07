@@ -10,19 +10,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.unit.sp
 
-/** Fraunces (soft, 72 pt optical size) for titles and row headings. */
-val Fraunces = FontFamily(
-    Font(
-        resource = "fonts/Fraunces72ptSoft-Regular.ttf",
-        weight = FontWeight.Normal,
-    ),
-    Font(
-        resource = "fonts/Fraunces72ptSoft-SemiBold.ttf",
-        weight = FontWeight.SemiBold,
-    ),
-)
-
-/** Atkinson Hyperlegible for everything read at a glance from the couch. */
+/** Atkinson Hyperlegible throughout: made to be read at a glance, which is how a TV is read from the couch. */
 val Atkinson = FontFamily(
     Font(
         resource = "fonts/AtkinsonHyperlegible-Regular.ttf",
@@ -36,14 +24,14 @@ val Atkinson = FontFamily(
 
 private val defaults = Typography()
 
-/** Display and headline styles are Fraunces; title, body and label styles are Atkinson Hyperlegible. */
+/** Display and headline styles are bold; title, body and label styles regular. */
 private val SlothTypography = Typography(
-    displayLarge = defaults.displayLarge.fraunces(),
-    displayMedium = defaults.displayMedium.fraunces(),
-    displaySmall = defaults.displaySmall.fraunces(),
-    headlineLarge = defaults.headlineLarge.fraunces(),
-    headlineMedium = defaults.headlineMedium.fraunces(),
-    headlineSmall = defaults.headlineSmall.fraunces(),
+    displayLarge = defaults.displayLarge.heading(),
+    displayMedium = defaults.displayMedium.heading(),
+    displaySmall = defaults.displaySmall.heading(),
+    headlineLarge = defaults.headlineLarge.heading(),
+    headlineMedium = defaults.headlineMedium.heading(),
+    headlineSmall = defaults.headlineSmall.heading(),
     titleLarge = defaults.titleLarge.atkinson(),
     titleMedium = defaults.titleMedium.atkinson(),
     titleSmall = defaults.titleSmall.atkinson(),
@@ -55,9 +43,9 @@ private val SlothTypography = Typography(
     labelSmall = defaults.labelSmall.atkinson(),
 )
 
-private fun TextStyle.fraunces() = copy(
-    fontFamily = Fraunces,
-    fontWeight = FontWeight.SemiBold,
+private fun TextStyle.heading() = copy(
+    fontFamily = Atkinson,
+    fontWeight = FontWeight.Bold,
     letterSpacing = 0.sp,
 )
 
