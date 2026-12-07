@@ -67,10 +67,7 @@ class PlaybackService(
             parallelism = PARALLEL_ATTEMPTS,
             keepStarting = { started.elapsedNow() < SEARCH_BUDGET },
             onStarted = { tried += it.releaseName },
-            onUnavailable = { source, reason ->
-                sources.markFailed(source.id)
-                lastReason = reason
-            },
+            onUnavailable = { _, reason -> lastReason = reason },
             attempt = ::attempt,
         )
         return playing?.let { (source, streamUrl) ->
@@ -84,6 +81,10 @@ class PlaybackService(
         )
     }
 
+    /**
+     * Only a release NzbDAV reports broken (missing articles, bad archive, no video) is marked failed. A timeout or an
+     * unreachable NzbDAV or indexer says nothing about the release, so it stays eligible.
+     */
     private suspend fun attempt(source: Source): Outcome<String> = try {
         val item = sources.item(source.id) ?: error("Unknown source")
         val jobId = nzbDav.addUrl(
@@ -93,12 +94,18 @@ class PlaybackService(
         val finished = withTimeoutOrNull(JOB_TIMEOUT) { awaitFinished(jobId) }
             ?: error("Timed out waiting for NzbDAV")
         when (finished.state) {
-            JobState.FAILED -> error(finished.failMessage ?: "NzbDAV could not process the release")
+            JobState.FAILED -> {
+                sources.markFailed(source.id)
+                error(finished.failMessage ?: "NzbDAV could not process the release")
+            }
             else -> {
                 val file = nzbDav.videoFile(
                     category = CATEGORY,
                     jobName = finished.name,
-                ) ?: error("No video file in the release")
+                ) ?: run {
+                    sources.markFailed(source.id)
+                    error("No video file in the release")
+                }
                 Outcome.Ok(nzbDav.streamUrl(file))
             }
         }
