@@ -33,6 +33,12 @@ class NewznabClient(
         "ep" to episode.toString(),
     )
 
+    /** A free-text search, for releases the indexer has not tied to a show. */
+    suspend fun text(query: String): List<NewznabItem> = search(
+        "t" to "search",
+        "q" to query,
+    )
+
     /**
      * Asks the indexer its name, then runs one search: indexers answer their capabilities without a key, so only a
      * search shows whether the key works.

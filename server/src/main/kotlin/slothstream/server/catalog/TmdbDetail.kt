@@ -23,4 +23,7 @@ data class TmdbDetail(
     @SerialName("vote_average") val voteAverage: Double = 0.0,
     @SerialName("vote_count") val voteCount: Int = 0,
     val recommendations: TmdbPage? = null,
-)
+) {
+    val isAnime: Boolean
+        get() = originalLanguage == "ja" && genres.any { it.id == ANIMATION_GENRE_ID }
+}

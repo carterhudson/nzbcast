@@ -3,6 +3,7 @@ package slothstream.server.sources
 import kotlinx.coroutines.CancellationException
 import slothstream.server.Outcome
 import slothstream.server.catalog.TmdbClient
+import slothstream.server.catalog.TmdbDetail
 import slothstream.server.library.FailedReleaseStore
 import slothstream.shared.PlayTarget
 import slothstream.shared.Source
@@ -27,13 +28,15 @@ class SourceService(
                 indexer.movie(imdbId)
             }
             is PlayTarget.Episode -> {
-                val tvdbId = tmdb.show(target.tmdbId).externalIds?.tvdbId
+                val show = tmdb.show(target.tmdbId)
+                val tvdbId = show.externalIds?.tvdbId
                     ?: return Outcome.Unavailable(service = "TMDB", reason = "No TVDB id for this show")
-                indexer.episode(
+                val bySeason = indexer.episode(
                     tvdbId = tvdbId,
                     season = target.season,
                     episode = target.episode,
                 )
+                (bySeason + animeByAbsoluteNumber(show, target)).distinctBy { it.guid }
             }
         }
         items.forEach { itemsById[it.guid] = it }
@@ -52,6 +55,33 @@ class SourceService(
             service = "Indexer",
             reason = exception.message ?: exception::class.simpleName.orEmpty(),
         )
+    }
+
+    /**
+     * Long-running anime is released by absolute number ("One Piece - 1100", or "S22E1100"), which the indexer's
+     * season and episode search misses or finds only a few of. Searches the title and that number, keeping only
+     * releases that name it.
+     * Specials (season 0) have no absolute number.
+     */
+    private suspend fun animeByAbsoluteNumber(
+        show: TmdbDetail,
+        target: PlayTarget.Episode,
+    ): List<NewznabItem> {
+        if (!show.isAnime || target.season < 1) return emptyList()
+        val absolute = show.absoluteEpisode(
+            season = target.season,
+            episode = target.episode,
+        )
+        return indexer
+            .text("${show.name.orEmpty()} $absolute")
+            .filter {
+                namesEpisode(
+                    title = it.title,
+                    season = target.season,
+                    episode = target.episode,
+                    absolute = absolute,
+                )
+            }
     }
 
     fun item(sourceId: String): NewznabItem? = itemsById[sourceId]
