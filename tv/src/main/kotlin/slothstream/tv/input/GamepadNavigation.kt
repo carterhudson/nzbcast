@@ -6,19 +6,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalFocusManager
+import slothstream.tv.player.MpvRemote
 import java.awt.KeyboardFocusManager
 import java.awt.event.KeyEvent
 
-/** Drives Compose focus from the gamepad: D-pad moves focus, Cross clicks the focused item. */
+/** Drives Compose focus from the gamepad: D-pad moves focus, Cross clicks. While mpv plays, presses go to it. */
 @Composable
 fun GamepadNavigation(
     reader: GamepadReader,
+    player: MpvRemote,
     onBack: () -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
     val currentOnBack by rememberUpdatedState(onBack)
     LaunchedEffect(reader) {
         reader.presses().collect { button ->
+            if (player.handle(button)) return@collect
             when (button) {
                 PadButton.UP -> focusManager.moveFocus(FocusDirection.Up)
                 PadButton.DOWN -> focusManager.moveFocus(FocusDirection.Down)
@@ -26,6 +29,7 @@ fun GamepadNavigation(
                 PadButton.RIGHT -> focusManager.moveFocus(FocusDirection.Right)
                 PadButton.CONFIRM -> pressEnter()
                 PadButton.BACK -> currentOnBack()
+                PadButton.NORTH, PadButton.WEST -> Unit
             }
         }
     }

@@ -5,15 +5,23 @@ import androidx.compose.ui.graphics.toComposeImageBitmap
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.cio.CIO
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.get
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 import io.ktor.client.statement.readRawBytes
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.skia.Image
 import slothstream.shared.HomeFeed
 import slothstream.shared.MediaType
+import slothstream.shared.PlayRequest
+import slothstream.shared.PlayResult
+import slothstream.shared.PlayTarget
 import slothstream.shared.TitleDetail
 import slothstream.shared.TitleSummary
 import java.util.concurrent.ConcurrentHashMap
@@ -25,6 +33,7 @@ class ServerApi(
     private val http = HttpClient(CIO) {
         expectSuccess = true
         install(ContentNegotiation) { json() }
+        install(HttpTimeout) { requestTimeoutMillis = 8 * 60 * 1000 } // /play walks fallbacks server-side
         defaultRequest { url(baseUrl) }
     }
 
@@ -37,6 +46,11 @@ class ServerApi(
         }
         return http.get("/titles/$type/${title.tmdbId}").body()
     }
+
+    suspend fun play(target: PlayTarget): PlayResult = http.post("/play") {
+        contentType(ContentType.Application.Json)
+        setBody(PlayRequest(target))
+    }.body()
 
     private val images = ConcurrentHashMap<String, ImageBitmap>()
 

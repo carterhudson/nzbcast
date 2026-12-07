@@ -6,7 +6,7 @@ export DEBIAN_FRONTEND=noninteractive
 HERE=$(dirname "$0")
 
 apt-get update
-apt-get install -y openjdk-21-jre cage bluez flatpak pipewire pipewire-pulse wireplumber
+apt-get install -y openjdk-21-jre cage bluez flatpak pipewire pipewire-pulse wireplumber mpv intel-media-va-driver
 flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 flatpak install -y --noninteractive flathub com.moonlight_stream.Moonlight
 
@@ -30,3 +30,10 @@ systemctl set-default graphical.target
 systemctl disable getty@tty1.service || true
 systemctl enable cage@tty1.service
 sudo -u kiosk XDG_RUNTIME_DIR=/run/user/$(id -u kiosk) systemctl --user enable slothstream-server
+
+# Audio: WirePlumber prefers the analog jack, which reports itself available with nothing plugged in.
+# Once, in the kiosk session: pick an HDMI profile (output:hdmi-surround for 5.1) and full volume (the TV owns volume).
+# WirePlumber stores both in ~/.local/state/wireplumber/.
+#   wpctl status                                   # find the card id under Audio > Devices
+#   wpctl set-profile <card-id> <index of output:hdmi-surround>
+#   wpctl set-volume @DEFAULT_AUDIO_SINK@ 1.0

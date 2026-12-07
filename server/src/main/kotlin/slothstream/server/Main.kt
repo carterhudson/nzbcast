@@ -17,31 +17,64 @@ import slothstream.server.catalog.CatalogService
 import slothstream.server.catalog.OmdbClient
 import slothstream.server.catalog.TmdbClient
 import slothstream.shared.MediaType
+import slothstream.shared.PlayRequest
+import slothstream.shared.SourcesRequest
+import slothstream.server.playback.NzbDavClient
+import slothstream.server.playback.PlaybackService
+import slothstream.server.sources.NewznabClient
+import slothstream.server.sources.SourceService
+import io.ktor.client.HttpClient
+import io.ktor.server.request.receive
+import kotlinx.serialization.json.Json
 
 fun main() {
-    val tmdbReadToken = System.getenv("TMDB_READ_TOKEN") ?: error("TMDB_READ_TOKEN is not set")
     embeddedServer(
         factory = CIO,
         port = 8700,
     ) {
-        module(
-            appModule(
-                tmdbReadToken = tmdbReadToken,
-                omdbApiKey = System.getenv("OMDB_API_KEY")?.takeIf { it.isNotBlank() },
-            ),
-        )
+        module(appModule(Settings.fromEnvironment()))
     }.start(wait = true)
 }
 
-fun appModule(
-    tmdbReadToken: String,
-    omdbApiKey: String?,
-) = module {
-    single { TmdbClient(TmdbClient.httpClient(tmdbReadToken)) }
+fun appModule(settings: Settings) = module {
+    single { TmdbClient(TmdbClient.httpClient(settings.tmdbReadToken)) }
     single {
         CatalogService(
             tmdb = get(),
-            omdb = omdbApiKey?.let { OmdbClient(it) },
+            omdb = settings.omdbApiKey?.let { OmdbClient(it) },
+        )
+    }
+    single {
+        HttpClient(io.ktor.client.engine.cio.CIO) {
+            expectSuccess = true
+            install(io.ktor.client.plugins.contentnegotiation.ContentNegotiation) {
+                json(
+                    json = Json { ignoreUnknownKeys = true },
+                    contentType = ContentType.Any,
+                )
+            }
+        }
+    }
+    single {
+        SourceService(
+            tmdb = get(),
+            indexer = NewznabClient(
+                http = get(),
+                baseUrl = settings.newznabUrl,
+                apiKey = settings.newznabApiKey,
+            ),
+        )
+    }
+    single {
+        PlaybackService(
+            sources = get(),
+            nzbDav = NzbDavClient(
+                http = get(),
+                baseUrl = settings.nzbDavUrl,
+                apiKey = settings.nzbDavApiKey,
+                webDavUser = settings.nzbDavWebDavUser,
+                webDavPassword = settings.nzbDavWebDavPassword,
+            ),
         )
     }
 }
@@ -50,6 +83,8 @@ fun Application.module(dependencies: Module) {
     install(Koin) { modules(dependencies) }
     install(ContentNegotiation) { json() }
     val catalog by inject<CatalogService>()
+    val sources by inject<SourceService>()
+    val playback by inject<PlaybackService>()
     routing {
         get("/health") { call.respondText("ok") }
         get("/home") { call.respondOutcome(catalog.home()) }
@@ -73,6 +108,8 @@ fun Application.module(dependencies: Module) {
                 ),
             )
         }
+        post("/sources") { call.respondOutcome(sources.sources(call.receive<SourcesRequest>().target)) }
+        post("/play") { call.respond(playback.play(call.receive<PlayRequest>())) }
     }
 }
 

@@ -1,5 +1,6 @@
 package slothstream.tv
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -13,12 +14,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import slothstream.shared.TitleSummary
 import slothstream.tv.data.ServerApi
+import slothstream.tv.detail.DetailEffect
 import slothstream.tv.detail.DetailScreen
 import slothstream.tv.detail.DetailViewModel
 import slothstream.tv.home.HomeScreen
 import slothstream.tv.home.HomeViewModel
 import slothstream.tv.input.GamepadNavigation
 import slothstream.tv.input.GamepadReader
+import slothstream.tv.player.MpvRemote
 
 sealed interface Screen {
     data object Home : Screen
@@ -28,7 +31,11 @@ sealed interface Screen {
 
 fun main() {
     val gamepad = GamepadReader()
-    val launcher = AppLauncher(gamepad)
+    val player = MpvRemote()
+    val launcher = AppLauncher(
+        gamepad = gamepad,
+        player = player,
+    )
     val api = ServerApi()
     application {
         Window(
@@ -48,6 +55,7 @@ fun main() {
             }
             GamepadNavigation(
                 reader = gamepad,
+                player = player,
                 onBack = { screen = Screen.Home },
             )
             TvDensity {
@@ -71,10 +79,20 @@ fun main() {
                             )
                         }
                         val detailState by detailViewModel.state.collectAsStateWithLifecycle()
+                        LaunchedEffect(detailViewModel) {
+                            detailViewModel.effects.collect { effect ->
+                                when (effect) {
+                                    is DetailEffect.StartPlayer -> launcher.launchPlayer(
+                                        streamUrl = effect.streamUrl,
+                                        title = effect.title,
+                                    )
+                                }
+                            }
+                        }
                         DetailScreen(
                             state = detailState,
                             loadImage = api::image,
-                            onPlayClicked = {},
+                            onPlayClicked = detailViewModel::onPlayClicked,
                             onRetryClicked = detailViewModel::onRetryClicked,
                         )
                     }

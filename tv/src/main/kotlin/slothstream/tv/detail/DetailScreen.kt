@@ -100,9 +100,18 @@ fun DetailScreen(
                             )
                             TvButton(
                                 modifier = Modifier.focusRequester(primaryAction),
-                                text = "Play",
+                                text = if (state.playStatus == PlayStatus.Finding) "Finding a source…" else "Play",
                                 onClick = onPlayClicked,
                             )
+                            (state.playStatus as? PlayStatus.Failed)?.let {
+                                Text(
+                                    text = it.message,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.error,
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                             if (state.detail.seasons.isNotEmpty()) SeasonList(state.detail.seasons)
                         }
                     }

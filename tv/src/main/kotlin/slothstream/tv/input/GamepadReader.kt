@@ -22,7 +22,8 @@ import kotlin.io.path.name
 import kotlin.io.path.readText
 import kotlin.time.Duration.Companion.seconds
 
-enum class PadButton { UP, DOWN, LEFT, RIGHT, CONFIRM, BACK }
+/** Face buttons by position, so they mean the same on every controller (Cross/A is SOUTH, Triangle/Y is NORTH). */
+enum class PadButton { UP, DOWN, LEFT, RIGHT, CONFIRM, BACK, NORTH, WEST }
 
 /**
  * Reads every connected gamepad straight from Linux evdev. Matching on the kernel's standard
@@ -89,6 +90,8 @@ internal object Evdev {
     const val EV_ABS = 0x03
     const val BTN_SOUTH = 0x130
     const val BTN_EAST = 0x131
+    const val BTN_NORTH = 0x133
+    const val BTN_WEST = 0x134
     const val BTN_DPAD_UP = 0x220
     const val BTN_DPAD_DOWN = 0x221
     const val BTN_DPAD_LEFT = 0x222
@@ -116,6 +119,8 @@ internal fun decodePress(event: ByteArray): PadButton? {
 private fun keyPress(code: Int): PadButton? = when (code) {
     Evdev.BTN_SOUTH -> PadButton.CONFIRM
     Evdev.BTN_EAST -> PadButton.BACK
+    Evdev.BTN_NORTH -> PadButton.NORTH
+    Evdev.BTN_WEST -> PadButton.WEST
     Evdev.BTN_DPAD_UP -> PadButton.UP
     Evdev.BTN_DPAD_DOWN -> PadButton.DOWN
     Evdev.BTN_DPAD_LEFT -> PadButton.LEFT
