@@ -1,0 +1,189 @@
+package slothstream.server.library
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.SortOrder
+import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.SchemaUtils
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import org.jetbrains.exposed.v1.jdbc.upsert
+import slothstream.shared.MediaType
+import slothstream.shared.PlayTarget
+import slothstream.shared.ProgressReport
+import slothstream.shared.ResumePoint
+import slothstream.shared.SeasonSummary
+import slothstream.shared.TitleSummary
+import java.nio.file.Path
+import kotlin.io.path.createDirectories
+
+/** Anything past this share of its runtime counts as watched (end credits). */
+private const val WATCHED_FRACTION = 0.9
+
+/** The user's own data: My List and watch progress, in one SQLite file. */
+class LibraryService(private val database: Database) {
+    suspend fun myList(): List<TitleSummary> = query {
+        MyListTable.selectAll()
+            .orderBy(MyListTable.addedAt, SortOrder.DESC)
+            .map { row ->
+                TitleSummary(
+                    tmdbId = row[MyListTable.tmdbId],
+                    type = MediaType.valueOf(row[MyListTable.type]),
+                    name = row[MyListTable.name],
+                    year = row[MyListTable.year],
+                    posterUrl = row[MyListTable.posterUrl],
+                )
+            }
+    }
+
+    suspend fun isInMyList(
+        type: MediaType,
+        tmdbId: Int,
+    ): Boolean = query {
+        MyListTable.selectAll()
+            .where { (MyListTable.type eq type.name) and (MyListTable.tmdbId eq tmdbId) }
+            .empty()
+            .not()
+    }
+
+    suspend fun addToMyList(title: TitleSummary) = query {
+        MyListTable.upsert {
+            it[type] = title.type.name
+            it[tmdbId] = title.tmdbId
+            it[name] = title.name
+            it[year] = title.year
+            it[posterUrl] = title.posterUrl
+            it[addedAt] = System.currentTimeMillis()
+        }
+        Unit
+    }
+
+    suspend fun removeFromMyList(
+        type: MediaType,
+        tmdbId: Int,
+    ) = query {
+        MyListTable.deleteWhere { (MyListTable.type eq type.name) and (MyListTable.tmdbId eq tmdbId) }
+        Unit
+    }
+
+    suspend fun record(report: ProgressReport) = query {
+        val (season, episode) = report.target.seasonAndEpisode()
+        ProgressTable.upsert {
+            it[type] = report.title.type.name
+            it[tmdbId] = report.title.tmdbId
+            it[ProgressTable.season] = season
+            it[ProgressTable.episode] = episode
+            it[positionSeconds] = report.positionSeconds
+            it[durationSeconds] = report.durationSeconds
+            it[watched] = report.durationSeconds > 0 && report.positionSeconds >= report.durationSeconds * WATCHED_FRACTION
+            it[updatedAt] = System.currentTimeMillis()
+            it[name] = report.title.name
+            it[year] = report.title.year
+            it[posterUrl] = report.title.posterUrl
+        }
+        Unit
+    }
+
+    /**
+     * Titles to pick up again, most recent first: anything stopped part way, plus shows whose last episode was
+     * finished (their next episode waits).
+     */
+    // ponytail: a show finished on its final episode still appears; drop it once detail knows there is no next one.
+    suspend fun continueWatching(): List<TitleSummary> = query {
+        ProgressTable.selectAll()
+            .orderBy(ProgressTable.updatedAt, SortOrder.DESC)
+            .distinctBy { it[ProgressTable.type] to it[ProgressTable.tmdbId] }
+            .filter { !it[ProgressTable.watched] || it[ProgressTable.type] == MediaType.SHOW.name }
+            .map { row ->
+                TitleSummary(
+                    tmdbId = row[ProgressTable.tmdbId],
+                    type = MediaType.valueOf(row[ProgressTable.type]),
+                    name = row[ProgressTable.name],
+                    year = row[ProgressTable.year],
+                    posterUrl = row[ProgressTable.posterUrl],
+                )
+            }
+    }
+
+    /** Null when the title was never played, a movie was finished, or a show has no episode after the last one. */
+    suspend fun resumePoint(
+        type: MediaType,
+        tmdbId: Int,
+        seasons: List<SeasonSummary>,
+    ): ResumePoint? {
+        val latest = query { titleProgress(type, tmdbId).maxByOrNull { it[ProgressTable.updatedAt] } } ?: return null
+        val target = latest.target()
+        if (!latest[ProgressTable.watched]) return ResumePoint(target, latest[ProgressTable.positionSeconds])
+        val episode = target as? PlayTarget.Episode ?: return null
+        return nextEpisode(episode, seasons)?.let { ResumePoint(it, positionSeconds = 0.0) }
+    }
+
+    /** Watched fraction per episode number in one season. */
+    suspend fun episodeFractions(
+        showId: Int,
+        season: Int,
+    ): Map<Int, Double> = query {
+        titleProgress(MediaType.SHOW, showId)
+            .filter { it[ProgressTable.season] == season }
+            .associate { row ->
+                val duration = row[ProgressTable.durationSeconds]
+                row[ProgressTable.episode] to when {
+                    row[ProgressTable.watched] -> 1.0
+                    duration > 0 -> row[ProgressTable.positionSeconds] / duration
+                    else -> 0.0
+                }
+            }
+    }
+
+    private fun titleProgress(
+        type: MediaType,
+        tmdbId: Int,
+    ): List<ResultRow> = ProgressTable.selectAll()
+        .where { (ProgressTable.type eq type.name) and (ProgressTable.tmdbId eq tmdbId) }
+        .toList()
+
+    private suspend fun <T> query(block: () -> T): T = withContext(Dispatchers.IO) { transaction(database) { block() } }
+
+    companion object {
+        /** Opens (creating if needed) the library at [file]. */
+        fun open(file: Path): LibraryService {
+            file.parent.createDirectories()
+            val database = Database.connect(
+                url = "jdbc:sqlite:$file",
+                driver = "org.sqlite.JDBC",
+            )
+            transaction(database) { SchemaUtils.create(MyListTable, ProgressTable) }
+            return LibraryService(database)
+        }
+    }
+}
+
+private fun PlayTarget.seasonAndEpisode(): Pair<Int, Int> = when (this) {
+    is PlayTarget.Movie -> 0 to 0
+    is PlayTarget.Episode -> season to episode
+}
+
+private fun ResultRow.target(): PlayTarget = if (this[ProgressTable.type] == MediaType.MOVIE.name) {
+    PlayTarget.Movie(this[ProgressTable.tmdbId])
+} else {
+    PlayTarget.Episode(
+        tmdbId = this[ProgressTable.tmdbId],
+        season = this[ProgressTable.season],
+        episode = this[ProgressTable.episode],
+    )
+}
+
+/** The episode after [current]: the next in its season, else the first of the next regular season. */
+internal fun nextEpisode(
+    current: PlayTarget.Episode,
+    seasons: List<SeasonSummary>,
+): PlayTarget.Episode? {
+    val episodeCount = seasons.firstOrNull { it.number == current.season }?.episodeCount ?: 0
+    if (current.episode < episodeCount) return current.copy(episode = current.episode + 1)
+    val nextSeason = seasons.filter { it.number > current.season && it.episodeCount > 0 }.minByOrNull { it.number }
+    return nextSeason?.let { current.copy(season = it.number, episode = 1) }
+}

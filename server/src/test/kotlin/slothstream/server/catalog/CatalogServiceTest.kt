@@ -10,6 +10,8 @@ import slothstream.server.Outcome
 import slothstream.shared.HomeFeed
 import slothstream.shared.MediaType
 import slothstream.shared.TitleSummary
+import slothstream.server.library.LibraryService
+import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -20,6 +22,7 @@ class CatalogServiceTest {
         body: String,
     ) = CatalogService(
         omdb = null,
+        library = LibraryService.open(createTempDirectory().resolve("library.db")),
         tmdb = TmdbClient(
             TmdbClient.httpClient(
                 readToken = "token",

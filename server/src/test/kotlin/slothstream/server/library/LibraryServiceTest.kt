@@ -1,0 +1,81 @@
+package slothstream.server.library
+
+import kotlinx.coroutines.test.runTest
+import slothstream.shared.MediaType
+import slothstream.shared.PlayTarget
+import slothstream.shared.ProgressReport
+import slothstream.shared.ResumePoint
+import slothstream.shared.SeasonSummary
+import slothstream.shared.TitleSummary
+import kotlin.io.path.createTempDirectory
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class LibraryServiceTest {
+    private val show = TitleSummary(
+        tmdbId = 7,
+        type = MediaType.SHOW,
+        name = "Frieren",
+        year = 2023,
+        posterUrl = null,
+    )
+    private val seasons = listOf(
+        SeasonSummary(number = 1, name = "Season 1", episodeCount = 2),
+        SeasonSummary(number = 2, name = "Season 2", episodeCount = 10),
+    )
+    private val library = LibraryService.open(createTempDirectory().resolve("library.db"))
+
+    private suspend fun watch(
+        season: Int,
+        episode: Int,
+        positionSeconds: Double,
+    ) = library.record(
+        ProgressReport(
+            title = show,
+            target = PlayTarget.Episode(tmdbId = 7, season = season, episode = episode),
+            positionSeconds = positionSeconds,
+            durationSeconds = 1_000.0,
+        ),
+    )
+
+    @Test
+    fun partlyWatchedEpisodeResumesFromItsPosition() = runTest {
+        watch(season = 1, episode = 1, positionSeconds = 300.0)
+
+        assertEquals(
+            expected = ResumePoint(PlayTarget.Episode(tmdbId = 7, season = 1, episode = 1), 300.0),
+            actual = library.resumePoint(MediaType.SHOW, 7, seasons),
+        )
+        assertEquals(
+            expected = mapOf(1 to 0.3),
+            actual = library.episodeFractions(showId = 7, season = 1),
+        )
+    }
+
+    @Test
+    fun finishedSeasonFinaleResumesAtNextSeason() = runTest {
+        watch(season = 1, episode = 2, positionSeconds = 950.0)
+
+        assertEquals(
+            expected = ResumePoint(PlayTarget.Episode(tmdbId = 7, season = 2, episode = 1), 0.0),
+            actual = library.resumePoint(MediaType.SHOW, 7, seasons),
+        )
+    }
+
+    @Test
+    fun finishedLastEpisodeHasNothingToResume() = runTest {
+        watch(season = 2, episode = 10, positionSeconds = 990.0)
+
+        assertNull(library.resumePoint(MediaType.SHOW, 7, seasons))
+    }
+
+    @Test
+    fun myListAddsAndRemoves() = runTest {
+        library.addToMyList(show)
+        assertEquals(listOf(show), library.myList())
+
+        library.removeFromMyList(MediaType.SHOW, 7)
+        assertEquals(emptyList(), library.myList())
+    }
+}

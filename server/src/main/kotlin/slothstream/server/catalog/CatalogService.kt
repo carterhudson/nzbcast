@@ -4,6 +4,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import slothstream.server.Outcome
+import slothstream.server.library.LibraryService
 import slothstream.shared.EpisodeSummary
 import slothstream.shared.HomeFeed
 import slothstream.shared.HomeRow
@@ -17,6 +18,7 @@ import slothstream.shared.TitleSummary
 class CatalogService(
     private val tmdb: TmdbClient,
     private val omdb: OmdbClient?,
+    private val library: LibraryService,
 ) {
     suspend fun home(): Outcome<HomeFeed> = tmdbCall {
         coroutineScope {
@@ -24,11 +26,14 @@ class CatalogService(
             val shows = async { tmdb.trendingShows().toSummaries(MediaType.SHOW) }
             val anime = async { tmdb.popularAnime().toSummaries(MediaType.SHOW) }
             HomeFeed(
+                // The user's own rows lead, and only when they have something in them.
                 rows = listOf(
+                    HomeRow(label = "Continue watching", titles = library.continueWatching()),
+                    HomeRow(label = "My List", titles = library.myList()),
                     HomeRow(label = "Trending movies", titles = movies.await()),
                     HomeRow(label = "Trending TV", titles = shows.await()),
                     HomeRow(label = "Popular anime", titles = anime.await()),
-                ),
+                ).filter { it.titles.isNotEmpty() },
             )
         }
     }
@@ -42,7 +47,12 @@ class CatalogService(
         tmdb.season(
             showId = showId,
             season = season,
-        ).episodes.map { it.toEpisodeSummary() }
+        ).episodes.map { it.toEpisodeSummary() }.withWatchedFractions(
+            library.episodeFractions(
+                showId = showId,
+                season = season,
+            ),
+        )
     }
 
     suspend fun detail(
@@ -54,9 +64,20 @@ class CatalogService(
             MediaType.SHOW -> tmdb.show(tmdbId)
         }
         val imdbId = detail.externalIds?.imdbId
-        detail.toTitleDetail(
+        val titleDetail = detail.toTitleDetail(
             type = type,
             ratings = imdbId?.let { omdb?.ratings(it) } ?: NO_RATINGS,
+        )
+        titleDetail.copy(
+            inMyList = library.isInMyList(
+                type = type,
+                tmdbId = tmdbId,
+            ),
+            resume = library.resumePoint(
+                type = type,
+                tmdbId = tmdbId,
+                seasons = titleDetail.seasons,
+            ),
         )
     }
 }
@@ -130,3 +151,6 @@ internal fun TmdbDetail.toTitleDetail(
             )
         },
 )
+
+private fun List<EpisodeSummary>.withWatchedFractions(fractions: Map<Int, Double>) =
+    map { episode -> fractions[episode.number]?.let { episode.copy(watchedFraction = it) } ?: episode }

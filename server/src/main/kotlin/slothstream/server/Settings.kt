@@ -1,5 +1,8 @@
 package slothstream.server
 
+import java.nio.file.Path
+import kotlin.io.path.Path
+
 /**
  * Everything the server needs from outside, read once at startup from the environment
  * (the systemd unit loads ~/.config/slothstream/server.env).
@@ -13,6 +16,7 @@ data class Settings(
     val nzbDavApiKey: String,
     val nzbDavWebDavUser: String,
     val nzbDavWebDavPassword: String,
+    val libraryFile: Path,
 ) {
     companion object {
         fun fromEnvironment(environment: Map<String, String> = System.getenv()): Settings {
@@ -26,6 +30,11 @@ data class Settings(
                 nzbDavApiKey = required("NZBDAV_API_KEY"),
                 nzbDavWebDavUser = required("NZBDAV_WEBDAV_USER"),
                 nzbDavWebDavPassword = required("NZBDAV_WEBDAV_PASS"),
+                libraryFile = Path(
+                    environment["SLOTHSTREAM_DATA_DIR"]
+                        ?: "${environment["XDG_DATA_HOME"] ?: "${required("HOME")}/.local/share"}/slothstream",
+                    "library.db",
+                ),
             )
         }
     }

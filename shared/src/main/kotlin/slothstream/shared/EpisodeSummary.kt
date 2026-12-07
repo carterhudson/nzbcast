@@ -11,4 +11,6 @@ data class EpisodeSummary(
     val stillUrl: String?,
     val airDate: String?,
     val runtimeMinutes: Int?,
+    /** 0 when never started, 1 when watched. */
+    val watchedFraction: Double = 0.0,
 )

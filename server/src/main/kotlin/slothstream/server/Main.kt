@@ -18,6 +18,9 @@ import slothstream.server.catalog.OmdbClient
 import slothstream.server.catalog.TmdbClient
 import slothstream.shared.MediaType
 import slothstream.shared.PlayRequest
+import slothstream.shared.ProgressReport
+import slothstream.shared.TitleSummary
+import slothstream.server.library.LibraryService
 import slothstream.shared.SourcesRequest
 import slothstream.server.playback.NzbDavClient
 import slothstream.server.playback.PlaybackService
@@ -38,10 +41,12 @@ fun main() {
 
 fun appModule(settings: Settings) = module {
     single { TmdbClient(TmdbClient.httpClient(settings.tmdbReadToken)) }
+    single { LibraryService.open(settings.libraryFile) }
     single {
         CatalogService(
             tmdb = get(),
             omdb = settings.omdbApiKey?.let { OmdbClient(it) },
+            library = get(),
         )
     }
     single {
@@ -85,6 +90,7 @@ fun Application.module(dependencies: Module) {
     val catalog by inject<CatalogService>()
     val sources by inject<SourceService>()
     val playback by inject<PlaybackService>()
+    val library by inject<LibraryService>()
     routing {
         get("/health") { call.respondText("ok") }
         get("/home") { call.respondOutcome(catalog.home()) }
@@ -121,6 +127,24 @@ fun Application.module(dependencies: Module) {
         }
         post("/sources") { call.respondOutcome(sources.sources(call.receive<SourcesRequest>().target)) }
         post("/play") { call.respond(playback.play(call.receive<PlayRequest>())) }
+        put("/my-list") {
+            library.addToMyList(call.receive<TitleSummary>())
+            call.respond(HttpStatusCode.NoContent)
+        }
+        delete("/my-list/{type}/{tmdbId}") {
+            val type = call.parameters["type"]?.let { MediaType.entries.firstOrNull { entry -> entry.name == it } }
+            val tmdbId = call.parameters["tmdbId"]?.toIntOrNull()
+            if (type == null || tmdbId == null) return@delete call.respond(HttpStatusCode.BadRequest, "Invalid title")
+            library.removeFromMyList(
+                type = type,
+                tmdbId = tmdbId,
+            )
+            call.respond(HttpStatusCode.NoContent)
+        }
+        post("/progress") {
+            library.record(call.receive<ProgressReport>())
+            call.respond(HttpStatusCode.NoContent)
+        }
     }
 }
 

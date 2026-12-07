@@ -12,4 +12,6 @@ data class TitleDetail(
     val imdbId: String?,
     val ratings: Ratings,
     val seasons: List<SeasonSummary>,
+    val inMyList: Boolean = false,
+    val resume: ResumePoint? = null,
 )
