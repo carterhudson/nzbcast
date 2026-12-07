@@ -29,14 +29,22 @@ import slothstream.server.playback.NzbDavClient
 import slothstream.server.playback.PlaybackService
 import slothstream.server.sources.NewznabClient
 import slothstream.server.sources.SourceService
+import slothstream.server.usenet.NntpConnection
+import slothstream.server.usenet.NntpPool
+import slothstream.server.usenet.UsenetStreamer
+import slothstream.server.usenet.streamRoutes
+import org.koin.ktor.ext.getKoin
 import io.ktor.client.HttpClient
 import io.ktor.server.request.receive
 import kotlinx.serialization.json.Json
 
+/** The TV app and mpv run on the same box, so streams are served to them on loopback. */
+const val SERVER_PORT = 8700
+
 fun main() {
     embeddedServer(
         factory = CIO,
-        port = 8700,
+        port = SERVER_PORT,
     ) {
         val settings = Settings.fromEnvironment()
         module(
@@ -79,6 +87,23 @@ fun appModule(settings: Settings) = module {
             library = get(),
         )
     }
+    settings.usenet?.let { provider ->
+        single {
+            UsenetStreamer(
+                NntpPool(
+                    size = provider.connections,
+                    connect = {
+                        NntpConnection.connect(
+                            host = provider.host,
+                            port = provider.port,
+                            user = provider.user,
+                            password = provider.password,
+                        )
+                    },
+                ),
+            )
+        }
+    }
     single {
         PlaybackService(
             sources = get(),
@@ -90,6 +115,8 @@ fun appModule(settings: Settings) = module {
                 webDavPassword = settings.nzbDavWebDavPassword,
             ),
             language = settings.language,
+            usenet = getOrNull(),
+            streamBaseUrl = "http://127.0.0.1:$SERVER_PORT",
         )
     }
 }
@@ -108,6 +135,9 @@ fun Application.module(
         // "unconfigured" sends the TV to its Settings screen on start.
         get("/health") { call.respondText(if (settings.missing.isEmpty()) "ok" else "unconfigured") }
         settingsRoutes(settings)
+        getKoin()
+            .getOrNull<UsenetStreamer>()
+            ?.let { streamer -> streamRoutes(streamer) }
         get("/home") { call.respondOutcome(catalog.home()) }
         get("/search") {
             val query = call.request.queryParameters["q"]?.takeIf { it.isNotBlank() }

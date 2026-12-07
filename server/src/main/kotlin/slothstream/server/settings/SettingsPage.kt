@@ -44,6 +44,11 @@ private val FIELDS = listOf(
     Field("NZBDAV_API_KEY", "NzbDAV API key", secret = true),
     Field("NZBDAV_WEBDAV_USER", "NzbDAV WebDAV user", secret = false),
     Field("NZBDAV_WEBDAV_PASS", "NzbDAV WebDAV password", secret = true),
+    Field("USENET_HOST", "Usenet provider host (optional; streams without NzbDAV)", secret = false),
+    Field("USENET_PORT", "Usenet port (563 for TLS, 119 plain)", secret = false),
+    Field("USENET_USER", "Usenet user", secret = false),
+    Field("USENET_PASS", "Usenet password", secret = true),
+    Field("USENET_CONNECTIONS", "Usenet connections (your plan's limit, 20 if blank)", secret = false),
     Field(
         name = "SLOTHSTREAM_LANGUAGE",
         label = "Language (audio, releases and anime subtitles)",

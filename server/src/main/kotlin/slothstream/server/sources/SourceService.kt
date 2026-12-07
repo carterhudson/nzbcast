@@ -56,6 +56,8 @@ class SourceService(
 
     fun item(sourceId: String): NewznabItem? = itemsById[sourceId]
 
+    suspend fun nzb(item: NewznabItem): ByteArray = indexer.nzb(item.link)
+
     suspend fun markFailed(sourceId: String) = library.markReleaseFailed(sourceId)
 }
 

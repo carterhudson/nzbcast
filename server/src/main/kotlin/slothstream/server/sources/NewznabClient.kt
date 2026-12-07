@@ -4,6 +4,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.statement.bodyAsText
+import io.ktor.client.statement.readRawBytes
 import org.w3c.dom.Element
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -30,6 +31,11 @@ class NewznabClient(
         "season" to season.toString(),
         "ep" to episode.toString(),
     )
+
+    /** The NZB behind a result's link, which already carries the API key. */
+    suspend fun nzb(link: String): ByteArray = http
+        .get(link)
+        .readRawBytes()
 
     private suspend fun search(vararg params: Pair<String, String>): List<NewznabItem> {
         val xml = http.get(baseUrl) {

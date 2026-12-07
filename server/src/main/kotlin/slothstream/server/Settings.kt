@@ -1,6 +1,7 @@
 package slothstream.server
 
 import slothstream.server.sources.Language
+import slothstream.server.usenet.UsenetProvider
 import java.nio.file.Path
 import kotlin.io.path.Path
 
@@ -19,6 +20,8 @@ data class Settings(
     val nzbDavWebDavUser: String,
     val nzbDavWebDavPassword: String,
     val language: Language,
+    /** Null until a provider is set; playback then goes through NzbDAV only. */
+    val usenet: UsenetProvider?,
     val libraryFile: Path,
     val environmentFile: Path,
     val missing: List<String>,
@@ -38,6 +41,17 @@ data class Settings(
                 nzbDavWebDavUser = required("NZBDAV_WEBDAV_USER"),
                 nzbDavWebDavPassword = required("NZBDAV_WEBDAV_PASS"),
                 language = Language.fromCode(environment["SLOTHSTREAM_LANGUAGE"]),
+                usenet = environment["USENET_HOST"]
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { host ->
+                        UsenetProvider(
+                            host = host.trim(),
+                            port = environment["USENET_PORT"]?.trim()?.toIntOrNull() ?: 563,
+                            user = environment["USENET_USER"]?.takeIf { it.isNotBlank() },
+                            password = environment["USENET_PASS"]?.takeIf { it.isNotBlank() },
+                            connections = environment["USENET_CONNECTIONS"]?.trim()?.toIntOrNull() ?: 20,
+                        )
+                    },
                 libraryFile = Path(
                     environment["SLOTHSTREAM_DATA_DIR"]
                         ?: "${environment["XDG_DATA_HOME"] ?: "$home/.local/share"}/slothstream",

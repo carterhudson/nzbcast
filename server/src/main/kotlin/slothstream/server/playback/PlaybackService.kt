@@ -12,6 +12,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 import slothstream.server.Outcome
 import slothstream.server.sources.Language
 import slothstream.server.sources.SourceService
+import slothstream.server.usenet.Nzb
+import slothstream.server.usenet.UsenetOpenResult
+import slothstream.server.usenet.UsenetStreamer
 import slothstream.shared.PlayRequest
 import slothstream.shared.PlayResult
 import slothstream.shared.Source
@@ -38,6 +41,8 @@ class PlaybackService(
     private val sources: SourceService,
     private val nzbDav: NzbDavClient,
     private val language: Language,
+    private val usenet: UsenetStreamer?,
+    private val streamBaseUrl: String,
 ) {
     /**
      * Tries the chosen source, or the ranked list from the top, until one yields a playable file.
@@ -98,6 +103,15 @@ class PlaybackService(
 
         return try {
             val item = sources.item(source.id) ?: error("Unknown source")
+
+            if (usenet != null) {
+                val opened = usenet.open(Nzb.parse(sources.nzb(item)))
+                usenetOutcome(
+                    source = source,
+                    opened = opened,
+                )?.let { return it }
+            }
+
             val addedJobId = nzbDav.addUrl(
                 nzbUrl = item.link,
                 category = CATEGORY,
@@ -124,6 +138,26 @@ class PlaybackService(
                 reason = exception.message ?: exception::class.simpleName.orEmpty(),
             )
         }
+    }
+
+    /** Null when the release is not a plain video, so NzbDAV should handle it. */
+    private suspend fun usenetOutcome(
+        source: Source,
+        opened: UsenetOpenResult,
+    ): Outcome<String>? = when (opened) {
+        is UsenetOpenResult.Ready -> Outcome.Ok("$streamBaseUrl/stream/${opened.streamId}")
+        is UsenetOpenResult.Dead -> {
+            sources.markFailed(source.id)
+            Outcome.Unavailable(
+                service = "Usenet",
+                reason = opened.reason,
+            )
+        }
+        is UsenetOpenResult.Unavailable -> Outcome.Unavailable(
+            service = "Usenet",
+            reason = opened.reason,
+        )
+        UsenetOpenResult.Unsupported -> null
     }
 
     private suspend fun playableStream(
