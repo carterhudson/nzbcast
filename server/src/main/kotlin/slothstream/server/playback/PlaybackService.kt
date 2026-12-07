@@ -1,7 +1,11 @@
 package slothstream.server.playback
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import slothstream.server.Outcome
 import slothstream.server.sources.SourceService
@@ -14,6 +18,9 @@ import kotlin.time.TimeSource
 
 private const val CATEGORY = "slothstream" // keeps these jobs out of any *arr's download categories
 private const val MAX_ATTEMPTS = 20
+
+/** Releases tried at once; the first that is ready plays and the others are cancelled. */
+private const val PARALLEL_ATTEMPTS = 3
 
 /** Dead releases usually fail in seconds, so keep trying until this much time has gone, not a fixed few. */
 private val SEARCH_BUDGET = 3.minutes
@@ -53,21 +60,25 @@ class PlaybackService(
         val tried = mutableListOf<String>()
         var lastReason = ""
         val started = TimeSource.Monotonic.markNow()
-        for (source in candidates) {
-            if (tried.isNotEmpty() && started.elapsedNow() > SEARCH_BUDGET) break
-            tried += source.releaseName
-            when (val attempt = attempt(source)) {
-                is Outcome.Ok -> return PlayResult.Started(
-                    streamUrl = attempt.value,
-                    source = source,
-                )
-                is Outcome.Unavailable -> {
-                    sources.markFailed(source.id)
-                    lastReason = attempt.reason
-                }
-            }
-        }
-        return PlayResult.Failed(
+        // ponytail: a cancelled attempt's NzbDAV job keeps going and stays in its history; delete jobs through the
+        // API if that history grows into a problem.
+        val playing = firstSuccess(
+            candidates = candidates,
+            parallelism = PARALLEL_ATTEMPTS,
+            keepStarting = { started.elapsedNow() < SEARCH_BUDGET },
+            onStarted = { tried += it.releaseName },
+            onUnavailable = { source, reason ->
+                sources.markFailed(source.id)
+                lastReason = reason
+            },
+            attempt = ::attempt,
+        )
+        return playing?.let { (source, streamUrl) ->
+            PlayResult.Started(
+                streamUrl = streamUrl,
+                source = source,
+            )
+        } ?: PlayResult.Failed(
             reason = lastReason,
             tried = tried,
         )
@@ -108,3 +119,44 @@ class PlaybackService(
         }
     }
 }
+
+/**
+ * Runs [attempt] on up to [parallelism] candidates at once, in list order, and returns the first that succeeds with
+ * its value, cancelling the others. A failure starts the next candidate while [keepStarting] holds. The callbacks run
+ * one at a time on the caller's coroutine, so they may touch plain state.
+ */
+internal suspend fun <T, R> firstSuccess(
+    candidates: List<T>,
+    parallelism: Int,
+    keepStarting: () -> Boolean,
+    onStarted: (T) -> Unit,
+    onUnavailable: (T, String) -> Unit,
+    attempt: suspend (T) -> Outcome<R>,
+): Pair<T, R>? = coroutineScope {
+    val finished = Channel<Pair<T, Outcome<R>>>(Channel.UNLIMITED)
+    val waiting = ArrayDeque(candidates)
+    var running = 0
+    fun startNext() {
+        val candidate = waiting.removeFirstOrNull() ?: return
+        onStarted(candidate)
+        running++
+        launch { finished.send(candidate to attempt(candidate)) }
+    }
+    repeat(parallelism) { startNext() }
+    while (running > 0) {
+        val (candidate, outcome) = finished.receive()
+        running--
+        when (outcome) {
+            is Outcome.Ok -> {
+                coroutineContext.cancelChildren()
+                return@coroutineScope candidate to outcome.value
+            }
+            is Outcome.Unavailable -> {
+                onUnavailable(candidate, outcome.reason)
+                if (keepStarting()) startNext()
+            }
+        }
+    }
+    null
+}
+
