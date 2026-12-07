@@ -89,8 +89,69 @@ class UsenetStreamerTest {
         )
     }
 
+    @Test
+    fun aRangeAcrossRarVolumesStreamsTheRightBytes() = runTest {
+        // The 250-byte video stored in two RAR 4 volumes of 130 and 120 bytes, each posted as 100-byte articles.
+        val volumes = listOf(
+            "Show.rar" to rar4Volume(name = "Show.S01E01.mkv", data = video.copyOfRange(0, 130), unpackedSize = 250),
+            "Show.r00" to rar4Volume(name = "Show.S01E01.mkv", data = video.copyOfRange(130, 250), unpackedSize = 250),
+        )
+        val rarArticles = mutableMapOf<String, ByteArray>()
+        val files = volumes.map { (name, bytes) ->
+            val segments = (0 until bytes.size step 100).mapIndexed { index, start ->
+                val messageId = "$name-$index@test"
+                rarArticles[messageId] = yencEncode(
+                    data = bytes.copyOfRange(start, minOf(start + 100, bytes.size)),
+                    begin = start + 1L,
+                    fileSize = bytes.size.toLong(),
+                )
+                NzbSegment(
+                    number = index + 1,
+                    encodedBytes = 100,
+                    messageId = messageId,
+                )
+            }
+            NzbFile(
+                name = name,
+                segments = segments,
+            )
+        }
+        val streamer = UsenetStreamer(
+            NntpPool(
+                size = 4,
+                connect = {
+                    NntpConnection(Socket("127.0.0.1", fakeProvider(rarArticles))).open(user = null, password = null)
+                },
+            ),
+        )
+
+        val opened = streamer.open(Nzb(files))
+        assertIs<UsenetOpenResult.Ready>(opened)
+        val file = streamer.file(opened.streamId)!!
+        assertEquals(
+            expected = 250,
+            actual = file.size,
+        )
+
+        val channel = ByteChannel()
+        streamer.write(
+            file = file,
+            start = 100,
+            end = 249,
+            channel = channel,
+        )
+        channel.flushAndClose()
+
+        assertContentEquals(
+            expected = video.copyOfRange(100, 250),
+            actual = channel
+                .readRemaining()
+                .readByteArray(),
+        )
+    }
+
     /** Serves [articles] on one connection; STAT and BODY only. Returns its port. */
-    private fun fakeProvider(): Int {
+    private fun fakeProvider(articles: Map<String, ByteArray> = this.articles): Int {
         val server = ServerSocket(0)
         thread(isDaemon = true) {
             server.accept().use { client ->

@@ -19,7 +19,12 @@ private const val HEALTH_SAMPLE = 20
 /** Articles downloaded ahead of the one being sent, so playback does not wait on each round trip. */
 private const val READ_AHEAD = 8
 
-/** Streams videos straight from Usenet articles, replacing NzbDAV for releases posted as plain video files. */
+internal fun String.isVideoName() = VIDEO_EXTENSIONS.any { endsWith(it, ignoreCase = true) }
+
+/**
+ * Streams videos straight from Usenet articles, replacing NzbDAV for releases posted as a plain video file or as
+ * RAR volumes that store the video uncompressed.
+ */
 class UsenetStreamer(private val pool: NntpPool) {
     // ponytail: open streams live as long as the server; each is a few KB of article ids. Expire them if it matters.
     private val streams = ConcurrentHashMap<String, UsenetFile>()
@@ -28,11 +33,9 @@ class UsenetStreamer(private val pool: NntpPool) {
         if (anyArticleMissing(nzb)) {
             UsenetOpenResult.Dead("Articles missing from the provider")
         } else {
-            val video = nzb.files
-                .filter { file -> VIDEO_EXTENSIONS.any { file.name.endsWith(it, ignoreCase = true) } }
-                .maxByOrNull { file -> file.segments.sumOf { it.encodedBytes } }
+            val file = plainVideo(nzb) ?: storedRarVideo(nzb)
 
-            if (video == null) UsenetOpenResult.Unsupported else ready(video)
+            if (file == null) UsenetOpenResult.Unsupported else register(file)
         }
     } catch (exception: CancellationException) {
         throw exception
@@ -51,17 +54,20 @@ class UsenetStreamer(private val pool: NntpPool) {
         end: Long,
         channel: ByteWriteChannel,
     ) = coroutineScope {
-        val lastIndex = (end / file.partSize).toInt()
-        var nextIndex = (start / file.partSize).toInt()
-        val window = ArrayDeque<Deferred<YencPart>>()
+        val chunks = chunks(
+            file = file,
+            start = start,
+            end = end,
+        ).iterator()
+        val window = ArrayDeque<Pair<Chunk, Deferred<YencPart>>>()
 
         fun fillWindow() {
-            while (window.size < READ_AHEAD && nextIndex <= lastIndex) {
-                val index = nextIndex++
-                window += async {
+            while (window.size < READ_AHEAD && chunks.hasNext()) {
+                val chunk = chunks.next()
+                window += chunk to async {
                     part(
-                        file = file,
-                        index = index,
+                        file = chunk.file,
+                        index = chunk.index,
                     )
                 }
             }
@@ -69,39 +75,95 @@ class UsenetStreamer(private val pool: NntpPool) {
 
         fillWindow()
         while (window.isNotEmpty()) {
-            val part = window
-                .removeFirst()
-                .await()
+            val (chunk, download) = window.removeFirst()
+            val part = download.await()
             fillWindow()
 
-            val from = maxOf(start, part.offset) - part.offset
-            val until = minOf(end + 1, part.offset + part.data.size) - part.offset
             channel.writeFully(
                 part.data,
-                from.toInt(),
-                until.toInt(),
+                chunk.from,
+                chunk.until,
             )
             channel.flush()
         }
     }
 
-    private suspend fun ready(video: NzbFile): UsenetOpenResult {
-        val first = download(video.segments.first())
+    private suspend fun plainVideo(nzb: Nzb): UsenetFile? {
+        val video = nzb.files
+            .filter { it.name.isVideoName() }
+            .maxByOrNull { file -> file.segments.sumOf { it.encodedBytes } }
+            ?: return null
+
+        val posted = posted(video)
+        return UsenetFile(
+            name = video.name,
+            size = posted.size,
+            pieces = listOf(
+                VideoPiece(
+                    file = posted,
+                    offset = 0,
+                    length = posted.size,
+                ),
+            ),
+        )
+    }
+
+    /** Null unless every volume holds an uncompressed, unencrypted slice of one video and the slices add up. */
+    private suspend fun storedRarVideo(nzb: Nzb): UsenetFile? = coroutineScope {
+        val volumes = Rar.volumes(nzb.files)
+        if (volumes.isEmpty()) return@coroutineScope null
+
+        val heads = volumes
+            .map { volume -> async { download(volume.segments.first()) } }
+            .awaitAll()
+
+        val pieces = volumes.zip(heads).map { (volume, head) ->
+            val entry = Rar.videoEntry(head.data) ?: return@coroutineScope null
+            if (!entry.stored || entry.encrypted) return@coroutineScope null
+            if (entry.dataOffset + entry.dataLength > head.fileSize) return@coroutineScope null
+
+            entry to VideoPiece(
+                file = PostedFile(
+                    segments = volume.segments,
+                    size = head.fileSize,
+                    partSize = head.data.size,
+                ),
+                offset = entry.dataOffset,
+                length = entry.dataLength,
+            )
+        }
+
+        val (firstEntry, _) = pieces.first()
+        val size = pieces.sumOf { (_, piece) -> piece.length }
+        if (size != firstEntry.unpackedSize) return@coroutineScope null
+
+        UsenetFile(
+            name = firstEntry.name,
+            size = size,
+            pieces = pieces.map { (_, piece) -> piece },
+        )
+    }
+
+    private suspend fun posted(file: NzbFile): PostedFile {
+        val first = download(file.segments.first())
+        return PostedFile(
+            segments = file.segments,
+            size = first.fileSize,
+            partSize = first.data.size,
+        )
+    }
+
+    private fun register(file: UsenetFile): UsenetOpenResult {
         val streamId = UUID
             .randomUUID()
             .toString()
 
-        streams[streamId] = UsenetFile(
-            name = video.name,
-            segments = video.segments,
-            size = first.fileSize,
-            partSize = first.data.size,
-        )
+        streams[streamId] = file
         return UsenetOpenResult.Ready(streamId)
     }
 
     private suspend fun part(
-        file: UsenetFile,
+        file: PostedFile,
         index: Int,
     ): YencPart {
         val part = download(file.segments[index])
@@ -130,6 +192,52 @@ class UsenetStreamer(private val pool: NntpPool) {
             .map { segment -> async { pool.use { connection -> connection.has(segment.messageId) } } }
             .awaitAll()
             .any { present -> !present }
+    }
+}
+
+/** Bytes [from] until [until] of article [index] of [file]. */
+private class Chunk(
+    val file: PostedFile,
+    val index: Int,
+    val from: Int,
+    val until: Int,
+)
+
+/** The article slices that hold video bytes [start] to [end] (inclusive), in order. */
+private fun chunks(
+    file: UsenetFile,
+    start: Long,
+    end: Long,
+): Sequence<Chunk> = sequence {
+    var pieceStart = 0L
+
+    for (piece in file.pieces) {
+        val pieceEnd = pieceStart + piece.length
+        val overlapStart = maxOf(start, pieceStart)
+        val overlapEnd = minOf(end + 1, pieceEnd)
+
+        // From video coordinates to the posted file's.
+        var position = piece.offset + (overlapStart - pieceStart)
+        val stop = piece.offset + (overlapEnd - pieceStart)
+        val partSize = piece.file.partSize.toLong()
+
+        while (position < stop) {
+            val index = (position / partSize).toInt()
+            val partStart = index * partSize
+            val until = minOf(stop, partStart + partSize)
+
+            yield(
+                Chunk(
+                    file = piece.file,
+                    index = index,
+                    from = (position - partStart).toInt(),
+                    until = (until - partStart).toInt(),
+                ),
+            )
+            position = until
+        }
+
+        pieceStart = pieceEnd
     }
 }
 
