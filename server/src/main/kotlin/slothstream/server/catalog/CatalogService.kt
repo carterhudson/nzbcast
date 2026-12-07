@@ -150,6 +150,9 @@ internal fun TmdbPage.toSummaries(endpointType: MediaType? = null): List<TitleSu
 
 private const val MIN_TMDB_VOTES = 50
 
+/** One row's worth. */
+private const val MAX_SIMILAR = 20
+
 internal fun TmdbDetail.toTitleDetail(
     type: MediaType,
     ratings: Ratings,
@@ -170,6 +173,10 @@ internal fun TmdbDetail.toTitleDetail(
     // A handful of votes says little, so TMDB's score shows only past that.
     ratings = ratings.copy(tmdbPercent = if (voteCount >= MIN_TMDB_VOTES) (voteAverage * 10).roundToInt() else null),
     // Season 0 is TMDB's "Specials"; list it last rather than first.
+    similar = recommendations
+        ?.toSummaries(endpointType = type)
+        .orEmpty()
+        .take(MAX_SIMILAR),
     seasons = seasons.sortedBy { if (it.seasonNumber == 0) Int.MAX_VALUE else it.seasonNumber }
         .map {
             SeasonSummary(

@@ -12,6 +12,9 @@ import io.ktor.client.request.parameter
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 
+/** Fetched with a title's detail in the same call: the IMDb id for ratings, and titles for "More like this". */
+private const val DETAIL_EXTRAS = "external_ids,recommendations"
+
 class TmdbClient(private val http: HttpClient) {
     suspend fun trendingMovies(): TmdbPage = http.get("trending/movie/week").body()
 
@@ -26,14 +29,14 @@ class TmdbClient(private val http: HttpClient) {
 
     suspend fun search(query: String): TmdbPage = http.get("search/multi") { parameter("query", query) }.body()
 
-    suspend fun movie(id: Int): TmdbDetail = http.get("movie/$id") { parameter("append_to_response", "external_ids") }.body()
+    suspend fun movie(id: Int): TmdbDetail = http.get("movie/$id") { parameter("append_to_response", DETAIL_EXTRAS) }.body()
 
     suspend fun season(
         showId: Int,
         season: Int,
     ): TmdbSeasonDetail = http.get("tv/$showId/season/$season").body()
 
-    suspend fun show(id: Int): TmdbDetail = http.get("tv/$id") { parameter("append_to_response", "external_ids") }.body()
+    suspend fun show(id: Int): TmdbDetail = http.get("tv/$id") { parameter("append_to_response", DETAIL_EXTRAS) }.body()
 
     companion object {
         fun httpClient(

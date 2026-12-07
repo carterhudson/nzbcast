@@ -3,7 +3,7 @@ package slothstream.server.catalog
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** /movie/{id} or /tv/{id} with external_ids appended. Fields a type lacks stay null or empty. */
+/** /movie/{id} or /tv/{id} with external_ids and recommendations appended. Fields a type lacks stay null or empty. */
 @Serializable
 data class TmdbDetail(
     val id: Int,
@@ -22,4 +22,5 @@ data class TmdbDetail(
     @SerialName("external_ids") val externalIds: TmdbExternalIds? = null,
     @SerialName("vote_average") val voteAverage: Double = 0.0,
     @SerialName("vote_count") val voteCount: Int = 0,
+    val recommendations: TmdbPage? = null,
 )

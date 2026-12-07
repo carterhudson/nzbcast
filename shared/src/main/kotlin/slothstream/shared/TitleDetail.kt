@@ -18,4 +18,6 @@ data class TitleDetail(
     val watched: Boolean = false,
     /** Japanese animation: plays with Japanese audio and English subtitles. */
     val anime: Boolean = false,
+    /** "More like this": TMDB's recommendations for the title. */
+    val similar: List<TitleSummary> = emptyList(),
 )
