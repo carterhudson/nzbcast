@@ -43,3 +43,23 @@ sudo -u kiosk XDG_RUNTIME_DIR=/run/user/$(id -u kiosk) systemctl --user enable s
 #   wpctl status                                   # find the card id under Audio > Devices
 #   wpctl set-profile <card-id> <index of output:hdmi-surround>
 #   wpctl set-volume @DEFAULT_AUDIO_SINK@ 1.0
+
+# Remote view of the TV screen: wayvnc on localhost only, reached through an SSH tunnel (alias mvnc on the Mac).
+sudo apt-get install -y wayvnc
+mkdir -p ~/.config/systemd/user
+cat > ~/.config/systemd/user/wayvnc.service <<'UNIT'
+[Unit]
+Description=VNC view of the kiosk screen, local only (reach it through an SSH tunnel)
+
+[Service]
+Environment=WAYLAND_DISPLAY=wayland-0
+ExecStart=/usr/bin/wayvnc 127.0.0.1 5900
+# cage restarts take the Wayland socket away; keep retrying until it is back.
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+UNIT
+systemctl --user daemon-reload
+systemctl --user enable --now wayvnc
