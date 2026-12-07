@@ -1,5 +1,6 @@
 package slothstream.tv
 
+import kotlinx.coroutines.CancellationException
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.LaunchedEffect
@@ -31,6 +32,9 @@ import slothstream.tv.player.MpvRemote
 import slothstream.tv.search.SearchScreen
 import slothstream.tv.sources.SourcesScreen
 import slothstream.tv.pairing.Bluetoothctl
+import slothstream.tv.settings.AudioOutput
+import slothstream.tv.settings.SettingsScreen
+import slothstream.tv.settings.SettingsViewModel
 import slothstream.tv.pairing.PairingScreen
 import slothstream.tv.pairing.PairingViewModel
 import slothstream.tv.sources.SourcesViewModel
@@ -85,6 +89,17 @@ fun main() {
                 onBack = { goBack() },
                 onShortcut = { button -> screenShortcut(button) },
             )
+            // A fresh install has no keys yet; start on Settings so the form's address is on screen.
+            LaunchedEffect(Unit) {
+                val configured = try {
+                    api.isConfigured()
+                } catch (exception: CancellationException) {
+                    throw exception
+                } catch (_: Exception) {
+                    true // server down: Home shows the error and Retry
+                }
+                if (!configured) backStack += Screen.Settings
+            }
             // With no working controller nothing can be pressed, so pairing opens by itself and closes on connect.
             val padConnected by gamepad.connected.collectAsStateWithLifecycle()
             LaunchedEffect(padConnected) {
@@ -116,6 +131,7 @@ fun main() {
                             loadPoster = api::image,
                             onSearchClicked = { backStack += Screen.Search },
                             onMoonlightClicked = { scope.launch { launcher.launchMoonlight() } },
+                            onSettingsClicked = { backStack += Screen.Settings },
                             onRetryClicked = homeViewModel::onRetryClicked,
                             onTitleClicked = { backStack += Screen.Detail(it) },
                             onTitleFocusChanged = homeViewModel::onTitleFocusChanged,
@@ -199,6 +215,21 @@ fun main() {
                             onEpisodeClicked = detailViewModel::onEpisodeClicked,
                             onEpisodeFocusChanged = detailViewModel::onEpisodeFocusChanged,
                             onSeasonFocusChanged = detailViewModel::onSeasonFocusChanged,
+                        )
+                    }
+                    Screen.Settings -> {
+                        val settingsViewModel = remember {
+                            SettingsViewModel(
+                                settingsUrl = api.settingsUrl,
+                                audioOutput = AudioOutput(),
+                                scope = scope,
+                            )
+                        }
+                        val settingsState by settingsViewModel.state.collectAsStateWithLifecycle()
+                        SettingsScreen(
+                            state = settingsState,
+                            onAudioClicked = settingsViewModel::onAudioClicked,
+                            onPairControllerClicked = { backStack += Screen.Pairing },
                         )
                     }
                     Screen.Pairing -> {

@@ -65,6 +65,7 @@ fun HomeScreen(
     loadPoster: suspend (String) -> ImageBitmap?,
     onSearchClicked: () -> Unit,
     onMoonlightClicked: () -> Unit,
+    onSettingsClicked: () -> Unit,
     onRetryClicked: () -> Unit,
     onTitleClicked: (TitleSummary) -> Unit,
     onTitleFocusChanged: (String, TitleSummary, Boolean) -> Unit,
@@ -112,6 +113,10 @@ fun HomeScreen(
                     TvButton(
                         text = "Moonlight",
                         onClick = onMoonlightClicked,
+                    )
+                    TvButton(
+                        text = "Settings",
+                        onClick = onSettingsClicked,
                     )
                 }
                 when (state) {
@@ -300,6 +305,7 @@ private fun HomeScreenPreview() {
         loadPoster = { null },
         onSearchClicked = {},
         onMoonlightClicked = {},
+        onSettingsClicked = {},
         onRetryClicked = {},
         onTitleClicked = {},
         onTitleFocusChanged = { _, _, _ -> },

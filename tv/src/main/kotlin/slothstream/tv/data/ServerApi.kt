@@ -22,6 +22,9 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.client.statement.readRawBytes
+import io.ktor.client.statement.bodyAsText
+import java.net.Inet4Address
+import java.net.NetworkInterface
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.skia.Image
@@ -37,8 +40,22 @@ import java.util.concurrent.ConcurrentHashMap
 
 /** The TV app's view of the SlothStream server. Runs on the same box, so localhost by default. */
 class ServerApi(
-    baseUrl: String = System.getenv("SLOTHSTREAM_SERVER") ?: "http://localhost:8700",
+    private val baseUrl: String = System.getenv("SLOTHSTREAM_SERVER") ?: "http://localhost:8700",
 ) {
+    /** The settings form, addressed so a phone on the LAN can open it: localhost becomes this box's LAN address. */
+    val settingsUrl: String
+        get() {
+            val lanAddress = NetworkInterface.networkInterfaces().toList()
+                .filter { it.isUp && !it.isLoopback && !it.isVirtual }
+                .flatMap { it.inetAddresses.toList() }
+                .firstOrNull { it is Inet4Address && it.isSiteLocalAddress }
+                ?.hostAddress
+            return baseUrl.replace("localhost", lanAddress ?: "localhost") + "/settings"
+        }
+
+    /** False when the server is missing keys it needs, so Settings should open. */
+    suspend fun isConfigured(): Boolean = http.get("/health").bodyAsText() == "ok"
+
     private val http = HttpClient(CIO) {
         expectSuccess = true
         install(ContentNegotiation) { json() }
