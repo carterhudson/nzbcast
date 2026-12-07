@@ -54,7 +54,6 @@ class AppLauncher(
             command = listOf(
                 "mpv",
                 "--fs",
-                "--hwdec=auto",
                 "--audio-channels=auto", // pass surround through when the sink has it
                 "--input-ipc-server=${player.socketPath}",
                 "--force-media-title=$title",
