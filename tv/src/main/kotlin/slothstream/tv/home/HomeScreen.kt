@@ -141,7 +141,6 @@ fun HomeScreen(
                             restoreFocus = posterFocus,
                             onPosterFocused = { lastFocusedPoster = it },
                             onTitleFocusChanged = { title, isFocused -> onTitleFocusChanged(row.label, title, isFocused) },
-                            hint = "Hold △ to remove".takeIf { row.label == HomeRow.CONTINUE_WATCHING },
                         )
                         }
                     }
@@ -162,7 +161,6 @@ fun TitleRow(
     restoreFocus: FocusRequester? = null,
     onPosterFocused: (String) -> Unit = {},
     onTitleFocusChanged: (TitleSummary, Boolean) -> Unit = { _, _ -> },
-    hint: String? = null,
 ) {
     // When focus enters the row, scroll the whole row (label, posters, captions) into view, not only the poster.
     val rowInView = remember { BringIntoViewRequester() }
@@ -173,22 +171,10 @@ fun TitleRow(
             .onFocusChanged { if (it.hasFocus) scope.launch { rowInView.bringIntoView() } },
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Row(
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.titleLarge,
-            )
-            hint?.let {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.Gray,
-                )
-            }
-        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleLarge,
+        )
         TvRow(
             items = titles,
             key = { "${it.type}-${it.tmdbId}" },

@@ -195,15 +195,13 @@ private fun ActionButtons(
             onClick = onMyListClicked,
         )
     }
-    Text(
-        text = when {
-            state.detail.watched -> "✓ Watched   ·   Hold ✕ to mark unwatched"
-            isMovie -> "Hold ✕ to mark watched"
-            else -> "Hold ✕ to mark watched: here the series, on a season or episode just that"
-        },
-        style = MaterialTheme.typography.bodyMedium,
-        color = Color.Gray,
-    )
+    if (state.detail.watched) {
+        Text(
+            text = "✓ Watched",
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color.Gray,
+        )
+    }
 }
 
 /** The status line for [status] and whether it is a failure; null when idle. */
