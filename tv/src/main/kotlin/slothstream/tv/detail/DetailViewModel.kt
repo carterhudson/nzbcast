@@ -228,6 +228,36 @@ class DetailViewModel(
         loadEpisodes(season)
     }
 
+    /** What Square opens the sources of: the focused episode, or the movie. Null on a show with no card focused. */
+    fun sourcesTarget(): Pair<PlayTarget, String>? {
+        val loaded = mutableState.value as? DetailUiState.Loaded ?: return null
+        val episode = focusedEpisode
+        val target = when {
+            episode != null -> PlayTarget.Episode(
+                tmdbId = title.tmdbId,
+                season = episode.season,
+                episode = episode.number,
+            )
+            loaded.selectedSeason == null -> PlayTarget.Movie(title.tmdbId)
+            else -> return null
+        }
+        return target to playerLabel(loaded.detail, target)
+    }
+
+    /** Plays the release picked on the sources screen, resuming if [target] is the one in progress. */
+    fun onSourcePicked(
+        target: PlayTarget,
+        sourceId: String,
+    ) {
+        val detail = (mutableState.value as? DetailUiState.Loaded)?.detail ?: return
+        play(
+            target = target,
+            label = playerLabel(detail, target),
+            resume = detail.resume?.takeIf { it.target == target },
+            sourceId = sourceId,
+        )
+    }
+
     /** Picks up where it stopped if this is the episode in progress, else plays from the start. */
     fun onEpisodeClicked(episode: EpisodeSummary) {
         val detail = (mutableState.value as? DetailUiState.Loaded)?.detail ?: return
@@ -248,6 +278,7 @@ class DetailViewModel(
         target: PlayTarget,
         label: String,
         resume: ResumePoint?,
+        sourceId: String? = null,
     ) {
         val loaded = mutableState.value as? DetailUiState.Loaded ?: return
         if (loaded.playStatus is PlayStatus.Finding) return
@@ -257,6 +288,7 @@ class DetailViewModel(
                 api.play(
                     target = target,
                     preferredSourceId = resume?.sourceId,
+                    sourceId = sourceId,
                 )
             } catch (exception: CancellationException) {
                 throw exception

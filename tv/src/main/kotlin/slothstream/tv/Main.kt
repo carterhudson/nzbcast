@@ -27,23 +27,10 @@ import slothstream.tv.input.GamepadReader
 import slothstream.tv.input.PadButton
 import slothstream.tv.player.MpvRemote
 import slothstream.tv.search.SearchScreen
+import slothstream.tv.sources.SourcesScreen
+import slothstream.tv.sources.SourcesViewModel
 import slothstream.tv.search.SearchViewModel
 
-sealed interface Screen {
-    /** Identifies the screen's saved state; a detail screen per title. */
-    val stateKey: String
-        get() = when (this) {
-            Home -> "home"
-            Search -> "search"
-            is Detail -> "detail-${title.type}-${title.tmdbId}"
-        }
-
-    data object Home : Screen
-
-    data object Search : Screen
-
-    data class Detail(val title: TitleSummary) : Screen
-}
 
 fun main() {
     val gamepad = GamepadReader()
@@ -64,6 +51,15 @@ fun main() {
             val backStack = remember { mutableStateListOf<Screen>(Screen.Home) }
             // Keeps each screen's saveable state (scroll positions, last focused item) while it is under another.
             val screenStates = rememberSaveableStateHolder()
+            // Detail view models outlive their screen while it sits under another (the sources list), so Back
+            // returns to the same page and a picked source plays through it.
+            val detailViewModels = remember { mutableMapOf<Screen.Detail, DetailViewModel>() }
+            fun goBack() {
+                if (backStack.size <= 1) return
+                val leaving = backStack.removeLast()
+                screenStates.removeState(leaving.stateKey)
+                if (leaving is Screen.Detail && leaving !in backStack) detailViewModels.remove(leaving)
+            }
             val searchViewModel = remember {
                 SearchViewModel(
                     api = api,
@@ -81,7 +77,7 @@ fun main() {
             GamepadNavigation(
                 reader = gamepad,
                 player = player,
-                onBack = { if (backStack.size > 1) screenStates.removeState(backStack.removeLast().stateKey) },
+                onBack = { goBack() },
                 onShortcut = { button -> screenShortcut(button) },
             )
             TvDensity {
@@ -133,7 +129,7 @@ fun main() {
                         )
                     }
                     is Screen.Detail -> {
-                        val detailViewModel = remember(current.title) {
+                        val detailViewModel = detailViewModels.getOrPut(current) {
                             DetailViewModel(
                                 title = current.title,
                                 api = api,
@@ -143,8 +139,18 @@ fun main() {
                         val detailState by detailViewModel.state.collectAsStateWithLifecycle()
                         DisposableEffect(detailViewModel) {
                             screenShortcut = { button ->
-                                (button == PadButton.CONFIRM_HELD).also { held ->
-                                    if (held) detailViewModel.onToggleWatchedPressed()
+                                when (button) {
+                                    PadButton.CONFIRM_HELD -> true.also { detailViewModel.onToggleWatchedPressed() }
+                                    PadButton.WEST -> true.also {
+                                        detailViewModel.sourcesTarget()?.let { (target, label) ->
+                                            backStack += Screen.Sources(
+                                                title = current.title,
+                                                target = target,
+                                                label = label,
+                                            )
+                                        }
+                                    }
+                                    else -> false
                                 }
                             }
                             onDispose { screenShortcut = { false } }
@@ -177,6 +183,28 @@ fun main() {
                             onEpisodeClicked = detailViewModel::onEpisodeClicked,
                             onEpisodeFocusChanged = detailViewModel::onEpisodeFocusChanged,
                             onSeasonFocusChanged = detailViewModel::onSeasonFocusChanged,
+                        )
+                    }
+                    is Screen.Sources -> {
+                        val sourcesViewModel = remember(current) {
+                            SourcesViewModel(
+                                target = current.target,
+                                api = api,
+                                scope = scope,
+                            )
+                        }
+                        val sourcesState by sourcesViewModel.state.collectAsStateWithLifecycle()
+                        SourcesScreen(
+                            label = current.label,
+                            state = sourcesState,
+                            onSourceClicked = { source ->
+                                goBack()
+                                detailViewModels[Screen.Detail(current.title)]?.onSourcePicked(
+                                    target = current.target,
+                                    sourceId = source.id,
+                                )
+                            },
+                            onRetryClicked = sourcesViewModel::onRetryClicked,
                         )
                     }
                 }

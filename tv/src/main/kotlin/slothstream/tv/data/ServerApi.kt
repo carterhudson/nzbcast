@@ -11,6 +11,8 @@ import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.put
 import io.ktor.client.request.delete
 import slothstream.shared.ProgressReport
+import slothstream.shared.Source
+import slothstream.shared.SourcesRequest
 import slothstream.shared.WatchedChange
 import slothstream.shared.SeriesWatchedChange
 import io.ktor.client.request.get
@@ -61,14 +63,22 @@ class ServerApi(
         season: Int,
     ): List<EpisodeSummary> = http.get("/shows/$showId/seasons/$season").body()
 
+    suspend fun sources(target: PlayTarget): List<Source> = http.post("/sources") {
+        contentType(ContentType.Application.Json)
+        setBody(SourcesRequest(target))
+    }.body()
+
+    /** [sourceId] plays exactly that release; otherwise [preferredSourceId] first, then the ranked list. */
     suspend fun play(
         target: PlayTarget,
         preferredSourceId: String?,
+        sourceId: String? = null,
     ): PlayResult = http.post("/play") {
         contentType(ContentType.Application.Json)
         setBody(
             PlayRequest(
                 target = target,
+                sourceId = sourceId,
                 preferredSourceId = preferredSourceId,
             ),
         )
