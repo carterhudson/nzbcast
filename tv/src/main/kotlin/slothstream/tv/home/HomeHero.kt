@@ -126,5 +126,16 @@ internal fun BoxScope.HeroBackdrop(
                     ),
                 ),
         )
+        // Keeps the top bar's Search and Settings readable over a bright backdrop.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to SlothColors.Canopy.copy(alpha = 0.8f),
+                        0.3f to Color.Transparent,
+                    ),
+                ),
+        )
     }
 }
