@@ -146,11 +146,12 @@ private fun page(
                   background: #211f26; color: inherit; border: 1px solid #49454f; border-radius: 6px; }
           button { margin-top: 1.5rem; padding: .6rem 1.4rem; font: inherit; border-radius: 6px; }
           .note { color: #a8a4ad; }
+          .saved { padding: .8rem 1rem; border-radius: 6px; background: #1e4620; color: #c8f7c5; font-weight: 600; }
         </style></head><body>
         <h1>SlothStream settings</h1>
         """.trimIndent(),
     )
-    if (saved) append("<p>Saved. The server is restarting and will be back in a few seconds.</p>")
+    if (saved) append("""<p class="saved">Saved. The server is restarting and will be back in a few seconds.</p>""")
     append("""<form method="post">""")
     for (field in FIELDS) {
         val value = values[field.name].orEmpty()
