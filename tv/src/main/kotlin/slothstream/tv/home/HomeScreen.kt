@@ -12,12 +12,10 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -32,13 +30,9 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
-import androidx.compose.foundation.gestures.BringIntoViewSpec
+import slothstream.tv.ui.TvRow
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -152,28 +146,15 @@ fun TitleRow(
             text = label,
             style = MaterialTheme.typography.titleLarge,
         )
-        val focusMargin = with(LocalDensity.current) { (SCREEN_MARGIN + 12.dp).toPx() }
-        CompositionLocalProvider(LocalBringIntoViewSpec provides remember(focusMargin) { KeepAwayFromEdges(focusMargin) }) {
-        LazyRow(
-            modifier = Modifier.bleedIntoScreenMargins(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            // Starts aligned with the label; extra room lets the focused poster grow without being clipped.
-            contentPadding = PaddingValues(
-                horizontal = SCREEN_MARGIN + 12.dp,
-                vertical = 16.dp,
-            ),
-        ) {
-            items(
-                items = titles,
-                key = { "${it.type}-${it.tmdbId}" },
-            ) { title ->
-                PosterCard(
-                    title = title,
-                    loadPoster = loadPoster,
-                    onClick = { onTitleClicked(title) },
-                )
-            }
-        }
+        TvRow(
+            items = titles,
+            key = { "${it.type}-${it.tmdbId}" },
+        ) { title ->
+            PosterCard(
+                title = title,
+                loadPoster = loadPoster,
+                onClick = { onTitleClicked(title) },
+            )
         }
     }
 }
@@ -285,48 +266,4 @@ private fun HomeScreenPreview() {
         onRetryClicked = {},
         onTitleClicked = {},
     )
-}
-
-/** Horizontal margin of the screens that host title rows (the overscan-safe area). */
-private val SCREEN_MARGIN = 48.dp
-
-/** Widens the row past its parent's padding to the screen edges, so posters scroll off-screen instead of being cut. */
-private fun Modifier.bleedIntoScreenMargins() = layout { measurable, constraints ->
-    val margin = SCREEN_MARGIN.roundToPx()
-    val placeable = measurable.measure(
-        constraints.copy(
-            minWidth = constraints.minWidth + 2 * margin,
-            maxWidth = constraints.maxWidth + 2 * margin,
-        ),
-    )
-    layout(
-        width = constraints.maxWidth,
-        height = placeable.height,
-    ) {
-        placeable.place(
-            x = -margin,
-            y = 0,
-        )
-    }
-}
-
-/**
- * Scrolls a row so the focused poster stays [margin] from either screen edge, the same inset the row starts with,
- * instead of the default of scrolling only until the poster touches the edge.
- */
-@OptIn(ExperimentalFoundationApi::class)
-private class KeepAwayFromEdges(private val margin: Float) : BringIntoViewSpec {
-    override fun calculateScrollDistance(
-        offset: Float,
-        size: Float,
-        containerSize: Float,
-    ): Float {
-        val pastStart = offset - margin
-        val pastEnd = offset + size - (containerSize - margin)
-        return when {
-            pastStart < 0 -> pastStart
-            pastEnd > 0 -> pastEnd
-            else -> 0f
-        }
-    }
 }

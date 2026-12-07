@@ -11,13 +11,10 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import slothstream.shared.EpisodeSummary
 import slothstream.shared.SeasonSummary
+import slothstream.tv.ui.TvRow
 
 private val StillShape = RoundedCornerShape(6.dp)
 
@@ -52,43 +50,33 @@ fun EpisodesSection(
     onEpisodeClicked: (EpisodeSummary) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(vertical = 4.dp),
-        ) {
-            items(
-                items = seasons,
-                key = { it.number },
-            ) { season ->
-                SeasonTab(
-                    modifier = if (season.number == selectedSeason) Modifier.focusRequester(selectedSeasonFocus) else Modifier,
-                    season = season,
-                    selected = season.number == selectedSeason,
-                    onClick = { onSeasonClicked(season.number) },
-                )
-            }
+        TvRow(
+            items = seasons,
+            key = { it.number },
+            spacing = 8.dp,
+            verticalPadding = 4.dp,
+        ) { season ->
+            SeasonTab(
+                modifier = if (season.number == selectedSeason) Modifier.focusRequester(selectedSeasonFocus) else Modifier,
+                season = season,
+                selected = season.number == selectedSeason,
+                onClick = { onSeasonClicked(season.number) },
+            )
         }
         when (episodes) {
             EpisodesState.Loading -> Text("Loading episodes…")
             is EpisodesState.Failed -> Text(episodes.message)
-            is EpisodesState.Loaded -> LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                // Room for the focused card to grow without being clipped.
-                contentPadding = PaddingValues(
-                    horizontal = 8.dp,
-                    vertical = 10.dp,
-                ),
-            ) {
-                items(
-                    items = episodes.episodes,
-                    key = { "${it.season}-${it.number}" },
-                ) { episode ->
-                    EpisodeCard(
-                        episode = episode,
-                        loadImage = loadImage,
-                        onClick = { onEpisodeClicked(episode) },
-                    )
-                }
+            is EpisodesState.Loaded -> TvRow(
+                items = episodes.episodes,
+                key = { "${it.season}-${it.number}" },
+                spacing = 12.dp,
+                verticalPadding = 10.dp,
+            ) { episode ->
+                EpisodeCard(
+                    episode = episode,
+                    loadImage = loadImage,
+                    onClick = { onEpisodeClicked(episode) },
+                )
             }
         }
     }
