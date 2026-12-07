@@ -1,0 +1,132 @@
+package slothstream.tv.home
+
+import androidx.compose.runtime.getValue
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import slothstream.shared.TitleDetail
+import slothstream.tv.ui.SlothColors
+import slothstream.tv.ui.TitleFacts
+import slothstream.tv.ui.backdropKey
+import slothstream.tv.ui.sharedBetweenScreens
+import slothstream.tv.ui.titleKey
+
+/** Room for the focused title's name, facts and two lines of synopsis, so the rows do not jump as focus moves. */
+private val HERO_HEIGHT = 180.dp
+
+/** The focused title's name, facts and synopsis; blank until its details arrive. */
+@Composable
+internal fun HeroText(hero: TitleDetail?) {
+    Column(
+        modifier = Modifier
+            .height(HERO_HEIGHT)
+            .padding(top = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (hero == null) return@Column
+
+        Text(
+            modifier = Modifier.sharedBetweenScreens(titleKey(hero.summary)),
+            text = hero.summary.name,
+            style = MaterialTheme.typography.displaySmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        TitleFacts(hero)
+        Text(
+            modifier = Modifier.widthIn(max = 460.dp),
+            // TMDB synopses sometimes carry blank lines, which would spend one of the two lines on nothing.
+            text = hero.overview
+                .replace(Regex("\\s+"), " ")
+                .trim(),
+            style = MaterialTheme.typography.bodyLarge,
+            color = SlothColors.PaleBark.copy(alpha = 0.85f),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/**
+ * The focused title's backdrop in the top right, fading into the canopy toward the text and the rows. A new
+ * backdrop crossfades in slowly: the screen's one piece of motion that the user did not ask for.
+ */
+@Composable
+internal fun BoxScope.HeroBackdrop(
+    url: String?,
+    loadImage: suspend (String) -> ImageBitmap?,
+) {
+    Box(
+        modifier = Modifier
+            .align(Alignment.TopEnd)
+            .fillMaxWidth(0.66f)
+            .aspectRatio(16f / 9f),
+    ) {
+        Crossfade(
+            targetState = url,
+            animationSpec = tween(durationMillis = 700),
+        ) { backdropUrl ->
+            val backdrop by produceState<ImageBitmap?>(
+                initialValue = null,
+                key1 = backdropUrl,
+            ) {
+                value = backdropUrl?.let { loadImage(it) }
+            }
+            backdrop?.let { image ->
+                Image(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(if (backdropUrl != null) Modifier.sharedBetweenScreens(backdropKey(backdropUrl)) else Modifier),
+                    bitmap = image,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                )
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.horizontalGradient(
+                        0f to SlothColors.Canopy,
+                        0.35f to SlothColors.Canopy.copy(alpha = 0.7f),
+                        1f to Color.Transparent,
+                    ),
+                ),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0.4f to Color.Transparent,
+                        1f to SlothColors.Canopy,
+                    ),
+                ),
+        )
+    }
+}
