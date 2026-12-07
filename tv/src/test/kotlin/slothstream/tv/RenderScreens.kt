@@ -89,26 +89,33 @@ fun main(args: Array<String>) = runBlocking {
             )
         }
         episodes?.mapNotNull { it.stillUrl }?.forEach { api.image(it) }
-        render(
-            file = File(outputDirectory, "detail-${title.type.name.lowercase()}.png"),
-        ) {
-            DetailScreen(
-                state = DetailUiState.Loaded(
-                    detail = detail,
-                    selectedSeason = season,
-                    episodes = episodes?.let { EpisodesState.Loaded(it) },
-                ),
-                loadImage = api::image,
-                onPlayClicked = {},
-                onContinueClicked = {},
-                onMyListClicked = {},
-                onRetryClicked = {},
-                onSeasonClicked = {},
-                onEpisodeClicked = {},
-                onEpisodeFocusChanged = { _, _ -> },
-                onSeasonFocusChanged = { _, _ -> },
-                onTitleClicked = {},
-            )
+        // Down far enough to reach More like this: past the buttons, season tabs and episodes.
+        listOf(
+            "" to emptyList(),
+            "-scrolled" to List(3) { FocusDirection.Down },
+        ).forEach { (suffix, moves) ->
+            render(
+                moves = moves,
+                file = File(outputDirectory, "detail-${title.type.name.lowercase()}$suffix.png"),
+            ) {
+                DetailScreen(
+                    state = DetailUiState.Loaded(
+                        detail = detail,
+                        selectedSeason = season,
+                        episodes = episodes?.let { EpisodesState.Loaded(it) },
+                    ),
+                    loadImage = api::image,
+                    onPlayClicked = {},
+                    onContinueClicked = {},
+                    onMyListClicked = {},
+                    onRetryClicked = {},
+                    onSeasonClicked = {},
+                    onEpisodeClicked = {},
+                    onEpisodeFocusChanged = { _, _ -> },
+                    onSeasonFocusChanged = { _, _ -> },
+                    onTitleClicked = {},
+                )
+            }
         }
     }
 }

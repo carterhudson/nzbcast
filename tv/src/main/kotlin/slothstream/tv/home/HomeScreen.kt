@@ -1,5 +1,6 @@
 package slothstream.tv.home
 
+import slothstream.tv.ui.SnappingRows
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview

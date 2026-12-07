@@ -1,4 +1,4 @@
-package slothstream.tv.home
+package slothstream.tv.ui
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -28,12 +28,11 @@ import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
-import slothstream.tv.ui.SlothColors
 
 /**
- * The rows, scrolled a whole row at a time: the focused row's label sits at the top, so no poster is ever cut in
- * half there. The next row peeks in below, fading into the canopy. [content] puts the modifier it is given on each
- * row.
+ * Rows (or page sections), scrolled a whole row at a time: the focused row's top sits at the top, so nothing is
+ * ever cut in half there. The next row peeks in below, fading into the canopy. [content] puts the modifier it is
+ * given on each row. Home's rows and the detail page use it.
  */
 @Composable
 internal fun SnappingRows(

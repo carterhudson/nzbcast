@@ -14,8 +14,6 @@ import slothstream.tv.ui.SlothTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -31,6 +29,7 @@ import slothstream.shared.TitleSummary
 import slothstream.tv.home.TitleRow
 import slothstream.tv.ui.SCREEN_MARGIN
 import slothstream.tv.ui.SlothColors
+import slothstream.tv.ui.SnappingRows
 import slothstream.tv.ui.TitleFacts
 import slothstream.tv.ui.TvButton
 import slothstream.tv.ui.sharedBetweenScreens
@@ -69,108 +68,116 @@ fun DetailScreen(
                     )
                 }
 
-                Column(
+                // Two sections: the title with its episodes, which fills the screen, then More like this.
+                SnappingRows(
                     modifier = Modifier
-                        .verticalScroll(rememberScrollState())
+                        .fillMaxSize()
                         .padding(
                             start = SCREEN_MARGIN,
                             end = SCREEN_MARGIN,
                             top = 40.dp,
-                            bottom = 24.dp,
                         ),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
+                ) { sectionModifier ->
                     Column(
-                        modifier = Modifier.fillMaxWidth(0.55f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = sectionModifier.padding(bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        Text(
-                            modifier = Modifier.sharedBetweenScreens(titleKey(summary)),
-                            text = summary.name,
-                            style = MaterialTheme.typography.displaySmall,
-                        )
-                        if (detail != null) {
-                            TitleFacts(detail)
-                            detail.genres
-                                .take(3)
-                                .takeIf { it.isNotEmpty() }
-                                ?.let { genres ->
-                                    Text(
-                                        text = genres.joinToString(", "),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = SlothColors.Lichen,
-                                    )
-                                }
-                        }
-                    }
-
-                    when (state) {
-                        is DetailUiState.Loading -> Text("Loading…")
-                        is DetailUiState.Failed -> {
-                            Text(state.message)
-                            TvButton(
-                                modifier = Modifier.focusRequester(primaryAction),
-                                text = "Retry",
-                                onClick = onRetryClicked,
+                        Column(
+                            modifier = Modifier.fillMaxWidth(0.55f),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                modifier = Modifier.sharedBetweenScreens(titleKey(summary)),
+                                text = summary.name,
+                                style = MaterialTheme.typography.displaySmall,
                             )
-                        }
-                        is DetailUiState.Loaded -> {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(0.55f),
-                                verticalArrangement = Arrangement.spacedBy(16.dp),
-                            ) {
-                                ExpandableOverview(
-                                    text = state.detail.overview,
-                                    collapsedLines = if (state.selectedSeason == null) 5 else 3,
-                                )
-                                ActionButtons(
-                                    state = state,
-                                    primaryAction = primaryAction,
-                                    onPlayClicked = onPlayClicked,
-                                    onContinueClicked = onContinueClicked,
-                                    onMyListClicked = onMyListClicked,
-                                )
-                                // Episode status shows on its card; here only when that card is not on screen.
-                                statusText(state.playStatus)
-                                    ?.takeIf { !state.statusIsOnCard() }
-                                    ?.let { (text, failed) ->
+                            if (detail != null) {
+                                TitleFacts(detail)
+                                detail.genres
+                                    .take(3)
+                                    .takeIf { it.isNotEmpty() }
+                                    ?.let { genres ->
                                         Text(
-                                            text = text,
+                                            text = genres.joinToString(", "),
                                             style = MaterialTheme.typography.titleMedium,
-                                            color = if (failed) MaterialTheme.colorScheme.error else SlothColors.Lichen,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
+                                            color = SlothColors.Lichen,
                                         )
                                     }
                             }
+                        }
 
-                            if (state.selectedSeason != null && state.episodes != null) {
-                                EpisodesSection(
-                                    seasons = state.detail.seasons,
-                                    selectedSeason = state.selectedSeason,
-                                    episodes = state.episodes,
-                                    loadImage = loadImage,
-                                    // A Continue button takes first focus when there is one.
-                                    selectedSeasonFocus = primaryAction.takeIf { state.detail.resume == null },
-                                    playStatus = state.playStatus,
-                                    onSeasonClicked = onSeasonClicked,
-                                    onEpisodeClicked = onEpisodeClicked,
-                                    onEpisodeFocusChanged = onEpisodeFocusChanged,
-                                    onSeasonFocusChanged = onSeasonFocusChanged,
+                        when (state) {
+                            is DetailUiState.Loading -> Text("Loading…")
+                            is DetailUiState.Failed -> {
+                                Text(state.message)
+                                TvButton(
+                                    modifier = Modifier.focusRequester(primaryAction),
+                                    text = "Retry",
+                                    onClick = onRetryClicked,
                                 )
                             }
-                            // ponytail: movies only. A show's page already scrolls through its episodes; add the
-                            // row there too once the page snaps whole sections like Home's rows.
-                            if (state.selectedSeason == null && state.detail.similar.isNotEmpty()) {
-                                TitleRow(
-                                    label = "More like this",
-                                    titles = state.detail.similar,
-                                    loadPoster = loadImage,
-                                    onTitleClicked = onTitleClicked,
-                                )
+                            is DetailUiState.Loaded -> {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(0.55f),
+                                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                                ) {
+                                    ExpandableOverview(
+                                        text = state.detail.overview,
+                                        collapsedLines = if (state.selectedSeason == null) 5 else 3,
+                                    )
+                                    ActionButtons(
+                                        state = state,
+                                        primaryAction = primaryAction,
+                                        onPlayClicked = onPlayClicked,
+                                        onContinueClicked = onContinueClicked,
+                                        onMyListClicked = onMyListClicked,
+                                    )
+                                    // Episode status shows on its card; here only when that card is not on screen.
+                                    statusText(state.playStatus)
+                                        ?.takeIf { !state.statusIsOnCard() }
+                                        ?.let { (text, failed) ->
+                                            Text(
+                                                text = text,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = if (failed) MaterialTheme.colorScheme.error else SlothColors.Lichen,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                }
+
+                                if (state.selectedSeason != null && state.episodes != null) {
+                                    EpisodesSection(
+                                        seasons = state.detail.seasons,
+                                        selectedSeason = state.selectedSeason,
+                                        episodes = state.episodes,
+                                        loadImage = loadImage,
+                                        // A Continue button takes first focus when there is one.
+                                        selectedSeasonFocus = primaryAction.takeIf { state.detail.resume == null },
+                                        playStatus = state.playStatus,
+                                        onSeasonClicked = onSeasonClicked,
+                                        onEpisodeClicked = onEpisodeClicked,
+                                        onEpisodeFocusChanged = onEpisodeFocusChanged,
+                                        onSeasonFocusChanged = onSeasonFocusChanged,
+                                    )
+                                }
                             }
                         }
                     }
+
+                    (state as? DetailUiState.Loaded)
+                        ?.detail
+                        ?.similar
+                        ?.takeIf { it.isNotEmpty() }
+                        ?.let { similar ->
+                            TitleRow(
+                                modifier = sectionModifier,
+                                label = "More like this",
+                                titles = similar,
+                                loadPoster = loadImage,
+                                onTitleClicked = onTitleClicked,
+                            )
+                        }
                 }
             }
         }
