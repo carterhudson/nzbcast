@@ -127,6 +127,25 @@ function M.controls(state)
     return table.concat(events, "\n")
 end
 
+-- The Up next card in the bottom right: a focused button counting down, a bar draining with it, and how to stay.
+function M.up_next(state)
+    local events = {}
+    local label = string.format("Next episode in %d", math.max(0, math.ceil(state.up_next.remaining)))
+    local hint = "Back to keep watching"
+    local button_width = text_width("Next episode in 10", 32, true) + 64
+    local card_width = math.max(button_width, text_width(hint, 26)) + 64
+    local card_x, card_y = 1920 - MARGIN - card_width, 1080 - 96 - 196
+    local button_x = card_x + 32
+    table.insert(events, draw.box(card_x, card_y, card_width, 196, draw.canopy, "20", 20))
+    table.insert(events, draw.box(button_x, card_y + 32, card_width - 64, 72, draw.ochre, "00", 16))
+    table.insert(events, draw.text(button_x + 32, card_y + 68, label, 32, draw.canopy, 4, true))
+    local fraction = math.max(0, math.min(1, state.up_next.remaining / state.up_next.total))
+    table.insert(events, draw.box(button_x, card_y + 116, card_width - 64, 6, draw.lichen, "90", 3))
+    table.insert(events, draw.box(button_x, card_y + 116, (card_width - 64) * fraction, 6, draw.ochre, "00", 3))
+    table.insert(events, draw.text(button_x, card_y + 150, hint, 26, draw.lichen, 4))
+    return table.concat(events, "\n")
+end
+
 local PANEL_X = 1100
 local ROW_HEIGHT = 68
 local VISIBLE_ROWS = 11

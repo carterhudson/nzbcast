@@ -1,6 +1,7 @@
 -- SlothStream's on-screen controls. The TV app reads the controller and sends each press here:
 --   script-message-to slothstream_osd press <CONFIRM|BACK|UP|DOWN|LEFT|RIGHT|NORTH|WEST>
--- States: hidden (video only), controls (title, timeline, buttons), tracks (Audio & subtitles panel).
+-- States: hidden (video only), controls (title, timeline, buttons), tracks (Audio & subtitles panel),
+-- up_next (a countdown to the next episode once the credits start).
 local options = { next = false }
 require("mp.options").read_options(options, "slothstream_osd")
 
@@ -13,6 +14,9 @@ local NEXT_EPISODE_EXIT = 4
 local HIDE_AFTER_SECONDS = 5
 -- Scrubbing moves a marker; the seek happens once the presses stop, so the preview has time to show.
 local SCRUB_COMMIT_SECONDS = 1.5
+local UP_NEXT_SECONDS = 10
+-- Where the credits start when no chapter says: this long before the end.
+local CREDITS_FALLBACK_SECONDS = 30
 
 local overlay = mp.create_osd_overlay("ass-events")
 overlay.res_x, overlay.res_y = 1920, 1080
@@ -27,6 +31,8 @@ local state = {
     scrub = nil, -- seconds the marker is at while scrubbing
     buttons = {},
     tracks = nil,
+    up_next = nil, -- { remaining, total } while the countdown shows
+    up_next_dismissed = false, -- Back on the card: the credits play out, and the card stays away
 }
 
 local function update_buttons()
@@ -45,7 +51,13 @@ local function redraw()
         return
     end
     update_buttons()
-    overlay.data = state.mode == "tracks" and render.tracks(state) or render.controls(state)
+    if state.mode == "up_next" then
+        overlay.data = render.up_next(state)
+    elseif state.mode == "tracks" then
+        overlay.data = render.tracks(state)
+    else
+        overlay.data = render.controls(state)
+    end
     overlay:update()
 end
 
@@ -135,6 +147,10 @@ local function seek(seconds)
     commit_timer:resume()
 end
 
+local function play_next_episode()
+    mp.commandv("quit", NEXT_EPISODE_EXIT)
+end
+
 local function run_button()
     local id = state.buttons[state.button].id
     if id == "pause" then
@@ -142,7 +158,82 @@ local function run_button()
     elseif id == "tracks" then
         open_tracks("audio")
     elseif id == "next" then
-        mp.commandv("quit", NEXT_EPISODE_EXIT)
+        play_next_episode()
+    end
+end
+
+-- Seconds into the video where the credits start: the first chapter in the second half named like credits, or
+-- CREDITS_FALLBACK_SECONDS before the end. Never later than leaves the countdown time to finish.
+local credits_at = nil
+
+local function find_credits_start()
+    local duration = mp.get_property_number("duration", 0)
+    if duration <= 0 then
+        credits_at = nil
+        return
+    end
+    local latest = duration - UP_NEXT_SECONDS - 2
+    credits_at = math.max(0, math.min(latest, duration - CREDITS_FALLBACK_SECONDS))
+    for _, chapter in ipairs(mp.get_property_native("chapter-list") or {}) do
+        local title = (chapter.title or ""):lower()
+        local named = title:find("credit") or title:find("ending") or title:find("outro")
+            or title:find("%f[%w]ed%f[%W]")
+        if named and chapter.time >= duration / 2 then
+            credits_at = math.max(0, math.min(latest, chapter.time))
+            return
+        end
+    end
+end
+
+mp.observe_property("duration", "number", find_credits_start)
+mp.observe_property("chapter-list", "native", find_credits_start)
+
+-- Counts down once a second; a paused video holds the count.
+local countdown_timer = mp.add_periodic_timer(1, function()
+    if not state.up_next or state.paused then
+        return
+    end
+    state.up_next.remaining = state.up_next.remaining - 1
+    if state.up_next.remaining <= 0 then
+        play_next_episode()
+        return
+    end
+    redraw()
+end)
+countdown_timer:kill()
+
+local function show_up_next()
+    state.up_next = { remaining = UP_NEXT_SECONDS, total = UP_NEXT_SECONDS }
+    state.mode = "up_next"
+    countdown_timer:kill()
+    countdown_timer:resume()
+end
+
+local function close_up_next()
+    state.up_next = nil
+    countdown_timer:kill()
+    if state.mode == "up_next" then
+        state.mode = "hidden"
+    end
+end
+
+-- Shows the card when playback reaches the credits with nothing else on screen, and takes it away (and forgets a
+-- dismissal) when the viewer seeks back before them.
+local function check_credits(position)
+    if not options.next or not credits_at or not position then
+        return
+    end
+    if position < credits_at then
+        state.up_next_dismissed = false
+        if state.up_next then
+            close_up_next()
+            redraw()
+        end
+        return
+    end
+    if state.mode == "hidden" and not state.up_next_dismissed then
+        show_up_next()
+        redraw()
     end
 end
 
@@ -233,7 +324,24 @@ local TRACKS = {
     BACK = function() show_controls("buttons") end,
 }
 
-local HANDLERS = { hidden = HIDDEN, controls = CONTROLS, tracks = TRACKS }
+-- Confirm plays the next episode now; Back stays for the credits; anything else stays too, and does what it does
+-- with nothing on screen.
+local UP_NEXT = {
+    CONFIRM = play_next_episode,
+    BACK = function()
+        state.up_next_dismissed = true
+        close_up_next()
+    end,
+}
+for _, button in ipairs({ "UP", "DOWN", "LEFT", "RIGHT", "NORTH", "WEST" }) do
+    UP_NEXT[button] = function()
+        state.up_next_dismissed = true
+        close_up_next()
+        HIDDEN[button]()
+    end
+end
+
+local HANDLERS = { hidden = HIDDEN, controls = CONTROLS, tracks = TRACKS, up_next = UP_NEXT }
 
 mp.register_script_message("press", function(button)
     local handler = HANDLERS[state.mode][button]
@@ -275,8 +383,9 @@ mp.add_periodic_timer(10, function()
     end
 end)
 
--- Keeps the timeline moving while it shows.
-mp.observe_property("time-pos", "number", function()
+-- Keeps the timeline moving while it shows, and watches for the credits.
+mp.observe_property("time-pos", "number", function(_, position)
+    check_credits(position)
     if state.mode == "controls" then
         redraw()
     end

@@ -8,6 +8,9 @@ local steps = {
     { "controls-next", "RIGHT" },
     { "tracks-audio", "CONFIRM" },
     { "tracks-subtitles", "RIGHT", "DOWN" },
+    -- Back out to the video, then jump into the credits (the last 30 s of the 120 s clip).
+    { "credits", "BACK", "BACK", seek = 100 },
+    { "up-next" },
 }
 local index = 0
 mp.add_periodic_timer(0.6, function()
@@ -19,6 +22,9 @@ mp.add_periodic_timer(0.6, function()
     end
     for i = 2, #step do
         mp.commandv("script-message-to", "slothstream_osd", "press", step[i])
+    end
+    if step.seek then
+        mp.commandv("seek", step.seek, "absolute")
     end
     mp.add_timeout(0.2, function()
         mp.commandv("script-message-to", "slothstream_osd", "dump", out, step[1])
