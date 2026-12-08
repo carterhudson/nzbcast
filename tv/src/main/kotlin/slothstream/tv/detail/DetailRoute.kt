@@ -1,6 +1,5 @@
 package slothstream.tv.detail
 
-import slothstream.shared.PlayTarget
 import slothstream.tv.player.TrackPreferences
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -93,7 +92,7 @@ private suspend fun play(
         languageCodes = effect.languageCodes,
         // Audio and subtitles carry over from the last episode played, across releases and restarts.
         savedTracks = trackPreferences.get(titleKey),
-        hasNextEpisode = effect.target is PlayTarget.Episode,
+        hasNextEpisode = effect.hasNextEpisode,
         onTracks = {
             trackPreferences.save(
                 titleKey = titleKey,

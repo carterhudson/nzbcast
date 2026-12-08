@@ -59,6 +59,7 @@ class DetailPlayback(
                                 ?: StartPosition.AtSeconds(0.0),
                             anime = loaded.detail.anime,
                             languageCodes = result.languageCodes,
+                            hasNextEpisode = target is PlayTarget.Episode && loaded.detail.hasEpisodeAfter(target),
                         ),
                     )
                 }

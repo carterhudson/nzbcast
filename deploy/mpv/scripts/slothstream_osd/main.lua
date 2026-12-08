@@ -5,11 +5,15 @@ local options = { next = false }
 require("mp.options").read_options(options, "slothstream_osd")
 
 local render = require "render"
+local thumbnails = require "thumbnails"
 local tracks = require "tracks"
 
 -- Exit code the TV app reads as "play the next episode".
 local NEXT_EPISODE_EXIT = 4
 local HIDE_AFTER_SECONDS = 5
+-- Scrubbing moves a marker; the seek happens once the presses stop, so the preview has time to show.
+local SCRUB_COMMIT_SECONDS = 1.5
+local THUMBNAIL_DELAY_SECONDS = 0.2
 
 local overlay = mp.create_osd_overlay("ass-events")
 overlay.res_x, overlay.res_y = 1920, 1080
@@ -21,6 +25,7 @@ local state = {
     column = "audio", -- in tracks: audio or sub
     row = 1,
     paused = false,
+    scrub = nil, -- seconds the marker is at while scrubbing
     buttons = {},
     tracks = nil,
 }
@@ -47,14 +52,58 @@ end
 
 local hide_timer = mp.add_timeout(HIDE_AFTER_SECONDS, function()
     -- Paused, the controls stay up so the timeline is there to read.
-    if state.mode == "controls" and not state.paused then
+    if state.mode == "controls" and not state.paused and not state.scrub then
         state.mode = "hidden"
         redraw()
     end
 end)
 hide_timer:kill()
 
+local function end_scrub()
+    state.scrub = nil
+    thumbnails.hide()
+end
+
+local function commit_scrub()
+    if not state.scrub then
+        return
+    end
+    mp.commandv("seek", state.scrub, "absolute")
+    end_scrub()
+    redraw()
+end
+
+local commit_timer = mp.add_timeout(SCRUB_COMMIT_SECONDS, commit_scrub)
+commit_timer:kill()
+
+-- The preview's size in OSD pixels; headless renders have no OSD size, and are 1920 wide.
+local function preview_scale()
+    local osd = mp.get_property_native("osd-dimensions")
+    return ((osd and osd.w > 0) and osd.w or 1920) / 1920
+end
+
+local function show_thumbnail()
+    local duration = mp.get_property_number("duration", 0)
+    if not state.scrub or duration <= 0 then
+        return
+    end
+    thumbnails.request(state.scrub, function()
+        if state.scrub then
+            local x, y = render.thumbnail_rect(state.scrub / duration)
+            local scale = preview_scale()
+            thumbnails.show(x * scale, y * scale)
+        end
+    end)
+end
+
+local thumbnail_timer = mp.add_timeout(THUMBNAIL_DELAY_SECONDS, show_thumbnail)
+thumbnail_timer:kill()
+
 local function show_controls(focus)
+    -- Opens the stream for previews now, so they are quick by the time the viewer scrubs.
+    local _, _, width, height = render.thumbnail_rect(0)
+    local scale = preview_scale()
+    thumbnails.prepare(math.floor(width * scale), math.floor(height * scale))
     state.mode = "controls"
     state.focus = focus or state.focus
     hide_timer:kill()
@@ -66,6 +115,7 @@ local function focused_row_entries()
 end
 
 local function open_tracks(column)
+    commit_scrub()
     state.tracks = tracks.list()
     state.mode = "tracks"
     state.column = column or "audio"
@@ -78,7 +128,13 @@ local function open_tracks(column)
 end
 
 local function seek(seconds)
-    mp.commandv("seek", seconds)
+    local duration = mp.get_property_number("duration", 0)
+    local from = state.scrub or mp.get_property_number("time-pos", 0)
+    state.scrub = math.max(0, math.min(duration, from + seconds))
+    commit_timer:kill()
+    commit_timer:resume()
+    thumbnail_timer:kill()
+    thumbnail_timer:resume()
 end
 
 local function run_button()
@@ -114,7 +170,9 @@ local HIDDEN = {
 
 local CONTROLS = {
     CONFIRM = function()
-        if state.focus == "timeline" then
+        if state.scrub then
+            commit_scrub()
+        elseif state.focus == "timeline" then
             mp.command("cycle pause")
         else
             run_button()
@@ -135,10 +193,21 @@ local CONTROLS = {
         end
     end,
     UP = function() state.focus = "timeline" end,
-    DOWN = function() state.focus = "buttons" end,
+    DOWN = function()
+        commit_scrub()
+        state.focus = "buttons"
+    end,
     NORTH = function() open_tracks("sub") end,
     WEST = function() open_tracks("audio") end,
-    BACK = function() state.mode = "hidden" end,
+    BACK = function()
+        -- Backs out of a scrub first, leaving playback where it was.
+        if state.scrub then
+            commit_timer:kill()
+            end_scrub()
+        else
+            state.mode = "hidden"
+        end
+    end,
 }
 
 local TRACKS = {

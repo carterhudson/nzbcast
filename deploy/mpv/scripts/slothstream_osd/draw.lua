@@ -59,7 +59,7 @@ function M.text(x, y, text, size, color, align, bold)
     )
 end
 
--- Width of [text] at [size]; libass gives no metrics to scripts, so this is an estimate for the font's average glyph.
+-- Width of [text] at [size], estimated from the font's average glyph; for when libass cannot measure (no screen).
 function M.text_width(text, size)
     return #text * size * 0.47
 end

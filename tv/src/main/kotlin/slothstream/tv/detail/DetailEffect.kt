@@ -13,5 +13,7 @@ sealed interface DetailEffect {
         val start: StartPosition,
         val anime: Boolean,
         val languageCodes: List<String>,
+        /** Offers Next episode in the player's controls. */
+        val hasNextEpisode: Boolean,
     ) : DetailEffect
 }
