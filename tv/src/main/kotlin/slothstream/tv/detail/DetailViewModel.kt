@@ -181,6 +181,30 @@ class DetailViewModel(
     )
 
     /**
+     * Next episode in the player's controls: counts this episode as watched, then plays the one after it once the
+     * server's resume point has moved on.
+     */
+    fun onNextEpisodeRequested(
+        target: PlayTarget,
+        sourceId: String,
+        position: PlaybackPosition,
+    ) {
+        val finished = position.copy(positionSeconds = position.durationSeconds)
+        playback.onPlaybackEnded(
+            target = target,
+            sourceId = sourceId,
+            position = finished,
+            afterRefresh = {
+                offerUpNext(
+                    ended = target,
+                    position = finished,
+                )
+                onUpNextPlayClicked()
+            },
+        )
+    }
+
+    /**
      * The release stopped delivering mid-play: saves the position, then plays another release from there. The server
      * marks the stalled one failed, so it is not picked again.
      */

@@ -25,6 +25,9 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 private val POLL_INTERVAL = 5.seconds
 
+/** mpv's exit code when the viewer picks Next episode in the controls (slothstream_osd). */
+private const val NEXT_EPISODE_EXIT = 4
+
 /** How long the picture may stand still, unpaused, before the stream counts as dead. */
 private val STALL_LIMIT = 30.seconds
 
@@ -59,6 +62,7 @@ class AppLauncher(
         anime: Boolean,
         languageCodes: List<String>,
         savedTracks: TrackChoice?,
+        hasNextEpisode: Boolean,
         onProgress: (PlaybackPosition) -> Unit,
         onTracks: (TrackChoice) -> Unit,
     ): PlaybackEnd = coroutineScope {
@@ -87,7 +91,7 @@ class AppLauncher(
                 }
             }
         }
-        launch(
+        val exitCode = launch(
             command = listOf(
                 "mpv",
                 "--fs",
@@ -100,6 +104,7 @@ class AppLauncher(
                     language = languageCodes.joinToString(","),
                     saved = savedTracks,
                 ).toTypedArray(),
+                "--script-opts=slothstream_osd-next=${if (hasNextEpisode) "yes" else "no"}",
                 streamUrl,
             ),
             onStart = { player.active = true },
@@ -110,20 +115,23 @@ class AppLauncher(
         PlaybackEnd(
             position = lastPosition,
             stalled = stalled,
+            nextRequested = exitCode == NEXT_EPISODE_EXIT,
         )
     }
 
+    /** Runs [command] until it exits and returns its exit code; null if it could not start or another app is up. */
     private suspend fun launch(
         command: List<String>,
         onStart: () -> Unit,
         onExit: () -> Unit,
-    ) {
-        if (!running.compareAndSet(false, true)) return // another app is already in front
+    ): Int? {
+        if (!running.compareAndSet(false, true)) return null // another app is already in front
         onStart()
-        try {
+        return try {
             withContext(ioDispatcher) { ProcessBuilder(command).inheritIO().start().waitFor() }
         } catch (exception: IOException) {
             System.err.println("Could not start ${command.first()}: ${exception.message}")
+            null
         } finally {
             onExit()
             running.set(false)
