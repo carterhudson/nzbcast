@@ -157,6 +157,7 @@ private suspend fun <T> tmdbCall(block: suspend () -> T): Outcome<T> = try {
 
 private const val POSTER_BASE_URL = "https://image.tmdb.org/t/p/w342"
 private const val BACKDROP_BASE_URL = "https://image.tmdb.org/t/p/w1280"
+private const val LOGO_BASE_URL = "https://image.tmdb.org/t/p/w500"
 private const val STILL_BASE_URL = "https://image.tmdb.org/t/p/w300"
 
 internal fun TmdbEpisode.toEpisodeSummary() = EpisodeSummary(
@@ -207,6 +208,7 @@ internal fun TmdbDetail.toTitleDetail(
     genres = genres.map { it.name },
     anime = isAnime,
     backdropUrl = backdropPath?.let { "$BACKDROP_BASE_URL$it" },
+    logoUrl = images?.logoPath()?.let { "$LOGO_BASE_URL$it" },
     imdbId = externalIds?.imdbId,
     // A handful of votes says little, so TMDB's score shows only past that.
     ratings = ratings.copy(tmdbPercent = if (voteCount >= MIN_TMDB_VOTES) (voteAverage * 10).roundToInt() else null),

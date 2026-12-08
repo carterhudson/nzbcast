@@ -38,7 +38,6 @@ import slothstream.tv.ui.SnappingRows
 import slothstream.tv.ui.TitleFacts
 import slothstream.tv.ui.TvButton
 import slothstream.tv.ui.sharedBetweenScreens
-import slothstream.tv.ui.titleKey
 
 @Composable
 fun DetailScreen(
@@ -99,10 +98,10 @@ fun DetailScreen(
                             modifier = Modifier.fillMaxWidth(0.55f),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Text(
-                                modifier = Modifier.sharedBetweenScreens(titleKey(summary)),
-                                text = summary.name,
-                                style = MaterialTheme.typography.displaySmall,
+                            TitleHeading(
+                                summary = summary,
+                                logoUrl = detail?.logoUrl,
+                                loadImage = loadImage,
                             )
                             if (detail != null) {
                                 TitleFacts(

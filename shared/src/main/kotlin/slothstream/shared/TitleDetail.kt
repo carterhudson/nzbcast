@@ -9,6 +9,8 @@ data class TitleDetail(
     val runtimeMinutes: Int?,
     val genres: List<String>,
     val backdropUrl: String?,
+    /** The title's wordmark from TMDB, shown in place of its name; null when TMDB has none. */
+    val logoUrl: String? = null,
     val imdbId: String?,
     val ratings: Ratings,
     val seasons: List<SeasonSummary>,

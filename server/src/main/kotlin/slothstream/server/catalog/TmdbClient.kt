@@ -7,13 +7,14 @@ import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 
 /** Fetched with a title's detail in the same call: the IMDb id for ratings, and titles for "More like this". */
-private const val DETAIL_EXTRAS = "external_ids,recommendations"
+private const val DETAIL_EXTRAS = "external_ids,recommendations,images"
 
 class TmdbClient(private val http: HttpClient) {
     suspend fun trendingMovies(): TmdbPage = http.get("trending/movie/week").body()
@@ -29,14 +30,14 @@ class TmdbClient(private val http: HttpClient) {
 
     suspend fun search(query: String): TmdbPage = http.get("search/multi") { parameter("query", query) }.body()
 
-    suspend fun movie(id: Int): TmdbDetail = http.get("movie/$id") { parameter("append_to_response", DETAIL_EXTRAS) }.body()
+    suspend fun movie(id: Int): TmdbDetail = http.get("movie/$id") { detailExtras() }.body()
 
     suspend fun season(
         showId: Int,
         season: Int,
     ): TmdbSeasonDetail = http.get("tv/$showId/season/$season").body()
 
-    suspend fun show(id: Int): TmdbDetail = http.get("tv/$id") { parameter("append_to_response", DETAIL_EXTRAS) }.body()
+    suspend fun show(id: Int): TmdbDetail = http.get("tv/$id") { detailExtras() }.body()
 
     companion object {
         fun httpClient(
@@ -54,3 +55,9 @@ class TmdbClient(private val http: HttpClient) {
 }
 
 internal const val ANIMATION_GENRE_ID = 16
+
+private fun HttpRequestBuilder.detailExtras() {
+    parameter("append_to_response", DETAIL_EXTRAS)
+    // Images come back only in these languages; null is a logo without words in any language.
+    parameter("include_image_language", "en,null")
+}
