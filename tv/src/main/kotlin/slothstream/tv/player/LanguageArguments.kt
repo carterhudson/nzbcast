@@ -1,21 +1,24 @@
 package slothstream.tv.player
 
 /**
- * mpv's language options. Audio prefers the [saved] language, then the server's [language] (Japanese first for
- * anime). Subtitles follow [saved] when there is one; otherwise they stay off (mpv.conf) except forced ones, and
- * anime gets subtitles in [language].
+ * mpv's language options. A [saved] choice for the show comes first. Otherwise audio is in the chosen language and
+ * subtitles are off except forced ones (mpv.conf), or on when the settings say always; anime plays in Japanese with
+ * subtitles on.
  */
 internal fun languageArguments(
     anime: Boolean,
-    language: String,
+    languages: PlayerLanguages,
     saved: TrackChoice?,
 ): List<String> {
-    val audio = listOfNotNull(saved?.audioLanguage) + if (anime) listOf("ja", "jpn", language) else listOf(language)
+    val defaultAudio = if (anime) listOf("ja", "jpn") else languages.audioCodes
+    val audio = (listOfNotNull(saved?.audioLanguage) + defaultAudio + languages.audioCodes).distinct()
+    val subtitlesOn = anime || languages.subtitlesAlways
+    val subtitleCodes = languages.subtitleCodes.joinToString(",")
     val subtitles = when {
-        saved == null -> if (anime) "--slang=$language" else null
+        saved == null -> if (subtitlesOn) "--slang=$subtitleCodes" else null
         saved.subtitleLanguage != null -> "--slang=${saved.subtitleLanguage}"
-        // Turned off last time; only anime turns them on by default.
-        anime -> "--sid=no"
+        // Turned off last time, where the default would turn them on.
+        subtitlesOn -> "--sid=no"
         else -> null
     }
     return listOfNotNull(

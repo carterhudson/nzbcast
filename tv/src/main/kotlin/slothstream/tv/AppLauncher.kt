@@ -1,5 +1,6 @@
 package slothstream.tv
 
+import slothstream.tv.player.PlayerLanguages
 import slothstream.tv.moonlight.MoonlightTuner
 import java.io.File
 import kotlin.time.Duration
@@ -72,7 +73,7 @@ class AppLauncher(
         title: String,
         start: StartPosition,
         anime: Boolean,
-        languageCodes: List<String>,
+        languages: PlayerLanguages,
         savedTracks: TrackChoice?,
         hasNextEpisode: Boolean,
         onProgress: (PlaybackPosition) -> Unit,
@@ -113,7 +114,7 @@ class AppLauncher(
                 "--start=${start.mpvArgument()}",
                 *languageArguments(
                     anime = anime,
-                    language = languageCodes.joinToString(","),
+                    languages = languages,
                     saved = savedTracks,
                 ).toTypedArray(),
                 "--script-opts=slothstream_osd-next=${if (hasNextEpisode) "yes" else "no"}",

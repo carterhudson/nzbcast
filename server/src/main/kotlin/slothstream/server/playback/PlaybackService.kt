@@ -1,5 +1,6 @@
 package slothstream.server.playback
 
+import slothstream.server.sources.LanguagePreferences
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelChildren
@@ -10,7 +11,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import slothstream.server.Outcome
-import slothstream.server.sources.Language
 import slothstream.server.sources.SourceService
 import slothstream.server.usenet.Nzb
 import slothstream.server.usenet.UsenetOpenResult
@@ -40,7 +40,7 @@ private val POLL_INTERVAL = 1.seconds
 class PlaybackService(
     private val sources: SourceService,
     private val nzbDav: NzbDavClient,
-    private val language: Language,
+    private val languages: LanguagePreferences,
     private val usenet: UsenetStreamer?,
     private val streamBaseUrl: String,
 ) {
@@ -87,7 +87,9 @@ class PlaybackService(
             PlayResult.Started(
                 streamUrl = streamUrl,
                 source = source,
-                languageCodes = language.trackCodes,
+                languageCodes = languages.audio.trackCodes,
+                subtitleCodes = languages.subtitles.trackCodes,
+                subtitlesAlways = languages.subtitlesAlways,
             )
         } ?: PlayResult.Failed(
             reason = lastReason,

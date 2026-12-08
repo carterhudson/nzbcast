@@ -1,5 +1,6 @@
 package slothstream.tv.detail
 
+import slothstream.tv.player.PlayerLanguages
 import slothstream.shared.PlayTarget
 import slothstream.tv.player.StartPosition
 
@@ -12,7 +13,7 @@ sealed interface DetailEffect {
         val sourceId: String,
         val start: StartPosition,
         val anime: Boolean,
-        val languageCodes: List<String>,
+        val languages: PlayerLanguages,
         /** Offers Next episode in the player's controls. */
         val hasNextEpisode: Boolean,
     ) : DetailEffect

@@ -1,5 +1,6 @@
 package slothstream.tv.detail
 
+import slothstream.tv.player.PlayerLanguages
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
@@ -58,7 +59,11 @@ class DetailPlayback(
                             start = resume?.let { resumeStart(it, playedSourceId = result.source.id) }
                                 ?: StartPosition.AtSeconds(0.0),
                             anime = loaded.detail.anime,
-                            languageCodes = result.languageCodes,
+                            languages = PlayerLanguages(
+                                audioCodes = result.languageCodes,
+                                subtitleCodes = result.subtitleCodes,
+                                subtitlesAlways = result.subtitlesAlways,
+                            ),
                             hasNextEpisode = target is PlayTarget.Episode && loaded.detail.hasEpisodeAfter(target),
                         ),
                     )

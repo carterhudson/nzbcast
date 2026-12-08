@@ -86,7 +86,7 @@ fun appModule(settings: Settings) = module {
                 baseUrl = settings.newznabUrl,
                 apiKey = settings.newznabApiKey,
             ),
-            language = settings.language,
+            language = settings.languages.audio,
             failedReleases = get(),
         )
     }
@@ -117,7 +117,7 @@ fun appModule(settings: Settings) = module {
                 webDavUser = settings.nzbDavWebDavUser,
                 webDavPassword = settings.nzbDavWebDavPassword,
             ),
-            language = settings.language,
+            languages = settings.languages,
             usenet = getOrNull(),
             streamBaseUrl = "http://127.0.0.1:$SERVER_PORT",
         )

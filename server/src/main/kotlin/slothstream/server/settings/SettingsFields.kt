@@ -86,8 +86,25 @@ internal val FIELDS = listOf(
     ),
     Field(
         name = "SLOTHSTREAM_LANGUAGE",
-        label = "Language (audio, releases and anime subtitles)",
+        label = "Audio language",
         secret = false,
+        hint = "Also picks releases dubbed in it. Anime always plays in Japanese.",
         choices = Language.entries.map { it.code to it.label },
+    ),
+    Field(
+        name = "SLOTHSTREAM_SUBTITLE_LANGUAGE",
+        label = "Subtitle language",
+        secret = false,
+        hint = "Anime always shows subtitles in this language.",
+        choices = listOf("" to "Same as audio") + Language.entries.map { it.code to it.label },
+    ),
+    Field(
+        name = "SLOTHSTREAM_SUBTITLES",
+        label = "Subtitles",
+        secret = false,
+        choices = listOf(
+            "" to "Only for signs and other languages",
+            "always" to "Always",
+        ),
     ),
 )

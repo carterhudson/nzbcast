@@ -1,5 +1,6 @@
 package slothstream.server
 
+import slothstream.server.sources.LanguagePreferences
 import slothstream.server.sources.Language
 import slothstream.server.usenet.UsenetProvider
 import java.nio.file.Path
@@ -19,7 +20,7 @@ data class Settings(
     val nzbDavApiKey: String,
     val nzbDavWebDavUser: String,
     val nzbDavWebDavPassword: String,
-    val language: Language,
+    val languages: LanguagePreferences,
     /** Null until a provider is set; playback then goes through NzbDAV only. */
     val usenet: UsenetProvider?,
     val libraryFile: Path,
@@ -40,7 +41,17 @@ data class Settings(
                 nzbDavApiKey = required("NZBDAV_API_KEY"),
                 nzbDavWebDavUser = required("NZBDAV_WEBDAV_USER"),
                 nzbDavWebDavPassword = required("NZBDAV_WEBDAV_PASS"),
-                language = Language.fromCode(environment["SLOTHSTREAM_LANGUAGE"]),
+                languages = Language.fromCode(environment["SLOTHSTREAM_LANGUAGE"]).let { audio ->
+                    LanguagePreferences(
+                        audio = audio,
+                        // Blank follows the audio language.
+                        subtitles = environment["SLOTHSTREAM_SUBTITLE_LANGUAGE"]
+                            ?.takeIf { it.isNotBlank() }
+                            ?.let(Language::fromCode)
+                            ?: audio,
+                        subtitlesAlways = environment["SLOTHSTREAM_SUBTITLES"]?.trim() == "always",
+                    )
+                },
                 usenet = environment["USENET_HOST"]
                     ?.takeIf { it.isNotBlank() }
                     ?.let { host ->

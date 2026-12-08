@@ -10,8 +10,12 @@ sealed interface PlayResult {
     data class Started(
         val streamUrl: String,
         val source: Source,
-        /** The chosen language's track codes, for mpv's alang and slang. */
+        /** The audio language's track codes, for mpv's alang. */
         val languageCodes: List<String> = listOf("en", "eng"),
+        /** The subtitle language's track codes, for mpv's slang. */
+        val subtitleCodes: List<String> = languageCodes,
+        /** Subtitles on for everything, not only forced ones (anime has them on regardless). */
+        val subtitlesAlways: Boolean = false,
     ) : PlayResult
 
     @Serializable

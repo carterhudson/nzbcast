@@ -89,7 +89,7 @@ private suspend fun play(
         title = effect.title,
         start = effect.start,
         anime = effect.anime,
-        languageCodes = effect.languageCodes,
+        languages = effect.languages,
         // Audio and subtitles carry over from the last episode played, across releases and restarts.
         savedTracks = trackPreferences.get(titleKey),
         hasNextEpisode = effect.hasNextEpisode,
