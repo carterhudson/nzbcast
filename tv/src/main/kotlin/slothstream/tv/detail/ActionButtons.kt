@@ -15,8 +15,8 @@ import slothstream.tv.ui.SlothColors
 import slothstream.tv.ui.TvButton
 
 /**
- * Continue (when there is progress), Play (movies), and the My List toggle. Shows have no Play button: they play
- * from their episode cards. The first button takes [primaryAction].
+ * Resume (when there is progress) or Play (movies), Start over, the My List toggle, and Sources. Shows without
+ * progress have no Play button: they play from their episode cards. The first button takes [primaryAction].
  */
 @Composable
 internal fun ActionButtons(
@@ -24,7 +24,9 @@ internal fun ActionButtons(
     primaryAction: FocusRequester,
     onPlayClicked: () -> Unit,
     onContinueClicked: () -> Unit,
+    onStartOverClicked: () -> Unit,
     onMyListClicked: () -> Unit,
+    onSourcesClicked: () -> Unit,
 ) {
     val resume = state.detail.resume
     val isMovie = state.selectedSeason == null
@@ -33,13 +35,20 @@ internal fun ActionButtons(
             TvButton(
                 modifier = Modifier.focusRequester(primaryAction),
                 text = continueLabel(resume),
+                primary = true,
                 onClick = onContinueClicked,
             )
-        }
-        if (isMovie) {
+            if (resume.positionSeconds > 0) {
+                TvButton(
+                    text = "Start over",
+                    onClick = onStartOverClicked,
+                )
+            }
+        } else if (isMovie) {
             TvButton(
-                modifier = if (resume == null) Modifier.focusRequester(primaryAction) else Modifier,
-                text = if (resume == null) "Play" else "Start over",
+                modifier = Modifier.focusRequester(primaryAction),
+                text = "Play",
+                primary = true,
                 onClick = onPlayClicked,
             )
         }
@@ -47,6 +56,12 @@ internal fun ActionButtons(
             text = if (state.detail.inMyList) "✓ My List" else "+ My List",
             onClick = onMyListClicked,
         )
+        if (resume != null || isMovie) {
+            TvButton(
+                text = "Sources",
+                onClick = onSourcesClicked,
+            )
+        }
     }
     if (state.detail.watched) {
         Text(

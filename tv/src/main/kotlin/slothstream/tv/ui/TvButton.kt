@@ -1,6 +1,7 @@
 package slothstream.tv.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -29,24 +30,32 @@ fun TvButton(
     modifier: Modifier = Modifier,
     text: String,
     quiet: Boolean = false,
+    /** The screen's main action: filled with the accent even unfocused, and ringed when focused. */
+    primary: Boolean = false,
     onClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
 
     val background = when {
-        focused -> SlothColors.Accent
+        focused || primary -> SlothColors.Accent
         quiet -> Color.Transparent
         else -> SlothColors.Raised
     }
     val textColor = when {
-        focused -> SlothColors.Background
+        focused || primary -> SlothColors.Background
         quiet -> SlothColors.Muted
         else -> SlothColors.Text
     }
 
     Box(
         modifier = modifier
+            .border(
+                width = 2.dp,
+                color = if (primary && focused) SlothColors.Text else Color.Transparent,
+                shape = ButtonShape,
+            )
+            .padding(3.dp)
             .clip(ButtonShape)
             .background(background)
             .clickable(
@@ -64,6 +73,8 @@ fun TvButton(
             text = text,
             style = MaterialTheme.typography.titleMedium,
             color = textColor,
+            maxLines = 1,
+            softWrap = false,
         )
     }
 }

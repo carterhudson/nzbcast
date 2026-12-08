@@ -46,6 +46,8 @@ fun DetailScreen(
     loadImage: suspend (String) -> ImageBitmap?,
     onPlayClicked: () -> Unit,
     onContinueClicked: () -> Unit,
+    onStartOverClicked: () -> Unit,
+    onSourcesClicked: () -> Unit,
     onMyListClicked: () -> Unit,
     onRetryClicked: () -> Unit,
     onSeasonClicked: (Int) -> Unit,
@@ -132,21 +134,24 @@ fun DetailScreen(
                                 )
                             }
                             is DetailUiState.Loaded -> {
+                                // Only the overview keeps to the left of the backdrop; the buttons take the width they need.
                                 Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth(0.55f)
-                                        .fadeWithScreen(),
+                                    modifier = Modifier.fadeWithScreen(),
                                     verticalArrangement = Arrangement.spacedBy(16.dp),
                                 ) {
-                                    ExpandableOverview(
-                                        text = state.detail.overview,
-                                        collapsedLines = if (state.selectedSeason == null) 5 else 3,
-                                    )
+                                    Box(modifier = Modifier.fillMaxWidth(0.55f)) {
+                                        ExpandableOverview(
+                                            text = state.detail.overview,
+                                            collapsedLines = if (state.selectedSeason == null) 5 else 3,
+                                        )
+                                    }
                                     ActionButtons(
                                         state = state,
                                         primaryAction = primaryAction,
                                         onPlayClicked = onPlayClicked,
                                         onContinueClicked = onContinueClicked,
+                                        onStartOverClicked = onStartOverClicked,
+                                        onSourcesClicked = onSourcesClicked,
                                         onMyListClicked = onMyListClicked,
                                     )
                                     // Episode status shows on its card; here only when that card is not on screen.
@@ -240,6 +245,8 @@ private fun DetailScreenPreview() {
         loadImage = { null },
         onPlayClicked = {},
         onContinueClicked = {},
+        onStartOverClicked = {},
+        onSourcesClicked = {},
         onMyListClicked = {},
         onRetryClicked = {},
         onSeasonClicked = {},

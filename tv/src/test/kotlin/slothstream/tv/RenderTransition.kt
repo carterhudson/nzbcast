@@ -55,6 +55,8 @@ internal fun renderTransition(
                     loadImage = api::image,
                     onPlayClicked = {},
                     onContinueClicked = {},
+                    onStartOverClicked = {},
+                    onSourcesClicked = {},
                     onMyListClicked = {},
                     onRetryClicked = {},
                     onSeasonClicked = {},

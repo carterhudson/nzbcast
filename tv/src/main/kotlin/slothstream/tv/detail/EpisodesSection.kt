@@ -1,5 +1,14 @@
 package slothstream.tv.detail
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedVisibility
 import slothstream.tv.ui.LoadingIndicator
 import slothstream.tv.ui.focusGrow
 import slothstream.tv.ui.rememberImage
@@ -77,6 +86,15 @@ fun EpisodesSection(
                 onFocusChanged = { onSeasonFocusChanged(season.number, it) },
             )
         }
+        seasons.firstOrNull { it.number == selectedSeason }
+            ?.takeIf { it.episodeCount > 0 && it.watchedEpisodeCount > 0 }
+            ?.let { season ->
+                Text(
+                    text = "${minOf(season.watchedEpisodeCount, season.episodeCount)} of ${season.episodeCount} watched",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = SlothColors.Muted,
+                )
+            }
         when (episodes) {
             EpisodesState.Loading -> LoadingIndicator()
             is EpisodesState.Failed -> Text(episodes.message)
@@ -174,6 +192,23 @@ private fun EpisodeCard(
                         .background(SlothColors.Accent),
                 )
             }
+            if (episode.watchedFraction >= 1.0) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp)
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .background(SlothColors.Background),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "✓",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = SlothColors.Accent,
+                    )
+                }
+            }
             if (status is PlayStatus.Finding) {
                 Box(
                     modifier = Modifier
@@ -186,12 +221,37 @@ private fun EpisodeCard(
             }
         }
         Text(
-            text = (if (episode.watchedFraction >= 1.0) "✓ " else "") + "${episode.number}. ${episode.name}",
+            text = "${episode.number}. ${episode.name}",
             style = MaterialTheme.typography.titleSmall,
             color = if (focused) SlothColors.Text else SlothColors.Muted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        // Only the focused episode says more, so the row stays a row of pictures.
+        AnimatedVisibility(
+            visible = focused,
+            enter = fadeIn(tween(200)) + expandVertically(tween(200)),
+            exit = fadeOut(tween(150)) + shrinkVertically(tween(150)),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                episode.runtimeMinutes?.let { minutes ->
+                    Text(
+                        text = "$minutes min",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SlothColors.Muted,
+                    )
+                }
+                if (episode.overview.isNotBlank()) {
+                    Text(
+                        text = episode.overview,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SlothColors.Muted,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
         status?.let(::failureText)?.let {
             Text(
                 text = it,

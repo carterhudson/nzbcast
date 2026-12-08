@@ -25,23 +25,24 @@ fun DetailRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
+    val openSources = {
+        viewModel.sourcesTarget()?.let { (target, label) ->
+            navigator.goTo(
+                Screen.Sources(
+                    title = screen.title,
+                    target = target,
+                    label = label,
+                ),
+            )
+        }
+    }
     ScreenShortcut(
         shortcuts = shortcuts,
         key = viewModel,
     ) { button ->
         when (button) {
             PadButton.CONFIRM_HELD -> true.also { viewModel.onToggleWatchedPressed() }
-            PadButton.WEST -> true.also {
-                viewModel.sourcesTarget()?.let { (target, label) ->
-                    navigator.goTo(
-                        Screen.Sources(
-                            title = screen.title,
-                            target = target,
-                            label = label,
-                        ),
-                    )
-                }
-            }
+            PadButton.WEST -> true.also { openSources() }
             else -> false
         }
     }
@@ -64,6 +65,8 @@ fun DetailRoute(
         loadImage = api::image,
         onPlayClicked = viewModel::onPlayClicked,
         onContinueClicked = viewModel::onContinueClicked,
+        onStartOverClicked = viewModel::onStartOverClicked,
+        onSourcesClicked = { openSources() },
         onMyListClicked = viewModel::onMyListClicked,
         onRetryClicked = viewModel::onRetryClicked,
         onSeasonClicked = viewModel::onSeasonClicked,

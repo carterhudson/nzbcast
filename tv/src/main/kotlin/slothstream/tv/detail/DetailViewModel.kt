@@ -73,6 +73,17 @@ class DetailViewModel(
         )
     }
 
+    /** Plays the title from 0:00: the episode the viewer is on, or the movie. */
+    fun onStartOverClicked() {
+        val detail = (mutableState.value as? DetailUiState.Loaded)?.detail ?: return
+        val target = detail.resume?.target ?: PlayTarget.Movie(detail.summary.tmdbId)
+        play(
+            target = target,
+            label = playerLabel(detail, target),
+            resume = null,
+        )
+    }
+
     fun onContinueClicked() {
         val detail = (mutableState.value as? DetailUiState.Loaded)?.detail ?: return
         val resume = detail.resume ?: return
