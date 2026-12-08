@@ -3,7 +3,8 @@
 set -euo pipefail
 HOST=${1:-kiosk@192.168.4.141}
 cd "$(dirname "$0")"
-./gradlew -q :server:installDist :tv:dist
+# `./gradlew deploy` builds first and sets SKIP_BUILD, so Gradle is not started again from inside itself.
+[ -n "${SKIP_BUILD:-}" ] || ./gradlew -q :server:installDist :tv:dist
 ssh "$HOST" 'mkdir -p slothstream'
 rsync -a --delete server/build/install/server/ "$HOST:slothstream/server/"
 rsync -a --delete tv/build/dist/ "$HOST:slothstream/tv/"
