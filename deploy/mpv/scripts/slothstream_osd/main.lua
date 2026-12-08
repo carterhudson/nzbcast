@@ -13,7 +13,6 @@ local NEXT_EPISODE_EXIT = 4
 local HIDE_AFTER_SECONDS = 5
 -- Scrubbing moves a marker; the seek happens once the presses stop, so the preview has time to show.
 local SCRUB_COMMIT_SECONDS = 1.5
-local THUMBNAIL_DELAY_SECONDS = 0.2
 
 local overlay = mp.create_osd_overlay("ass-events")
 overlay.res_x, overlay.res_y = 1920, 1080
@@ -82,22 +81,23 @@ local function preview_scale()
     return ((osd and osd.w > 0) and osd.w or 1920) / 1920
 end
 
-local function show_thumbnail()
+-- Puts the preview over the marker, and asks for the frame there. Every press asks: the helper answers in
+-- ~0.5 s, and a newer request replaces an older one, so holding a direction still shows frames along the way.
+local function update_thumbnail()
     local duration = mp.get_property_number("duration", 0)
     if not state.scrub or duration <= 0 then
         return
     end
-    thumbnails.request(state.scrub, function()
+    local function place()
         if state.scrub then
             local x, y = render.thumbnail_rect(state.scrub / duration)
             local scale = preview_scale()
             thumbnails.show(x * scale, y * scale)
         end
-    end)
+    end
+    place()
+    thumbnails.request(state.scrub, place)
 end
-
-local thumbnail_timer = mp.add_timeout(THUMBNAIL_DELAY_SECONDS, show_thumbnail)
-thumbnail_timer:kill()
 
 local function show_controls(focus)
     -- Opens the stream for previews now, so they are quick by the time the viewer scrubs.
@@ -133,8 +133,6 @@ local function seek(seconds)
     state.scrub = math.max(0, math.min(duration, from + seconds))
     commit_timer:kill()
     commit_timer:resume()
-    thumbnail_timer:kill()
-    thumbnail_timer:resume()
 end
 
 local function run_button()
@@ -243,6 +241,9 @@ mp.register_script_message("press", function(button)
         return
     end
     handler()
+    if state.scrub then
+        update_thumbnail()
+    end
     if state.mode == "controls" then
         -- Any press keeps the controls up a while longer.
         hide_timer:kill()

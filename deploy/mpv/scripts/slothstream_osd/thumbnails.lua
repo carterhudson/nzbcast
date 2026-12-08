@@ -9,6 +9,9 @@ local OVERLAY_ID = 7
 local DIRECTORY = os.getenv("XDG_RUNTIME_DIR") or "/tmp"
 local FILE = DIRECTORY .. "/slothstream-preview.bgra"
 local SOCKET = DIRECTORY .. "/slothstream-preview.sock"
+-- The frame on screen, copied from FILE: FILE is deleted before each seek, and the overlay is re-added from this
+-- copy whenever the marker moves.
+local SHOWN = DIRECTORY .. "/slothstream-preview-shown.bgra"
 local POLL_SECONDS = 0.05
 local GIVE_UP_SECONDS = 10
 
@@ -19,6 +22,7 @@ local helper = nil -- the running helper's async command
 local width, height = 0, 0
 local wanted = nil -- { seconds, on_ready, sent, since }
 local poller = nil
+local has_frame = false
 
 local function frame_ready()
     local info = utils.file_info(FILE)
@@ -45,6 +49,12 @@ local function poll()
             wanted.sent = true
         end
     elseif frame_ready() then
+        local source, copy = io.open(FILE, "rb"), io.open(SHOWN, "wb")
+        copy:write(source:read("*a"))
+        source:close()
+        copy:close()
+        has_frame = true
+        mp.msg.debug(string.format("Preview frame for %.0f s", wanted.seconds))
         local on_ready = wanted.on_ready
         wanted = nil
         poller:kill()
@@ -98,13 +108,19 @@ function M.request(seconds, on_ready)
     poller:resume()
 end
 
--- Shows the last frame at OSD pixel position [x], [y].
+-- Shows the latest frame at OSD pixel position [x], [y]; also moves it there while the next one is on its way.
 function M.show(x, y)
-    mp.commandv("overlay-add", OVERLAY_ID, math.floor(x), math.floor(y), FILE, 0, "bgra", width, height, width * 4)
+    if not has_frame then
+        return
+    end
+    mp.msg.debug(string.format("Preview at %d, %d", x, y))
+    mp.commandv("overlay-add", OVERLAY_ID, math.floor(x), math.floor(y), SHOWN, 0, "bgra", width, height, width * 4)
 end
 
+-- Clears the frame too, so the next scrub does not open on this one's picture.
 function M.hide()
     wanted = nil
+    has_frame = false
     mp.commandv("overlay-remove", OVERLAY_ID)
 end
 
@@ -113,6 +129,7 @@ mp.register_event("shutdown", function()
         mp.abort_async_command(helper)
     end
     os.remove(FILE)
+    os.remove(SHOWN)
     os.remove(SOCKET)
 end)
 
