@@ -1,5 +1,6 @@
 package slothstream.tv.sources
 
+import slothstream.tv.ui.LoadingIndicator
 import slothstream.tv.ui.SlothColors
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.foundation.BorderStroke
@@ -60,7 +61,7 @@ fun SourcesScreen(
                     style = MaterialTheme.typography.headlineMedium,
                 )
                 when (state) {
-                    SourcesUiState.Loading -> Text("Searching the indexer…")
+                    SourcesUiState.Loading -> LoadingIndicator()
                     is SourcesUiState.Failed -> {
                         Text(state.message)
                         TvButton(

@@ -1,5 +1,6 @@
 package slothstream.tv.home
 
+import slothstream.tv.ui.LoadingIndicator
 import slothstream.tv.ui.SnappingRows
 import slothstream.tv.ui.SlothColors
 import slothstream.tv.ui.slideWithScreen
@@ -98,10 +99,8 @@ fun HomeScreen(
                     )
 
                     when (state) {
-                        HomeUiState.Loading -> Text(
+                        HomeUiState.Loading -> LoadingIndicator(
                             modifier = Modifier.padding(top = 32.dp),
-                            text = "Loading…",
-                            style = MaterialTheme.typography.headlineSmall,
                         )
                         is HomeUiState.Failed -> Column(
                             modifier = Modifier.padding(top = 32.dp),

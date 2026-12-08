@@ -1,5 +1,6 @@
 package slothstream.tv.detail
 
+import slothstream.tv.ui.LoadingIndicator
 import slothstream.tv.ui.rememberImage
 import slothstream.tv.ui.focusRing
 import androidx.compose.ui.focus.onFocusChanged
@@ -77,7 +78,7 @@ fun EpisodesSection(
             )
         }
         when (episodes) {
-            EpisodesState.Loading -> Text("Loading episodes…")
+            EpisodesState.Loading -> LoadingIndicator()
             is EpisodesState.Failed -> Text(episodes.message)
             is EpisodesState.Loaded -> TvRow(
                 items = episodes.episodes,
@@ -87,7 +88,7 @@ fun EpisodesSection(
             ) { episode ->
                 EpisodeCard(
                     episode = episode,
-                    status = statusText(playStatus)?.takeIf { playStatus.isFor(episode) },
+                    status = playStatus.takeIf { it.isFor(episode) },
                     loadImage = loadImage,
                     onClick = { onEpisodeClicked(episode) },
                     onFocusChanged = { onEpisodeFocusChanged(episode, it) },
@@ -119,7 +120,7 @@ private fun SeasonTab(
 @Composable
 private fun EpisodeCard(
     episode: EpisodeSummary,
-    status: Pair<String, Boolean>?,
+    status: PlayStatus?,
     loadImage: suspend (String) -> ImageBitmap?,
     onClick: () -> Unit,
     onFocusChanged: (Boolean) -> Unit,
@@ -170,6 +171,16 @@ private fun EpisodeCard(
                         .background(SlothColors.Ochre),
                 )
             }
+            if (status is PlayStatus.Finding) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(SlothColors.Canopy.copy(alpha = 0.6f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    LoadingIndicator(size = 28.dp)
+                }
+            }
         }
         Text(
             text = (if (episode.watchedFraction >= 1.0) "✓ " else "") + "${episode.number}. ${episode.name}",
@@ -178,11 +189,11 @@ private fun EpisodeCard(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        status?.let { (text, failed) ->
+        status?.let(::failureText)?.let {
             Text(
-                text = text,
+                text = it,
                 style = MaterialTheme.typography.bodySmall,
-                color = if (failed) MaterialTheme.colorScheme.error else SlothColors.Lichen,
+                color = MaterialTheme.colorScheme.error,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )

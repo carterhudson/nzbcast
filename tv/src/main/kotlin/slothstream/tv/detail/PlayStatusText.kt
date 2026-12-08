@@ -2,12 +2,8 @@ package slothstream.tv.detail
 
 import slothstream.shared.PlayTarget
 
-/** The status line for [status] and whether it is a failure; null when idle. */
-internal fun statusText(status: PlayStatus): Pair<String, Boolean>? = when (status) {
-    PlayStatus.Idle -> null
-    is PlayStatus.Finding -> "Finding a source…" to false
-    is PlayStatus.Failed -> status.message to true
-}
+/** Why playing failed; null while idle or still finding a source, which shows as a spinner. */
+internal fun failureText(status: PlayStatus): String? = (status as? PlayStatus.Failed)?.message
 
 /** True when the status belongs to an episode of the season on screen, whose card shows it. */
 internal fun DetailUiState.Loaded.statusIsOnCard(): Boolean {

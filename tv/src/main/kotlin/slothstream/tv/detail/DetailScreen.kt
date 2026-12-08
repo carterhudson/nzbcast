@@ -1,5 +1,6 @@
 package slothstream.tv.detail
 
+import slothstream.tv.ui.LoadingIndicator
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -121,7 +122,7 @@ fun DetailScreen(
                         }
 
                         when (state) {
-                            is DetailUiState.Loading -> Text("Loading…")
+                            is DetailUiState.Loading -> LoadingIndicator()
                             is DetailUiState.Failed -> {
                                 Text(state.message)
                                 TvButton(
@@ -149,17 +150,18 @@ fun DetailScreen(
                                         onMyListClicked = onMyListClicked,
                                     )
                                     // Episode status shows on its card; here only when that card is not on screen.
-                                    statusText(state.playStatus)
-                                        ?.takeIf { !state.statusIsOnCard() }
-                                        ?.let { (text, failed) ->
+                                    if (!state.statusIsOnCard()) {
+                                        if (state.playStatus is PlayStatus.Finding) LoadingIndicator()
+                                        failureText(state.playStatus)?.let {
                                             Text(
-                                                text = text,
+                                                text = it,
                                                 style = MaterialTheme.typography.titleMedium,
-                                                color = if (failed) MaterialTheme.colorScheme.error else SlothColors.Lichen,
+                                                color = MaterialTheme.colorScheme.error,
                                                 maxLines = 2,
                                                 overflow = TextOverflow.Ellipsis,
                                             )
                                         }
+                                    }
                                 }
 
                                 if (state.selectedSeason != null && state.episodes != null) {

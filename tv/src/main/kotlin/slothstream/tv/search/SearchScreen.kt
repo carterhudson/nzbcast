@@ -1,5 +1,6 @@
 package slothstream.tv.search
 
+import slothstream.tv.ui.LoadingIndicator
 import slothstream.tv.ui.SlothColors
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.foundation.BorderStroke
@@ -98,7 +99,7 @@ fun SearchScreen(
                 }
                 when (val results = state.results) {
                     SearchResults.Empty -> Unit
-                    SearchResults.Loading -> Text("Searching…")
+                    SearchResults.Loading -> LoadingIndicator()
                     is SearchResults.Failed -> Text(results.message)
                     is SearchResults.Found -> if (results.titles.isEmpty()) {
                         Text("No matches")
