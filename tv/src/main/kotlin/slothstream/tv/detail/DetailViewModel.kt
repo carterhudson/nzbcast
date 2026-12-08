@@ -180,6 +180,34 @@ class DetailViewModel(
         },
     )
 
+    /**
+     * The release stopped delivering mid-play: saves the position, then plays another release from there. The server
+     * marks the stalled one failed, so it is not picked again.
+     */
+    fun onPlaybackStalled(
+        target: PlayTarget,
+        sourceId: String,
+        label: String,
+        position: PlaybackPosition,
+    ) {
+        onPlaybackProgress(
+            target = target,
+            sourceId = sourceId,
+            position = position,
+        )
+        play(
+            target = target,
+            label = label,
+            resume = ResumePoint(
+                target = target,
+                positionSeconds = position.positionSeconds,
+                durationSeconds = position.durationSeconds,
+                sourceId = sourceId,
+            ),
+            failedSourceId = sourceId,
+        )
+    }
+
     fun onUpNextPlayClicked() {
         if ((mutableState.value as? DetailUiState.Loaded)?.upNext == null) return
         onContinueClicked()
@@ -225,6 +253,7 @@ class DetailViewModel(
         label: String,
         resume: ResumePoint?,
         sourceId: String? = null,
+        failedSourceId: String? = null,
     ) {
         setUpNext(null)
         playback.play(
@@ -232,6 +261,7 @@ class DetailViewModel(
             label = label,
             resume = resume,
             sourceId = sourceId,
+            failedSourceId = failedSourceId,
         )
     }
 

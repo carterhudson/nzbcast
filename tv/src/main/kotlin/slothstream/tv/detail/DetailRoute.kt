@@ -84,7 +84,7 @@ private suspend fun play(
     viewModel: DetailViewModel,
     launcher: AppLauncher,
 ) {
-    val stoppedAt = launcher.launchPlayer(
+    val end = launcher.launchPlayer(
         streamUrl = effect.streamUrl,
         title = effect.title,
         start = effect.start,
@@ -105,11 +105,21 @@ private suspend fun play(
                 position = position,
             )
         },
-    ) ?: return
-
-    viewModel.onPlaybackEnded(
-        target = effect.target,
-        sourceId = effect.sourceId,
-        position = stoppedAt,
     )
+    val stoppedAt = end.position ?: return
+
+    if (end.stalled) {
+        viewModel.onPlaybackStalled(
+            target = effect.target,
+            sourceId = effect.sourceId,
+            label = effect.title,
+            position = stoppedAt,
+        )
+    } else {
+        viewModel.onPlaybackEnded(
+            target = effect.target,
+            sourceId = effect.sourceId,
+            position = stoppedAt,
+        )
+    }
 }

@@ -109,6 +109,7 @@ class ServerApi(
         target: PlayTarget,
         preferredSourceId: String?,
         sourceId: String? = null,
+        failedSourceId: String? = null,
     ): PlayResult = http.post("/play") {
         contentType(ContentType.Application.Json)
         setBody(
@@ -116,6 +117,7 @@ class ServerApi(
                 target = target,
                 sourceId = sourceId,
                 preferredSourceId = preferredSourceId,
+                failedSourceId = failedSourceId,
             ),
         )
     }.body()

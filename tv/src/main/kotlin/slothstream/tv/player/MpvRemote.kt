@@ -123,6 +123,14 @@ class MpvRemote(
         }
     }
 
+    /** True when mpv is paused by the viewer; null when mpv is not answering. */
+    suspend fun isPaused(): Boolean? = properties(listOf("pause"))
+        ?.get("pause")
+        ?.jsonPrimitive
+        ?.booleanOrNull
+
+    suspend fun quit() = send(listOf("quit"))
+
     private suspend fun send(command: List<Any>) = withContext(ioDispatcher) {
         val message = buildJsonObject {
             put("command", JsonArray(command.map { if (it is Number) JsonPrimitive(it) else JsonPrimitive(it.toString()) }))

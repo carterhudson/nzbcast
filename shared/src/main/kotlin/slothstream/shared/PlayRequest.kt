@@ -11,4 +11,6 @@ data class PlayRequest(
     val target: PlayTarget,
     val sourceId: String? = null,
     val preferredSourceId: String? = null,
+    /** A release that stopped delivering mid-play; marked failed before another is chosen. */
+    val failedSourceId: String? = null,
 )

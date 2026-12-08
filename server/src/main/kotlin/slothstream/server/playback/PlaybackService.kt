@@ -50,6 +50,7 @@ class PlaybackService(
      * [SEARCH_BUDGET] runs out or [MAX_ATTEMPTS] releases have failed.
      */
     suspend fun play(request: PlayRequest): PlayResult {
+        request.failedSourceId?.let { sources.markFailed(it) }
         val ranked = when (val outcome = sources.sources(request.target)) {
             is Outcome.Ok -> outcome.value
             is Outcome.Unavailable -> return PlayResult.Failed(

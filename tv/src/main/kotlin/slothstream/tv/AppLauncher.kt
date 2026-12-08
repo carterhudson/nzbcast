@@ -1,5 +1,7 @@
 package slothstream.tv
 
+import kotlin.time.Duration
+import slothstream.tv.player.PlaybackEnd
 import slothstream.tv.player.languageArguments
 import slothstream.tv.player.TrackChoice
 import kotlinx.coroutines.CoroutineDispatcher
@@ -21,6 +23,11 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Starts full-screen apps on top of the TV app. cage shows the newest window, so the TV app
  * comes back on its own when the launched app exits.
  */
+private val POLL_INTERVAL = 5.seconds
+
+/** How long the picture may stand still, unpaused, before the stream counts as dead. */
+private val STALL_LIMIT = 30.seconds
+
 class AppLauncher(
     private val gamepad: GamepadReader,
     private val player: MpvRemote,
@@ -42,8 +49,7 @@ class AppLauncher(
     )
 
     /**
-     * Plays [streamUrl] from [start] and returns where playback stopped, or null if mpv never reported a
-     * position. Each position polled along the way goes to [onProgress], so a crash or power cut loses only seconds.
+     * Plays [streamUrl] from [start] and returns how it ended: where it stopped, and whether the stream stalled. Each position polled along the way goes to [onProgress], so a crash or power cut loses only seconds.
      * The app keeps the controller and forwards presses to mpv over IPC (see MpvRemote).
      */
     suspend fun launchPlayer(
@@ -55,17 +61,30 @@ class AppLauncher(
         savedTracks: TrackChoice?,
         onProgress: (PlaybackPosition) -> Unit,
         onTracks: (TrackChoice) -> Unit,
-    ): PlaybackPosition? = coroutineScope {
+    ): PlaybackEnd = coroutineScope {
         var lastPosition: PlaybackPosition? = null
         var lastTracks: TrackChoice? = null
+        var stalledFor = Duration.ZERO
+        var stalled = false
         val poller = launch {
             while (true) {
-                delay(5.seconds)
-                player.position()?.let { position ->
-                    lastPosition = position
-                    onProgress(position)
+                delay(POLL_INTERVAL)
+                val position = player.position()
+                // mpv never gives up on a stream that stops delivering (missing articles, a server restart): it
+                // waits on its cache forever. Unpaused with the clock not moving long enough means it is stuck.
+                val stuck = position != null &&
+                    position.positionSeconds == lastPosition?.positionSeconds &&
+                    player.isPaused() == false
+                stalledFor = if (stuck) stalledFor + POLL_INTERVAL else Duration.ZERO
+                position?.let {
+                    lastPosition = it
+                    onProgress(it)
                 }
                 player.tracks()?.let { lastTracks = it }
+                if (stalledFor >= STALL_LIMIT) {
+                    stalled = true
+                    player.quit()
+                }
             }
         }
         launch(
@@ -88,7 +107,10 @@ class AppLauncher(
         )
         poller.cancel()
         lastTracks?.let(onTracks)
-        lastPosition
+        PlaybackEnd(
+            position = lastPosition,
+            stalled = stalled,
+        )
     }
 
     private suspend fun launch(

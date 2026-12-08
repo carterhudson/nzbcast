@@ -39,13 +39,14 @@ class DetailPlayback(
         label: String,
         resume: ResumePoint?,
         sourceId: String? = null,
+        failedSourceId: String? = null,
     ) {
         val loaded = state.value as? DetailUiState.Loaded ?: return
         if (loaded.playStatus is PlayStatus.Finding) return
 
         setPlayStatus(PlayStatus.Finding(target))
         scope.launch {
-            when (val result = findRelease(target, resume, sourceId)) {
+            when (val result = findRelease(target, resume, sourceId, failedSourceId)) {
                 is PlayResult.Started -> {
                     setPlayStatus(PlayStatus.Idle)
                     effectChannel.send(
@@ -114,11 +115,14 @@ class DetailPlayback(
         target: PlayTarget,
         resume: ResumePoint?,
         sourceId: String?,
+        failedSourceId: String?,
     ): PlayResult = try {
         api.play(
             target = target,
-            preferredSourceId = resume?.sourceId,
+            // A stalled release is the resume point's own; it must not be preferred again.
+            preferredSourceId = resume?.sourceId?.takeIf { it != failedSourceId },
             sourceId = sourceId,
+            failedSourceId = failedSourceId,
         )
     } catch (exception: CancellationException) {
         throw exception
