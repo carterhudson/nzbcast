@@ -102,7 +102,7 @@ class DetailPlayback(
         target: PlayTarget,
         sourceId: String,
         position: PlaybackPosition,
-        afterRefresh: suspend () -> Unit,
+        afterRefresh: suspend () -> Unit = {},
     ) {
         scope.launch {
             val reported = reportProgress(

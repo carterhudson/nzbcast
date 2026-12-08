@@ -19,7 +19,6 @@ import slothstream.shared.MediaType
 import slothstream.tv.detail.DetailScreen
 import slothstream.tv.detail.DetailUiState
 import slothstream.tv.detail.EpisodesState
-import slothstream.tv.detail.UpNext
 import slothstream.shared.PlayTarget
 
 private const val WIDTH = 1920
@@ -120,7 +119,6 @@ fun main(args: Array<String>) = runBlocking {
         listOf(
             "" to emptyList(),
             "-scrolled" to List(3) { FocusDirection.Down },
-            "-up-next" to emptyList(),
         ).forEach { (suffix, moves) ->
             render(
                 moves = moves,
@@ -131,15 +129,6 @@ fun main(args: Array<String>) = runBlocking {
                         detail = detail,
                         selectedSeason = season,
                         episodes = episodes?.let { EpisodesState.Loaded(it) },
-                        // As if the first episode just finished.
-                        upNext = UpNext(
-                            target = PlayTarget.Episode(
-                                tmdbId = title.tmdbId,
-                                season = season ?: 1,
-                                episode = 2,
-                            ),
-                            label = "S01E02 · ${episodes?.getOrNull(1)?.name.orEmpty()}",
-                        ).takeIf { suffix == "-up-next" },
                     ),
                     loadImage = api::image,
                     onPlayClicked = {},

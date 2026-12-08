@@ -13,8 +13,6 @@ sealed interface DetailUiState {
         val playStatus: PlayStatus = PlayStatus.Idle,
         val selectedSeason: Int? = null,
         val episodes: EpisodesState? = null,
-        /** Offered when an episode finishes and the show has another. */
-        val upNext: UpNext? = null,
     ) : DetailUiState
 
     data class Failed(

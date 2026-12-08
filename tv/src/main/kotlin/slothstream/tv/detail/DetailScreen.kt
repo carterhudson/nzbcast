@@ -53,8 +53,6 @@ fun DetailScreen(
     onEpisodeFocusChanged: (EpisodeSummary, Boolean) -> Unit,
     onSeasonFocusChanged: (Int, Boolean) -> Unit,
     onTitleClicked: (TitleSummary) -> Unit,
-    onUpNextPlayClicked: () -> Unit = {},
-    onUpNextCancelClicked: () -> Unit = {},
 ) {
     val primaryAction = remember { FocusRequester() }
     LaunchedEffect(state::class) { primaryAction.requestFocus() }
@@ -144,13 +142,6 @@ fun DetailScreen(
                                         text = state.detail.overview,
                                         collapsedLines = if (state.selectedSeason == null) 5 else 3,
                                     )
-                                    state.upNext?.let { upNext ->
-                                        UpNextBanner(
-                                            upNext = upNext,
-                                            onPlayClicked = onUpNextPlayClicked,
-                                            onCancelClicked = onUpNextCancelClicked,
-                                        )
-                                    }
                                     ActionButtons(
                                         state = state,
                                         primaryAction = primaryAction,

@@ -20,9 +20,6 @@ import slothstream.shared.TitleDetail
 import slothstream.tv.player.PlaybackPosition
 import slothstream.tv.data.ServerApi
 
-/** The share of an episode that counts as watched to the end, matching the server's. */
-private const val UP_NEXT_FRACTION = 0.9
-
 private val SEARCH_AHEAD_DELAY = 1.seconds
 
 class DetailViewModel(
@@ -172,12 +169,6 @@ class DetailViewModel(
         target = target,
         sourceId = sourceId,
         position = position,
-        afterRefresh = {
-            offerUpNext(
-                ended = target,
-                position = position,
-            )
-        },
     )
 
     /**
@@ -194,13 +185,7 @@ class DetailViewModel(
             target = target,
             sourceId = sourceId,
             position = finished,
-            afterRefresh = {
-                offerUpNext(
-                    ended = target,
-                    position = finished,
-                )
-                onUpNextPlayClicked()
-            },
+            afterRefresh = { playNextEpisode(ended = target) },
         )
     }
 
@@ -232,46 +217,18 @@ class DetailViewModel(
         )
     }
 
-    fun onUpNextPlayClicked() {
-        if ((mutableState.value as? DetailUiState.Loaded)?.upNext == null) return
-        onContinueClicked()
-    }
-
-    fun onUpNextCancelClicked() = setUpNext(null)
-
     /**
-     * Offers the next episode once [ended] was watched to the end. The refreshed resume point already names it: the
-     * server moves Continue to the next episode when one finishes.
+     * Plays the episode after [ended]. The refreshed resume point already names it: the server moves Continue to the
+     * next episode when one finishes.
      */
-    private fun offerUpNext(
-        ended: PlayTarget,
-        position: PlaybackPosition,
-    ) {
+    private fun playNextEpisode(ended: PlayTarget) {
         if (ended !is PlayTarget.Episode) return
-        if (position.durationSeconds <= 0) return
-        if (position.positionSeconds < UP_NEXT_FRACTION * position.durationSeconds) return
         val loaded = mutableState.value as? DetailUiState.Loaded ?: return
         val next = loaded.detail.resume?.target as? PlayTarget.Episode ?: return
         if (next == ended) return
-
-        val name = (loaded.episodes as? EpisodesState.Loaded)
-            ?.episodes
-            ?.firstOrNull { it.season == next.season && it.number == next.episode }
-            ?.name
-        val code = playerLabel(loaded.detail, next).substringAfter(" · ")
-        setUpNext(
-            UpNext(
-                target = next,
-                label = listOfNotNull(code, name).joinToString(" · "),
-            ),
-        )
+        onContinueClicked()
     }
 
-    private fun setUpNext(upNext: UpNext?) = mutableState.update { current ->
-        (current as? DetailUiState.Loaded)?.copy(upNext = upNext) ?: current
-    }
-
-    /** Every play goes through here, so starting one dismisses Up next. */
     private fun play(
         target: PlayTarget,
         label: String,
@@ -279,7 +236,6 @@ class DetailViewModel(
         sourceId: String? = null,
         failedSourceId: String? = null,
     ) {
-        setUpNext(null)
         playback.play(
             target = target,
             label = label,
