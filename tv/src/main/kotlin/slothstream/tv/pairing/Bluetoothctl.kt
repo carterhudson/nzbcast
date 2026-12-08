@@ -12,8 +12,14 @@ class Bluetoothctl(private val ioDispatcher: CoroutineDispatcher = Dispatchers.I
         val paired = parseDevices(run("devices", "Paired")).map { it.address }.toSet()
         return parseDevices(run("devices"))
             .filter { it.address !in paired }
-            .filter { "Icon: input-gaming" in run("info", it.address) }
+            .filter { it.isGamepad() }
     }
+
+    private suspend fun BluetoothDevice.isGamepad(): Boolean = run("info", address).isGamepadInfo()
+
+    /** Controllers BlueZ has paired before, connected or not; it keeps the list across restarts. */
+    suspend fun pairedGamepads(): List<BluetoothDevice> =
+        parseDevices(run("devices", "Paired")).filter { it.isGamepad() }
 
     /** Pairs, trusts so it reconnects on its own, and connects. True once paired. */
     suspend fun pair(device: BluetoothDevice): Boolean {
@@ -28,6 +34,8 @@ class Bluetoothctl(private val ioDispatcher: CoroutineDispatcher = Dispatchers.I
         process.inputStream.bufferedReader().readText().also { process.waitFor() }
     }
 }
+
+private fun String.isGamepadInfo(): Boolean = "Icon: input-gaming" in this
 
 private val DEVICE_LINE = Regex("""^Device ([0-9A-F:]{17}) (.+)$""", RegexOption.MULTILINE)
 

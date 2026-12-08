@@ -25,7 +25,14 @@ import slothstream.tv.launcher.LauncherRoute
 import slothstream.tv.nav.AppNavHost
 import slothstream.tv.nav.Navigator
 import slothstream.tv.nav.Screen
+import slothstream.tv.pairing.BackgroundPairing
 import slothstream.tv.pairing.PairingRoute
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import slothstream.tv.player.MpvRemote
 import slothstream.tv.player.TrackPreferences
 import slothstream.tv.search.RecentSearches
@@ -108,54 +115,65 @@ private fun App(
     LaunchedEffect(padConnected) {
         if (padConnected && navigator.current == Screen.Pairing) navigator.goBack()
     }
+    // With no controller, one in pairing mode pairs from any screen; the Pairing screen runs its own scan.
+    val scanning = !padConnected && navigator.current != Screen.Pairing
 
     TvDensity {
-        AppNavHost(
-            navigator = navigator,
-            screenStates = screenStates,
-        ) { screen ->
-            when (screen) {
-                Screen.Launcher -> LauncherRoute(
-                    launcher = launcher,
-                    navigator = navigator,
-                )
-                Screen.Home -> HomeRoute(
-                    viewModel = homeViewModel,
-                    api = api,
-                    navigator = navigator,
-                    shortcuts = shortcuts,
-                )
-                Screen.Search -> SearchRoute(
-                    viewModel = searchViewModel,
-                    api = api,
-                    navigator = navigator,
-                    shortcuts = shortcuts,
-                )
-                is Screen.Detail -> DetailRoute(
-                    screen = screen,
-                    viewModel = navigator.detailViewModel(screen) {
-                        DetailViewModel(
-                            title = screen.title,
-                            api = api,
-                            scope = scope,
-                            preloaded = homeViewModel.cachedDetail(screen.title),
-                        )
-                    },
-                    api = api,
-                    launcher = launcher,
-                    trackPreferences = trackPreferences,
-                    navigator = navigator,
-                    shortcuts = shortcuts,
-                )
-                Screen.Settings -> SettingsRoute(
-                    api = api,
-                    navigator = navigator,
-                )
-                Screen.Pairing -> PairingRoute()
-                is Screen.Sources -> SourcesRoute(
-                    screen = screen,
-                    api = api,
-                    navigator = navigator,
+        Box(modifier = Modifier.fillMaxSize()) {
+            AppNavHost(
+                navigator = navigator,
+                screenStates = screenStates,
+            ) { screen ->
+                when (screen) {
+                    Screen.Launcher -> LauncherRoute(
+                        launcher = launcher,
+                        navigator = navigator,
+                    )
+                    Screen.Home -> HomeRoute(
+                        viewModel = homeViewModel,
+                        api = api,
+                        navigator = navigator,
+                        shortcuts = shortcuts,
+                    )
+                    Screen.Search -> SearchRoute(
+                        viewModel = searchViewModel,
+                        api = api,
+                        navigator = navigator,
+                        shortcuts = shortcuts,
+                    )
+                    is Screen.Detail -> DetailRoute(
+                        screen = screen,
+                        viewModel = navigator.detailViewModel(screen) {
+                            DetailViewModel(
+                                title = screen.title,
+                                api = api,
+                                scope = scope,
+                                preloaded = homeViewModel.cachedDetail(screen.title),
+                            )
+                        },
+                        api = api,
+                        launcher = launcher,
+                        trackPreferences = trackPreferences,
+                        navigator = navigator,
+                        shortcuts = shortcuts,
+                    )
+                    Screen.Settings -> SettingsRoute(
+                        api = api,
+                        navigator = navigator,
+                    )
+                    Screen.Pairing -> PairingRoute()
+                    is Screen.Sources -> SourcesRoute(
+                        screen = screen,
+                        api = api,
+                        navigator = navigator,
+                    )
+                }
+            }
+            if (scanning) {
+                BackgroundPairing(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(32.dp),
                 )
             }
         }
