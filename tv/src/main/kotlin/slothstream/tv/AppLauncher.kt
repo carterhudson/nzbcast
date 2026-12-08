@@ -1,5 +1,7 @@
 package slothstream.tv
 
+import slothstream.tv.moonlight.MoonlightTuner
+import java.io.File
 import kotlin.time.Duration
 import slothstream.tv.player.PlaybackEnd
 import slothstream.tv.player.languageArguments
@@ -34,22 +36,32 @@ private val STALL_LIMIT = 30.seconds
 class AppLauncher(
     private val gamepad: GamepadReader,
     private val player: MpvRemote,
+    private val moonlightTuner: MoonlightTuner = MoonlightTuner(),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val running = AtomicBoolean(false)
 
-    /** Moonlight reads the controller itself, so the app stops reading it until Moonlight exits. */
-    suspend fun launchMoonlight() = launch(
-        command = listOf(
-            "flatpak",
-            "run",
-            // Moonlight's menus are sized for a monitor; on a 4K TV they are unreadable without scaling.
-            "--env=QT_SCALE_FACTOR=${moonlightScale()}",
-            "com.moonlight_stream.Moonlight",
-        ),
-        onStart = { gamepad.paused = true },
-        onExit = { gamepad.paused = false },
-    )
+    /**
+     * Moonlight reads the controller itself, so the app stops reading it until Moonlight exits. Its output goes to a
+     * log the tuner reads afterwards to set the next session's quality.
+     */
+    suspend fun launchMoonlight() {
+        val screenHeight = Toolkit.getDefaultToolkit().screenSize.height
+        moonlightTuner.beforeLaunch(screenHeight)
+        launch(
+            command = listOf(
+                "flatpak",
+                "run",
+                // Moonlight's menus are sized for a monitor; on a 4K TV they are unreadable without scaling.
+                "--env=QT_SCALE_FACTOR=${moonlightScale()}",
+                "com.moonlight_stream.Moonlight",
+            ),
+            onStart = { gamepad.paused = true },
+            onExit = { gamepad.paused = false },
+            log = moonlightTuner.log,
+        )
+        moonlightTuner.afterSession(screenHeight)
+    }
 
     /**
      * Plays [streamUrl] from [start] and returns how it ended: where it stopped, and whether the stream stalled. Each position polled along the way goes to [onProgress], so a crash or power cut loses only seconds.
@@ -124,11 +136,16 @@ class AppLauncher(
         command: List<String>,
         onStart: () -> Unit,
         onExit: () -> Unit,
+        log: File? = null,
     ): Int? {
         if (!running.compareAndSet(false, true)) return null // another app is already in front
         onStart()
         return try {
-            withContext(ioDispatcher) { ProcessBuilder(command).inheritIO().start().waitFor() }
+            withContext(ioDispatcher) {
+                val builder = ProcessBuilder(command).inheritIO()
+                if (log != null) builder.redirectErrorStream(true).redirectOutput(log)
+                builder.start().waitFor()
+            }
         } catch (exception: IOException) {
             System.err.println("Could not start ${command.first()}: ${exception.message}")
             null
