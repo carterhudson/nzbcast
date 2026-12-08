@@ -1,6 +1,7 @@
 package slothstream.tv
 
 import slothstream.tv.player.PlayerLanguages
+import slothstream.tv.moonlight.GameApp
 import slothstream.tv.moonlight.MoonlightTuner
 import java.io.File
 import kotlin.time.Duration
@@ -44,9 +45,10 @@ class AppLauncher(
 
     /**
      * Moonlight reads the controller itself, so the app stops reading it until Moonlight exits. Its output goes to a
-     * log the tuner reads afterwards to set the next session's quality.
+     * log the tuner reads afterwards to set the next session's quality. With a [game], Moonlight streams it straight
+     * away and exits when the session ends; without one, it opens its own menus (for pairing a PC).
      */
-    suspend fun launchMoonlight() {
+    suspend fun launchMoonlight(game: GameApp? = null) {
         val screenHeight = Toolkit.getDefaultToolkit().screenSize.height
         moonlightTuner.beforeLaunch(screenHeight)
         launch(
@@ -56,7 +58,7 @@ class AppLauncher(
                 // Moonlight's menus are sized for a monitor; on a 4K TV they are unreadable without scaling.
                 "--env=QT_SCALE_FACTOR=${moonlightScale()}",
                 "com.moonlight_stream.Moonlight",
-            ),
+            ) + game?.let { listOf("stream", it.host, it.name) }.orEmpty(),
             onStart = { gamepad.paused = true },
             onExit = { gamepad.paused = false },
             log = moonlightTuner.log,

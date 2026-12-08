@@ -21,6 +21,7 @@ import slothstream.tv.input.GamepadNavigation
 import slothstream.tv.input.GamepadReader
 import slothstream.tv.input.RightClickBack
 import slothstream.tv.input.ScreenShortcuts
+import slothstream.tv.games.GamesRoute
 import slothstream.tv.launcher.LauncherRoute
 import slothstream.tv.nav.AppNavHost
 import slothstream.tv.nav.Navigator
@@ -126,10 +127,8 @@ private fun App(
                 screenStates = screenStates,
             ) { screen ->
                 when (screen) {
-                    Screen.Launcher -> LauncherRoute(
-                        launcher = launcher,
-                        navigator = navigator,
-                    )
+                    Screen.Launcher -> LauncherRoute(navigator = navigator)
+                    Screen.Games -> GamesRoute(launcher = launcher)
                     Screen.Home -> HomeRoute(
                         viewModel = homeViewModel,
                         api = api,

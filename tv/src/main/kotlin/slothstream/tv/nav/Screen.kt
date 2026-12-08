@@ -9,6 +9,7 @@ sealed interface Screen {
     val stateKey: String
         get() = when (this) {
             Launcher -> "launcher"
+            Games -> "games"
             Home -> "home"
             Search -> "search"
             is Detail -> "detail-${title.type}-${title.tmdbId}"
@@ -18,8 +19,11 @@ sealed interface Screen {
             is ForgetController -> "forget-${device.address}"
         }
 
-    /** The first screen: Movies & TV (Home) or Games (Moonlight). */
+    /** The first screen: Movies & TV (Home) or Games. */
     data object Launcher : Screen
+
+    /** The apps the paired gaming PC offers; each streams through Moonlight. */
+    data object Games : Screen
 
     data object Home : Screen
 

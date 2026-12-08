@@ -3,6 +3,7 @@ package slothstream.tv.moonlight
 import java.io.File
 
 private const val GENERAL = "[General]"
+private const val HOSTS = "[hosts]"
 
 /**
  * Reads and writes the stream quality in Moonlight's settings file (Qt's ini format, keys under [General]). Only
@@ -48,10 +49,15 @@ class MoonlightSettings(
         file.writeText(lines.joinToString("\n", postfix = "\n"))
     }
 
-    private fun general(): Map<String, String> {
+    /** The first paired PC's name, from `1\hostname=` under [hosts]; null before any pairing. */
+    fun hostName(): String? = section(HOSTS)["1\\hostname"]?.takeIf { it.isNotBlank() }
+
+    private fun general(): Map<String, String> = section(GENERAL)
+
+    private fun section(header: String): Map<String, String> {
         if (!file.exists()) return emptyMap()
         return file.readLines()
-            .dropWhile { it != GENERAL }
+            .dropWhile { it != header }
             .drop(1)
             .takeWhile { !it.startsWith("[") }
             .mapNotNull { line -> line.split('=', limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] } }

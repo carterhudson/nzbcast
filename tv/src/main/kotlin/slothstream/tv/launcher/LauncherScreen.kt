@@ -33,7 +33,7 @@ import slothstream.tv.ui.focusRing
 
 private val TileShape = RoundedCornerShape(12.dp)
 
-/** Two large tiles: Movies & TV opens the streaming app, Games opens Moonlight. */
+/** Two large tiles: Movies & TV opens the streaming app, Games lists what the gaming PC offers. */
 @Composable
 fun LauncherScreen(
     onMoviesClicked: () -> Unit,
@@ -60,7 +60,7 @@ fun LauncherScreen(
                 )
                 LauncherTile(
                     title = "Games",
-                    subtitle = "Moonlight",
+                    subtitle = "From your PC",
                     onClick = onGamesClicked,
                 )
             }
