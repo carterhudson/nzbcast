@@ -32,8 +32,6 @@ fun HomeRoute(
     HomeScreen(
         state = state,
         loadImage = api::image,
-        onSearchClicked = { navigator.goTo(Screen.Search) },
-        onSettingsClicked = { navigator.goTo(Screen.Settings) },
         onRetryClicked = viewModel::onRetryClicked,
         onTitleClicked = { navigator.goTo(Screen.Detail(it)) },
         onTitleFocusChanged = viewModel::onTitleFocusChanged,

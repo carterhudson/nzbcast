@@ -1,6 +1,12 @@
 package slothstream.tv
 
 import androidx.compose.runtime.Composable
+import slothstream.tv.nav.Screen
+import slothstream.tv.nav.SideMenu
+import slothstream.tv.nav.SIDE_MENU_WIDTH
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import kotlinx.coroutines.runBlocking
@@ -14,7 +20,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import java.io.File
 import slothstream.tv.search.SearchScreen
 import slothstream.tv.search.SearchUiState
-import slothstream.tv.launcher.LauncherScreen
 import slothstream.shared.MediaType
 import slothstream.tv.detail.DetailScreen
 import slothstream.tv.detail.DetailUiState
@@ -31,15 +36,6 @@ private const val HEIGHT = 1080
 fun main(args: Array<String>) = runBlocking {
     val outputDirectory = File(args.firstOrNull() ?: "build/screens").apply { mkdirs() }
     val api = ServerApi()
-
-    render(
-        file = File(outputDirectory, "launcher.png"),
-    ) {
-        LauncherScreen(
-            onMoviesClicked = {},
-            onGamesClicked = {},
-        )
-    }
 
     render(
         file = File(outputDirectory, "search.png"),
@@ -72,8 +68,6 @@ fun main(args: Array<String>) = runBlocking {
                 hero = hero,
             ),
             loadImage = api::image,
-            onSearchClicked = {},
-            onSettingsClicked = {},
             onRetryClicked = {},
             onTitleClicked = {},
             onTitleFocusChanged = { _, _, _ -> },
@@ -83,6 +77,17 @@ fun main(args: Array<String>) = runBlocking {
         file = File(outputDirectory, "home.png"),
         content = homeScreen,
     )
+    render(
+        file = File(outputDirectory, "home-menu.png"),
+    ) {
+        Box(modifier = Modifier.padding(start = SIDE_MENU_WIDTH)) { homeScreen() }
+        SideMenu(
+            current = Screen.Home,
+            open = true,
+            highlighted = Screen.Games,
+            onSectionClicked = {},
+        )
+    }
     // Two rows down: the focused row should sit whole at the top of the rows.
     render(
         file = File(outputDirectory, "home-scrolled.png"),

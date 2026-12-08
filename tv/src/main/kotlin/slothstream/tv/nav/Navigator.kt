@@ -9,7 +9,7 @@ import slothstream.tv.detail.DetailViewModel
  * is under another, and is cleared for a screen once it is popped.
  */
 class Navigator(private val screenStates: SaveableStateHolder) {
-    private val backStack = mutableStateListOf<Screen>(Screen.Launcher)
+    private val backStack = mutableStateListOf<Screen>(Screen.Home)
 
     // Detail view models outlive their screen while it sits under another (the sources list), so Back returns to
     // the same page and a picked source plays through it.
@@ -20,6 +20,12 @@ class Navigator(private val screenStates: SaveableStateHolder) {
 
     fun goTo(screen: Screen) {
         backStack += screen
+    }
+
+    /** Opens [section] from the side menu: it replaces the stack, over Home, so Back from any section is Home. */
+    fun switchTo(section: Screen) {
+        while (backStack.size > 1) goBack()
+        if (section != Screen.Home) goTo(section)
     }
 
     fun goBack() {

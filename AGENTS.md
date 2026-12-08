@@ -32,8 +32,9 @@ Kotlin 2.5, JVM toolchain 17. Versions live in `gradle/libs.versions.toml`.
 
 ### tv (`tv/src/main/kotlin/slothstream/tv`)
 
-- `Main.kt` wires everything by hand (no DI). `nav/` holds `Navigator`, `AppNavHost` and the `Screen` routes.
-- One package per screen: `launcher`, `home`, `search`, `detail`, `sources`, `settings`, `pairing`. Each has a
+- `Main.kt` wires everything by hand (no DI). `nav/` holds `Navigator`, `AppNavHost`, the `Screen` routes and
+  `SideMenu`. The menu never takes focus: while open, Main steps it with the pad and focus waits on the screen.
+- One package per screen: `home`, `search`, `games`, `detail`, `sources`, `settings`, `pairing`. Each has a
   `*Route`, a `*Screen` and, where it loads data, a `*ViewModel`.
 - View models are plain classes that take a `CoroutineScope` from `ui/rememberViewModelScope()`. That scope runs on
   `Dispatchers.Main` (Swing's event thread) on purpose; see the KDoc there before changing it.
@@ -43,7 +44,8 @@ Kotlin 2.5, JVM toolchain 17. Versions live in `gradle/libs.versions.toml`.
 - `player/`: mpv is a separate process. `AppLauncher.kt` (package root) starts mpv and Moonlight, and `MpvRemote` drives it over the IPC socket
   `$XDG_RUNTIME_DIR/slothstream-mpv.sock`. The on-screen player controls are a Lua script, not Compose.
 - `moonlight/`: launches the Moonlight Flatpak and tunes its stream settings between sessions.
-- `ui/`: theme, shared components (rows, focus ring, image loading, spinner).
+- `ui/`: theme, shared components (rows, focus ring, image loading, spinner). Colours come from the viewer's
+  `Palette` (`ThemeStore`, `~/.config/slothstream/tv.properties`) through `SlothColors`' role names.
 
 ### deploy
 

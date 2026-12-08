@@ -5,10 +5,13 @@ import slothstream.shared.TitleSummary
 import slothstream.tv.pairing.BluetoothDevice
 
 sealed interface Screen {
+    /** A top-level section, reached from the side menu, which shows beside it. */
+    val isSection: Boolean
+        get() = this == Home || this == Search || this == Games || this == Settings
+
     /** Identifies the screen's saved state; a detail screen per title. */
     val stateKey: String
         get() = when (this) {
-            Launcher -> "launcher"
             Games -> "games"
             Home -> "home"
             Search -> "search"
@@ -18,9 +21,6 @@ sealed interface Screen {
             Settings -> "settings"
             is ForgetController -> "forget-${device.address}"
         }
-
-    /** The first screen: Movies & TV (Home) or Games. */
-    data object Launcher : Screen
 
     /** The apps the paired gaming PC offers; each streams through Moonlight. */
     data object Games : Screen

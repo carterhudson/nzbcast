@@ -42,13 +42,10 @@ import slothstream.tv.ui.TvButton
 fun HomeScreen(
     state: HomeUiState,
     loadImage: suspend (String) -> ImageBitmap?,
-    onSearchClicked: () -> Unit,
-    onSettingsClicked: () -> Unit,
     onRetryClicked: () -> Unit,
     onTitleClicked: (TitleSummary) -> Unit,
     onTitleFocusChanged: (String, TitleSummary, Boolean) -> Unit,
 ) {
-    val searchButton = remember { FocusRequester() }
     // The poster focused when the user left; saved with the screen, so Back returns to it.
     var lastFocusedPoster by rememberSaveable { mutableStateOf<String?>(null) }
     // Focus lands on the last focused poster, else the first poster of the first row.
@@ -63,9 +60,9 @@ fun HomeScreen(
     val posterFocus = remember { FocusRequester() }
     val loaded = state is HomeUiState.Loaded
     LaunchedEffect(loaded) {
-        // While rows load (or failed to), Search holds focus so the pad still works.
-        if (loaded) withFrameNanos {} // the rows lay out their visible posters first
-        if (!loaded || !posterFocus.requestFocus()) searchButton.requestFocus()
+        if (!loaded) return@LaunchedEffect // until then, Left or Back opens the side menu
+        withFrameNanos {} // the rows lay out their visible posters first
+        posterFocus.requestFocus()
     }
 
     SlothTheme {
@@ -91,13 +88,6 @@ fun HomeScreen(
                             top = 24.dp,
                         ),
                 ) {
-                    TopBar(
-                        modifier = Modifier.fadeWithScreen(),
-                        searchButton = searchButton,
-                        onSearchClicked = onSearchClicked,
-                        onSettingsClicked = onSettingsClicked,
-                    )
-
                     when (state) {
                         HomeUiState.Loading -> LoadingIndicator(
                             modifier = Modifier.padding(top = 32.dp),
@@ -186,8 +176,6 @@ private fun HomeScreenPreview() {
             ),
         ),
         loadImage = { null },
-        onSearchClicked = {},
-        onSettingsClicked = {},
         onRetryClicked = {},
         onTitleClicked = {},
         onTitleFocusChanged = { _, _, _ -> },
