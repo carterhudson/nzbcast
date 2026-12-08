@@ -8,8 +8,11 @@ import slothstream.server.library.FailedReleaseStore
 import slothstream.shared.PlayTarget
 import slothstream.shared.Source
 import java.time.Duration
+import java.time.Instant
 import java.time.ZonedDateTime
 import java.util.concurrent.ConcurrentHashMap
+
+private val SEARCH_CACHE_TTL: Duration = Duration.ofMinutes(10)
 
 class SourceService(
     private val tmdb: TmdbClient,
@@ -20,25 +23,12 @@ class SourceService(
     // Filled by each listing, which every play and the source picker start with, so it need not survive a restart.
     private val itemsById = ConcurrentHashMap<String, NewznabItem>()
 
+    // ponytail: never pruned; one entry per title or episode looked at, small for a household.
+    private val searchCache = ConcurrentHashMap<PlayTarget, Pair<Instant, List<NewznabItem>>>()
+
     suspend fun sources(target: PlayTarget): Outcome<List<Source>> = try {
-        val items = when (target) {
-            is PlayTarget.Movie -> {
-                val imdbId = tmdb.movie(target.tmdbId).externalIds?.imdbId
-                    ?: return Outcome.Unavailable(service = "TMDB", reason = "No IMDb id for this movie")
-                indexer.movie(imdbId)
-            }
-            is PlayTarget.Episode -> {
-                val show = tmdb.show(target.tmdbId)
-                val tvdbId = show.externalIds?.tvdbId
-                    ?: return Outcome.Unavailable(service = "TMDB", reason = "No TVDB id for this show")
-                val bySeason = indexer.episode(
-                    tvdbId = tvdbId,
-                    season = target.season,
-                    episode = target.episode,
-                )
-                (bySeason + animeByAbsoluteNumber(show, target)).distinctBy { it.guid }
-            }
-        }
+        val items = cachedSearch(target)
+            ?: return Outcome.Unavailable(service = "TMDB", reason = "No IMDb or TVDB id for this title")
         items.forEach { itemsById[it.guid] = it }
         Outcome.Ok(
             rankSources(
@@ -82,6 +72,38 @@ class SourceService(
                     absolute = absolute,
                 )
             }
+    }
+
+    /**
+     * The indexer's results for [target], reused for [SEARCH_CACHE_TTL]: the TV searches ahead when a title or
+     * episode gets focus, so pressing Play skips the indexer. Ranking is redone each time, as failures change it.
+     */
+    private suspend fun cachedSearch(target: PlayTarget): List<NewznabItem>? {
+        searchCache[target]
+            ?.takeIf { (searchedAt, _) -> Duration.between(searchedAt, Instant.now()) < SEARCH_CACHE_TTL }
+            ?.let { (_, items) -> return items }
+        val items = search(target) ?: return null
+        searchCache[target] = Instant.now() to items
+        return items
+    }
+
+    private suspend fun search(target: PlayTarget): List<NewznabItem>? = when (target) {
+        is PlayTarget.Movie -> {
+            val imdbId = tmdb.movie(target.tmdbId).externalIds?.imdbId
+                ?: return null
+            indexer.movie(imdbId)
+        }
+        is PlayTarget.Episode -> {
+            val show = tmdb.show(target.tmdbId)
+            val tvdbId = show.externalIds?.tvdbId
+                ?: return null
+            val bySeason = indexer.episode(
+                tvdbId = tvdbId,
+                season = target.season,
+                episode = target.episode,
+            )
+            (bySeason + animeByAbsoluteNumber(show, target)).distinctBy { it.guid }
+        }
     }
 
     fun item(sourceId: String): NewznabItem? = itemsById[sourceId]

@@ -8,7 +8,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 import slothstream.shared.EpisodeSummary
 import slothstream.shared.MediaType
 import slothstream.shared.PlayTarget
@@ -20,6 +22,8 @@ import slothstream.tv.data.ServerApi
 
 /** The share of an episode that counts as watched to the end, matching the server's. */
 private const val UP_NEXT_FRACTION = 0.9
+
+private val SEARCH_AHEAD_DELAY = 1.seconds
 
 class DetailViewModel(
     private val title: TitleSummary,
@@ -86,6 +90,35 @@ class DetailViewModel(
         focused: Boolean,
     ) {
         if (focused) focusedEpisode = episode else if (focusedEpisode == episode) focusedEpisode = null
+        if (focused) {
+            searchAhead(
+                PlayTarget.Episode(
+                    tmdbId = title.tmdbId,
+                    season = episode.season,
+                    episode = episode.number,
+                ),
+            )
+        }
+    }
+
+    private var searchAheadJob: Job? = null
+
+    /**
+     * Asks the server for [target]'s releases once focus has rested on it for a second. The server keeps them for
+     * ten minutes, so pressing Play then skips the indexer search, about two seconds.
+     */
+    private fun searchAhead(target: PlayTarget) {
+        searchAheadJob?.cancel()
+        searchAheadJob = scope.launch {
+            delay(SEARCH_AHEAD_DELAY)
+            try {
+                api.sources(target)
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (_: Exception) {
+                // Only a head start; Play searches again.
+            }
+        }
     }
 
     /** The season tab with focus, so a held Cross can mark a whole season. */
@@ -311,6 +344,9 @@ class DetailViewModel(
             episodes = firstSeason?.let { EpisodesState.Loading },
         )
         if (firstSeason != null) loadEpisodes(firstSeason)
+        // The page opens with focus on Continue, or Play for a movie.
+        (detail.resume?.target ?: PlayTarget.Movie(detail.summary.tmdbId).takeIf { firstSeason == null })
+            ?.let(::searchAhead)
     }
 
     private fun loadEpisodes(season: Int) {
