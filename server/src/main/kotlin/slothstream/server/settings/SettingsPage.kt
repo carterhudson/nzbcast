@@ -6,7 +6,7 @@ import org.koin.ktor.ext.inject
 import slothstream.server.sources.IndexerStatus
 import slothstream.server.sources.NewznabClient
 import io.ktor.http.ContentType
-import io.ktor.http.HttpHeaders
+import slothstream.server.isSameOrigin
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receiveParameters
 import io.ktor.server.response.respond
@@ -51,12 +51,7 @@ fun Route.settingsRoutes(settings: Settings) {
         )
     }
     post("/settings") {
-        // A page on another site could post this form from a browser on the LAN; only accept our own.
-        val origin = call.request.headers[HttpHeaders.Origin]
-        val host = call.request.headers[HttpHeaders.Host]
-        if (origin != null && origin.substringAfter("://") != host) {
-            return@post call.respond(HttpStatusCode.Forbidden, "Cross-site request refused")
-        }
+        if (!call.isSameOrigin()) return@post call.respond(HttpStatusCode.Forbidden, "Cross-site request refused")
         val form = call.receiveParameters()
         val values = readEnvironment(settings.environmentFile).toMutableMap()
         for (field in FIELDS) {
@@ -159,6 +154,8 @@ private fun page(
           .saved { padding: .8rem 1rem; border-radius: 6px; background: #1e4620; color: #c8f7c5; font-weight: 600; }
         </style></head><body>
         <h1>SlothStream settings</h1>
+        <p class="note">To search the TV from a phone, by typing or by voice, open <a href="/remote">the remote</a>
+        on the phone and bookmark it.</p>
         """.trimIndent(),
     )
     if (saved) append("""<p class="saved">Saved. The server is restarting and will be back in a few seconds.</p>""")

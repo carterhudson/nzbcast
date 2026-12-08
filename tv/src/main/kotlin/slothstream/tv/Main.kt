@@ -27,6 +27,7 @@ import slothstream.tv.nav.Navigator
 import slothstream.tv.nav.Screen
 import slothstream.tv.pairing.PairingRoute
 import slothstream.tv.player.MpvRemote
+import slothstream.tv.search.RemoteQueryListener
 import slothstream.tv.search.SearchRoute
 import slothstream.tv.search.SearchViewModel
 import slothstream.tv.settings.SettingsRoute
@@ -84,6 +85,10 @@ private fun App(
     }
 
     RightClickBack(onBack = navigator::goBack)
+    RemoteQueryListener(api = api) { text ->
+        searchViewModel.onRemoteQuery(text)
+        if (navigator.current != Screen.Search) navigator.goTo(Screen.Search)
+    }
     GamepadNavigation(
         reader = gamepad,
         player = player,

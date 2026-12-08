@@ -38,6 +38,9 @@ class SearchViewModel(
 
     fun onClearClicked() = mutableState.update { it.copy(query = "") }
 
+    /** Replaces the query with one typed or dictated on the phone remote page. */
+    fun onRemoteQuery(text: String) = mutableState.update { it.copy(query = text) }
+
     private suspend fun search(query: String) {
         if (query.length < 2) return setResults(SearchResults.Empty)
         setResults(SearchResults.Loading)

@@ -11,6 +11,8 @@ import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.server.routing.get
 import org.koin.core.module.Module
+import slothstream.server.remote.RemoteQueries
+import slothstream.server.remote.remoteRoutes
 import org.koin.dsl.module
 import org.koin.ktor.plugin.Koin
 import slothstream.server.catalog.CatalogService
@@ -132,6 +134,7 @@ fun Application.module(
         // "unconfigured" sends the TV to its Settings screen on start.
         get("/health") { call.respondText(if (settings.missing.isEmpty()) "ok" else "unconfigured") }
         settingsRoutes(settings)
+        remoteRoutes(RemoteQueries())
         getKoin()
             .getOrNull<UsenetStreamer>()
             ?.let { streamer -> streamRoutes(streamer) }

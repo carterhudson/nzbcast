@@ -6,6 +6,9 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.timeout
+import io.ktor.http.HttpStatusCode
+import slothstream.shared.RemoteQuery
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.put
@@ -64,6 +67,15 @@ class ServerApi(
     }
 
     suspend fun home(): HomeFeed = http.get("/home").body()
+
+    /** The next search from the phone remote numbered past [after], or null if none came while the server waited. */
+    suspend fun nextRemoteQuery(after: Long): RemoteQuery? {
+        val response = http.get("/remote/query") {
+            parameter("after", after)
+            timeout { requestTimeoutMillis = 45_000 } // the server answers within 30 s
+        }
+        return if (response.status == HttpStatusCode.NoContent) null else response.body()
+    }
 
     suspend fun search(query: String): List<TitleSummary> = http.get("/search") { parameter("q", query) }.body()
 
