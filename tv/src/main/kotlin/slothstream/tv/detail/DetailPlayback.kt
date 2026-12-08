@@ -90,10 +90,12 @@ class DetailPlayback(
         }
     }
 
+    /** Saves where playback stopped, refreshes the page, then calls [afterRefresh]. */
     fun onPlaybackEnded(
         target: PlayTarget,
         sourceId: String,
         position: PlaybackPosition,
+        afterRefresh: suspend () -> Unit,
     ) {
         scope.launch {
             val reported = reportProgress(
@@ -102,7 +104,9 @@ class DetailPlayback(
                 position = position,
             )
 
-            if (reported) onProgressSaved()
+            if (!reported) return@launch
+            onProgressSaved()
+            afterRefresh()
         }
     }
 

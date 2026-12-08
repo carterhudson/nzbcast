@@ -60,6 +60,8 @@ fun DetailRoute(
         loadImage = api::image,
         onPlayClicked = viewModel::onPlayClicked,
         onContinueClicked = viewModel::onContinueClicked,
+        onUpNextPlayClicked = viewModel::onUpNextPlayClicked,
+        onUpNextCancelClicked = viewModel::onUpNextCancelClicked,
         onMyListClicked = viewModel::onMyListClicked,
         onRetryClicked = viewModel::onRetryClicked,
         onSeasonClicked = viewModel::onSeasonClicked,

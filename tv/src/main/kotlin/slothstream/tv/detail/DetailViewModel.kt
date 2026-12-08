@@ -12,10 +12,14 @@ import kotlinx.coroutines.launch
 import slothstream.shared.EpisodeSummary
 import slothstream.shared.MediaType
 import slothstream.shared.PlayTarget
+import slothstream.shared.ResumePoint
 import slothstream.shared.TitleSummary
 import slothstream.shared.TitleDetail
 import slothstream.tv.player.PlaybackPosition
 import slothstream.tv.data.ServerApi
+
+/** The share of an episode that counts as watched to the end, matching the server's. */
+private const val UP_NEXT_FRACTION = 0.9
 
 class DetailViewModel(
     private val title: TitleSummary,
@@ -57,7 +61,7 @@ class DetailViewModel(
     /** Movies only, from the start; shows play from their episode cards. */
     fun onPlayClicked() {
         val detail = (mutableState.value as? DetailUiState.Loaded)?.detail ?: return
-        playback.play(
+        play(
             target = PlayTarget.Movie(detail.summary.tmdbId),
             label = detail.summary.name,
             resume = null,
@@ -67,7 +71,7 @@ class DetailViewModel(
     fun onContinueClicked() {
         val detail = (mutableState.value as? DetailUiState.Loaded)?.detail ?: return
         val resume = detail.resume ?: return
-        playback.play(
+        play(
             target = resume.target,
             label = playerLabel(detail, resume.target),
             resume = resume,
@@ -135,7 +139,68 @@ class DetailViewModel(
         target = target,
         sourceId = sourceId,
         position = position,
+        afterRefresh = {
+            offerUpNext(
+                ended = target,
+                position = position,
+            )
+        },
     )
+
+    fun onUpNextPlayClicked() {
+        if ((mutableState.value as? DetailUiState.Loaded)?.upNext == null) return
+        onContinueClicked()
+    }
+
+    fun onUpNextCancelClicked() = setUpNext(null)
+
+    /**
+     * Offers the next episode once [ended] was watched to the end. The refreshed resume point already names it: the
+     * server moves Continue to the next episode when one finishes.
+     */
+    private fun offerUpNext(
+        ended: PlayTarget,
+        position: PlaybackPosition,
+    ) {
+        if (ended !is PlayTarget.Episode) return
+        if (position.durationSeconds <= 0) return
+        if (position.positionSeconds < UP_NEXT_FRACTION * position.durationSeconds) return
+        val loaded = mutableState.value as? DetailUiState.Loaded ?: return
+        val next = loaded.detail.resume?.target as? PlayTarget.Episode ?: return
+        if (next == ended) return
+
+        val name = (loaded.episodes as? EpisodesState.Loaded)
+            ?.episodes
+            ?.firstOrNull { it.season == next.season && it.number == next.episode }
+            ?.name
+        val code = playerLabel(loaded.detail, next).substringAfter(" · ")
+        setUpNext(
+            UpNext(
+                target = next,
+                label = listOfNotNull(code, name).joinToString(" · "),
+            ),
+        )
+    }
+
+    private fun setUpNext(upNext: UpNext?) = mutableState.update { current ->
+        (current as? DetailUiState.Loaded)?.copy(upNext = upNext) ?: current
+    }
+
+    /** Every play goes through here, so starting one dismisses Up next. */
+    private fun play(
+        target: PlayTarget,
+        label: String,
+        resume: ResumePoint?,
+        sourceId: String? = null,
+    ) {
+        setUpNext(null)
+        playback.play(
+            target = target,
+            label = label,
+            resume = resume,
+            sourceId = sourceId,
+        )
+    }
 
     fun onMyListClicked() {
         val detail = (mutableState.value as? DetailUiState.Loaded)?.detail ?: return
@@ -180,7 +245,7 @@ class DetailViewModel(
         sourceId: String,
     ) {
         val detail = (mutableState.value as? DetailUiState.Loaded)?.detail ?: return
-        playback.play(
+        play(
             target = target,
             label = playerLabel(detail, target),
             resume = detail.resume?.takeIf { it.target == target },
@@ -196,7 +261,7 @@ class DetailViewModel(
             season = episode.season,
             episode = episode.number,
         )
-        playback.play(
+        play(
             target = target,
             label = "${playerLabel(detail, target)} · ${episode.name}",
             resume = detail.resume?.takeIf { it.target == target },
