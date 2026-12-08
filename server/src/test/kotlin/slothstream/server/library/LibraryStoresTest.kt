@@ -44,6 +44,30 @@ class LibraryStoresTest {
     )
 
     @Test
+    fun replayingAnEarlierEpisodeKeepsTheShowAtTheFurthestWatched() = runTest {
+        watch(season = 2, episode = 3, positionSeconds = 1_000.0)
+        watch(season = 2, episode = 4, positionSeconds = 1_000.0)
+        watch(season = 2, episode = 3, positionSeconds = 1_000.0) // played again, to the end
+        watch(season = 2, episode = 2, positionSeconds = 120.0) // and an earlier one, part way
+
+        assertEquals(
+            expected = ResumePoint(PlayTarget.Episode(tmdbId = 7, season = 2, episode = 5), positionSeconds = 0.0),
+            actual = library.resumePoint(MediaType.SHOW, 7, seasons),
+        )
+    }
+
+    @Test
+    fun episodeInProgressAfterTheFurthestWatchedResumes() = runTest {
+        watch(season = 2, episode = 4, positionSeconds = 1_000.0)
+        watch(season = 2, episode = 5, positionSeconds = 400.0)
+
+        assertEquals(
+            expected = PlayTarget.Episode(tmdbId = 7, season = 2, episode = 5),
+            actual = library.resumePoint(MediaType.SHOW, 7, seasons)?.target,
+        )
+    }
+
+    @Test
     fun partlyWatchedEpisodeResumesFromItsPositionOnItsRelease() = runTest {
         watch(season = 1, episode = 1, positionSeconds = 300.0)
 

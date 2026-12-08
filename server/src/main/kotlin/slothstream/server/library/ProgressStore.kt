@@ -164,23 +164,31 @@ class ProgressStore(private val database: Database) {
             }
     }
 
-    /** Null when the title was never played, a movie was finished, or a show has no episode after the last one. */
+    /**
+     * Null when the title was never played, a movie was finished, or a show has no episode after the furthest one
+     * watched. A show goes by how far the viewer has got, not by what played last: an episode in progress resumes
+     * only when it comes after every watched one, so replaying an earlier episode does not pull the show back.
+     */
     suspend fun resumePoint(
         type: MediaType,
         tmdbId: Int,
         seasons: List<SeasonSummary>,
     ): ResumePoint? {
-        val latest = database.query { titleProgress(type, tmdbId).maxByOrNull { it[ProgressTable.updatedAt] } } ?: return null
-        val target = latest.target()
-        if (!latest[ProgressTable.watched]) {
+        val rows = database.query { titleProgress(type, tmdbId) }
+        val latest = rows.maxByOrNull { it[ProgressTable.updatedAt] } ?: return null
+        val furthestWatched = rows
+            .filter { it[ProgressTable.watched] && it[ProgressTable.season] > 0 } // specials are not a place in the story
+            .maxWithOrNull(compareBy({ it[ProgressTable.season] }, { it[ProgressTable.episode] }))
+        val latestIsAhead = furthestWatched == null || latest.isAfter(furthestWatched)
+        if (!latest[ProgressTable.watched] && (type == MediaType.MOVIE || latestIsAhead)) {
             return ResumePoint(
-                target = target,
+                target = latest.target(),
                 positionSeconds = latest[ProgressTable.positionSeconds],
                 durationSeconds = latest[ProgressTable.durationSeconds],
                 sourceId = latest[ProgressTable.sourceId],
             )
         }
-        val episode = target as? PlayTarget.Episode ?: return null
+        val episode = furthestWatched?.target() as? PlayTarget.Episode ?: return null
         return nextEpisode(episode, seasons)?.let { ResumePoint(it, positionSeconds = 0.0) }
     }
 
@@ -214,6 +222,9 @@ private fun PlayTarget.seasonAndEpisode(): Pair<Int, Int> = when (this) {
     is PlayTarget.Movie -> 0 to 0
     is PlayTarget.Episode -> season to episode
 }
+
+private fun ResultRow.isAfter(other: ResultRow): Boolean =
+    compareValuesBy(this, other, { it[ProgressTable.season] }, { it[ProgressTable.episode] }) > 0
 
 private fun ResultRow.target(): PlayTarget = if (this[ProgressTable.type] == MediaType.MOVIE.name) {
     PlayTarget.Movie(this[ProgressTable.tmdbId])

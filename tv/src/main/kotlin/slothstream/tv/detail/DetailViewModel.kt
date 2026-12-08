@@ -233,15 +233,18 @@ class DetailViewModel(
     }
 
     /**
-     * Plays the episode after [ended]. The refreshed resume point already names it: the server moves Continue to the
-     * next episode when one finishes.
+     * Plays the episode after [ended], from where the viewer left it if it was started.
      */
     private fun playNextEpisode(ended: PlayTarget) {
         if (ended !is PlayTarget.Episode) return
-        val loaded = mutableState.value as? DetailUiState.Loaded ?: return
-        val next = loaded.detail.resume?.target as? PlayTarget.Episode ?: return
-        if (next == ended) return
-        onContinueClicked()
+        val detail = (mutableState.value as? DetailUiState.Loaded)?.detail ?: return
+        // The episode after the one that played, even on a rewatch; the resume point goes by the furthest watched.
+        val next = detail.episodeAfter(ended) ?: return
+        play(
+            target = next,
+            label = playerLabel(detail, next),
+            resume = detail.resume?.takeIf { it.target == next },
+        )
     }
 
     private fun play(
