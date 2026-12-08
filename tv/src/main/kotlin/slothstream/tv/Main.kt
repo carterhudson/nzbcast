@@ -27,6 +27,7 @@ import slothstream.tv.nav.Navigator
 import slothstream.tv.nav.Screen
 import slothstream.tv.pairing.PairingRoute
 import slothstream.tv.player.MpvRemote
+import slothstream.tv.player.TrackPreferences
 import slothstream.tv.search.RecentSearches
 import slothstream.tv.search.RemoteQueryListener
 import slothstream.tv.search.SearchRoute
@@ -71,6 +72,7 @@ private fun App(
     val screenStates = rememberSaveableStateHolder()
     val navigator = remember { Navigator(screenStates) }
     val shortcuts = remember { ScreenShortcuts() }
+    val trackPreferences = remember { TrackPreferences() }
     // Home and Search keep their state (rows, query) for the life of the app.
     val homeViewModel = remember {
         HomeViewModel(
@@ -141,6 +143,7 @@ private fun App(
                     },
                     api = api,
                     launcher = launcher,
+                    trackPreferences = trackPreferences,
                     navigator = navigator,
                     shortcuts = shortcuts,
                 )

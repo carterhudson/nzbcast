@@ -1,5 +1,7 @@
 package slothstream.tv
 
+import slothstream.tv.player.languageArguments
+import slothstream.tv.player.TrackChoice
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
@@ -50,11 +52,12 @@ class AppLauncher(
         start: StartPosition,
         anime: Boolean,
         languageCodes: List<String>,
+        savedTracks: TrackChoice?,
         onProgress: (PlaybackPosition) -> Unit,
+        onTracks: (TrackChoice) -> Unit,
     ): PlaybackPosition? = coroutineScope {
-        val language = languageCodes.joinToString(",")
-
         var lastPosition: PlaybackPosition? = null
+        var lastTracks: TrackChoice? = null
         val poller = launch {
             while (true) {
                 delay(5.seconds)
@@ -62,6 +65,7 @@ class AppLauncher(
                     lastPosition = position
                     onProgress(position)
                 }
+                player.tracks()?.let { lastTracks = it }
             }
         }
         launch(
@@ -72,22 +76,18 @@ class AppLauncher(
                 "--input-ipc-server=${player.socketPath}",
                 "--force-media-title=$title",
                 "--start=${start.mpvArgument()}",
-                // Audio in the chosen language. Subtitles stay off (mpv.conf) except forced ones; anime plays in
-                // Japanese with subtitles in the chosen language.
-                *if (anime) {
-                    arrayOf(
-                        "--alang=ja,jpn,$language",
-                        "--slang=$language",
-                    )
-                } else {
-                    arrayOf("--alang=$language")
-                },
+                *languageArguments(
+                    anime = anime,
+                    language = languageCodes.joinToString(","),
+                    saved = savedTracks,
+                ).toTypedArray(),
                 streamUrl,
             ),
             onStart = { player.active = true },
             onExit = { player.active = false },
         )
         poller.cancel()
+        lastTracks?.let(onTracks)
         lastPosition
     }
 

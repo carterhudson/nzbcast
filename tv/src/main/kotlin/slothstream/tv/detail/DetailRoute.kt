@@ -1,5 +1,6 @@
 package slothstream.tv.detail
 
+import slothstream.tv.player.TrackPreferences
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,6 +19,7 @@ fun DetailRoute(
     viewModel: DetailViewModel,
     api: ServerApi,
     launcher: AppLauncher,
+    trackPreferences: TrackPreferences,
     navigator: Navigator,
     shortcuts: ScreenShortcuts,
 ) {
@@ -48,6 +50,8 @@ fun DetailRoute(
             when (effect) {
                 is DetailEffect.StartPlayer -> play(
                     effect = effect,
+                    titleKey = "${screen.title.type}-${screen.title.tmdbId}",
+                    trackPreferences = trackPreferences,
                     viewModel = viewModel,
                     launcher = launcher,
                 )
@@ -75,6 +79,8 @@ fun DetailRoute(
 /** Runs mpv until it exits, reporting progress along the way and where playback stopped at the end. */
 private suspend fun play(
     effect: DetailEffect.StartPlayer,
+    titleKey: String,
+    trackPreferences: TrackPreferences,
     viewModel: DetailViewModel,
     launcher: AppLauncher,
 ) {
@@ -84,6 +90,14 @@ private suspend fun play(
         start = effect.start,
         anime = effect.anime,
         languageCodes = effect.languageCodes,
+        // Audio and subtitles carry over from the last episode played, across releases and restarts.
+        savedTracks = trackPreferences.get(titleKey),
+        onTracks = {
+            trackPreferences.save(
+                titleKey = titleKey,
+                choice = it,
+            )
+        },
         onProgress = { position ->
             viewModel.onPlaybackProgress(
                 target = effect.target,

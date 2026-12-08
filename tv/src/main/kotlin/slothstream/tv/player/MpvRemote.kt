@@ -15,6 +15,10 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
 import kotlin.time.Duration.Companion.seconds
 import slothstream.tv.input.PadButton
 import java.io.IOException
@@ -65,27 +69,52 @@ class MpvRemote(
     }
 
     /** Asks mpv where it is. Null when mpv is not answering (starting, quitting, or between files). */
-    suspend fun position(): PlaybackPosition? = withContext(ioDispatcher) {
+    suspend fun position(): PlaybackPosition? {
+        val answers = properties(listOf("time-pos", "duration")) ?: return null
+        return PlaybackPosition(
+            positionSeconds = answers["time-pos"]?.jsonPrimitive?.doubleOrNull ?: return null,
+            durationSeconds = answers["duration"]?.jsonPrimitive?.doubleOrNull ?: return null,
+        )
+    }
+
+    /** The languages of the audio and subtitles playing. A forced subtitle (signs only) counts as subtitles off. */
+    suspend fun tracks(): TrackChoice? {
+        val answers = properties(
+            listOf(
+                "current-tracks/audio/lang",
+                "current-tracks/sub/lang",
+                "current-tracks/sub/forced",
+            ),
+        ) ?: return null
+        val forced = answers["current-tracks/sub/forced"]?.jsonPrimitive?.booleanOrNull == true
+        return TrackChoice(
+            audioLanguage = answers["current-tracks/audio/lang"]?.jsonPrimitive?.contentOrNull,
+            subtitleLanguage = answers["current-tracks/sub/lang"]?.jsonPrimitive?.contentOrNull?.takeIf { !forced },
+        )
+    }
+
+    /**
+     * Reads [names] from mpv in one connection. A property mpv cannot give (no subtitle track) maps to null; the
+     * whole answer is null when mpv is not answering.
+     */
+    private suspend fun properties(names: List<String>): Map<String, JsonElement?>? = withContext(ioDispatcher) {
         withTimeoutOrNull(2.seconds) {
             runInterruptible {
                 try {
                     SocketChannel.open(UnixDomainSocketAddress.of(socketPath)).use { channel ->
-                        val requests = listOf("time-pos", "duration").mapIndexed { index, property ->
+                        val requests = names.mapIndexed { index, property ->
                             """{"command":["get_property","$property"],"request_id":${index + 1}}"""
                         }
                         channel.write(ByteBuffer.wrap((requests.joinToString("\n") + "\n").toByteArray()))
                         val reader = Channels.newInputStream(channel).bufferedReader()
-                        val answers = mutableMapOf<Int, Double>()
-                        // mpv interleaves event lines with replies; keep reading until both replies arrive.
-                        while (answers.size < 2) {
+                        val answers = mutableMapOf<String, JsonElement?>()
+                        // mpv interleaves event lines with replies; keep reading until every reply arrives.
+                        while (answers.size < names.size) {
                             val reply = Json.parseToJsonElement(reader.readLine() ?: return@use null).jsonObject
                             val requestId = reply["request_id"]?.jsonPrimitive?.intOrNull ?: continue
-                            answers[requestId] = reply["data"]?.jsonPrimitive?.doubleOrNull ?: return@use null
+                            answers[names[requestId - 1]] = reply["data"]?.takeIf { it !is JsonNull }
                         }
-                        PlaybackPosition(
-                            positionSeconds = answers.getValue(1),
-                            durationSeconds = answers.getValue(2),
-                        )
+                        answers
                     }
                 } catch (_: IOException) {
                     null
