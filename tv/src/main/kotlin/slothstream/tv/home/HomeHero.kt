@@ -1,5 +1,7 @@
 package slothstream.tv.home
 
+import androidx.compose.ui.unit.DpSize
+import slothstream.tv.ui.TitleHeading
 import slothstream.tv.ui.rememberImage
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.Crossfade
@@ -34,14 +36,16 @@ import slothstream.tv.ui.backdropKey
 import slothstream.tv.ui.factsKey
 import slothstream.tv.ui.fadeWithScreen
 import slothstream.tv.ui.sharedBetweenScreens
-import slothstream.tv.ui.titleKey
 
 /** Room for the focused title's name, facts and two lines of synopsis, so the rows do not jump as focus moves. */
 private val HERO_HEIGHT = 180.dp
 
 /** The focused title's name, facts and synopsis; blank until its details arrive. */
 @Composable
-internal fun HeroText(hero: TitleDetail?) {
+internal fun HeroText(
+    hero: TitleDetail?,
+    loadImage: suspend (String) -> ImageBitmap?,
+) {
     Column(
         modifier = Modifier
             .height(HERO_HEIGHT)
@@ -50,12 +54,12 @@ internal fun HeroText(hero: TitleDetail?) {
     ) {
         if (hero == null) return@Column
 
-        Text(
-            modifier = Modifier.sharedBetweenScreens(titleKey(hero.summary)),
-            text = hero.summary.name,
-            style = MaterialTheme.typography.displaySmall,
+        TitleHeading(
+            summary = hero.summary,
+            logoUrl = hero.logoUrl,
+            loadImage = loadImage,
+            logoSize = DpSize(width = 340.dp, height = 52.dp),
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
         TitleFacts(
             detail = hero,

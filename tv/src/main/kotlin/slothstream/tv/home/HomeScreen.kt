@@ -106,7 +106,10 @@ fun HomeScreen(
                             )
                         }
                         is HomeUiState.Loaded -> {
-                            HeroText(state.hero)
+                            HeroText(
+                                hero = state.hero,
+                                loadImage = loadImage,
+                            )
 
                             SnappingRows(
                                 modifier = Modifier

@@ -157,7 +157,7 @@ private suspend fun <T> tmdbCall(block: suspend () -> T): Outcome<T> = try {
 
 private const val POSTER_BASE_URL = "https://image.tmdb.org/t/p/w342"
 private const val BACKDROP_BASE_URL = "https://image.tmdb.org/t/p/w1280"
-private const val LOGO_BASE_URL = "https://image.tmdb.org/t/p/w500"
+private const val LOGO_BASE_URL = "https://image.tmdb.org/t/p/original" // logos are small files, and shown large
 private const val STILL_BASE_URL = "https://image.tmdb.org/t/p/w300"
 
 internal fun TmdbEpisode.toEpisodeSummary() = EpisodeSummary(

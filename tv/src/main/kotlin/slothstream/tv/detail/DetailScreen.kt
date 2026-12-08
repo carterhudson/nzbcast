@@ -20,6 +20,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import slothstream.shared.EpisodeSummary
 import slothstream.shared.MediaType
@@ -37,6 +38,7 @@ import slothstream.tv.ui.fadeWithScreen
 import slothstream.tv.ui.SnappingRows
 import slothstream.tv.ui.TitleFacts
 import slothstream.tv.ui.TvButton
+import slothstream.tv.ui.TitleHeading
 import slothstream.tv.ui.sharedBetweenScreens
 
 @Composable
@@ -102,6 +104,7 @@ fun DetailScreen(
                                 summary = summary,
                                 logoUrl = detail?.logoUrl,
                                 loadImage = loadImage,
+                                logoSize = DpSize(width = 460.dp, height = 100.dp),
                             )
                             if (detail != null) {
                                 TitleFacts(
