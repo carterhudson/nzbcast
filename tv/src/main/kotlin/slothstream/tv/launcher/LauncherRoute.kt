@@ -1,7 +1,7 @@
 package slothstream.tv.launcher
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
+import slothstream.tv.ui.rememberViewModelScope
 import kotlinx.coroutines.launch
 import slothstream.tv.AppLauncher
 import slothstream.tv.nav.Navigator
@@ -13,7 +13,7 @@ fun LauncherRoute(
     launcher: AppLauncher,
     navigator: Navigator,
 ) {
-    val scope = rememberCoroutineScope()
+    val scope = rememberViewModelScope()
 
     LauncherScreen(
         onMoviesClicked = { navigator.goTo(Screen.Home) },

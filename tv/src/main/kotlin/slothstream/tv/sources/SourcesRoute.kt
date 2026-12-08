@@ -3,7 +3,7 @@ package slothstream.tv.sources
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import slothstream.tv.ui.rememberViewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import slothstream.tv.data.ServerApi
 import slothstream.tv.nav.Navigator
@@ -16,7 +16,7 @@ fun SourcesRoute(
     api: ServerApi,
     navigator: Navigator,
 ) {
-    val scope = rememberCoroutineScope()
+    val scope = rememberViewModelScope()
     val viewModel = remember(screen) {
         SourcesViewModel(
             target = screen.target,

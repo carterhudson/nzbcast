@@ -3,12 +3,12 @@ package slothstream.tv.pairing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import slothstream.tv.ui.rememberViewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun PairingRoute() {
-    val scope = rememberCoroutineScope() // scanning stops when the screen closes
+    val scope = rememberViewModelScope() // scanning stops when the screen closes
     val viewModel = remember {
         PairingViewModel(
             bluetooth = Bluetoothctl(),

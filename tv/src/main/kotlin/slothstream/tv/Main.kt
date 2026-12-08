@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import slothstream.tv.ui.rememberViewModelScope
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPlacement
@@ -68,7 +68,7 @@ private fun App(
     player: MpvRemote,
     launcher: AppLauncher,
 ) {
-    val scope = rememberCoroutineScope()
+    val scope = rememberViewModelScope()
     val screenStates = rememberSaveableStateHolder()
     val navigator = remember { Navigator(screenStates) }
     val shortcuts = remember { ScreenShortcuts() }
