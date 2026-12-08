@@ -1,5 +1,6 @@
 package slothstream.tv.home
 
+import androidx.compose.ui.Alignment
 import slothstream.tv.ui.LoadingIndicator
 import slothstream.tv.ui.SnappingRows
 import slothstream.tv.ui.SlothColors
@@ -89,9 +90,12 @@ fun HomeScreen(
                         ),
                 ) {
                     when (state) {
-                        HomeUiState.Loading -> LoadingIndicator(
-                            modifier = Modifier.padding(top = 32.dp),
-                        )
+                        HomeUiState.Loading -> Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            LoadingIndicator(size = 48.dp)
+                        }
                         is HomeUiState.Failed -> Column(
                             modifier = Modifier.padding(top = 32.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp),
