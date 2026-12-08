@@ -1,18 +1,19 @@
 package slothstream.tv.ui
 
 import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import slothstream.shared.TitleSummary
 
 /** Set by the navigation host in Main.kt; null in previews and screen renders, where nothing animates. */
@@ -50,24 +51,51 @@ fun Modifier.sharedBetweenScreens(
 
 /** Fades in once the shared elements are on their way, and out quickly: text that only one screen has. */
 @Composable
-fun Modifier.fadeWithScreen(): Modifier = withScreen(
-    enter = fadeIn(
-        tween(
-            durationMillis = SCREEN_MOTION_MILLIS,
-            delayMillis = SCREEN_MOTION_MILLIS / 2,
-        ),
-    ),
-    exit = fadeOut(tween(durationMillis = SCREEN_MOTION_MILLIS / 2)),
+fun Modifier.fadeWithScreen(): Modifier = moveWithScreen(
+    enterDelayMillis = SCREEN_MOTION_MILLIS / 2,
+    exitMillis = SCREEN_MOTION_MILLIS / 2,
+    slideFraction = 0f,
 )
 
 /** Slides down off the screen as it fades, and back up on return: Home's rows making way for a title. */
 @Composable
-fun Modifier.slideWithScreen(): Modifier = withScreen(
-    enter = slideInVertically(tween(durationMillis = SCREEN_MOTION_MILLIS)) { it / 2 } +
-        fadeIn(tween(durationMillis = SCREEN_MOTION_MILLIS)),
-    exit = slideOutVertically(tween(durationMillis = SCREEN_MOTION_MILLIS)) { it / 2 } +
-        fadeOut(tween(durationMillis = SCREEN_MOTION_MILLIS)),
+fun Modifier.slideWithScreen(): Modifier = moveWithScreen(
+    enterDelayMillis = 0,
+    exitMillis = SCREEN_MOTION_MILLIS,
+    slideFraction = 0.5f,
 )
+
+/**
+ * Fades (and slides by [slideFraction] of its height) with the screen's enter and exit. Drawn with modulated alpha
+ * rather than the stock fadeIn, which fades through an offscreen layer the size of the element and so cuts off the
+ * posters running past the right edge of a row until the fade ends.
+ */
+@Composable
+private fun Modifier.moveWithScreen(
+    enterDelayMillis: Int,
+    exitMillis: Int,
+    slideFraction: Float,
+): Modifier {
+    val visibilityScope = LocalScreenVisibilityScope.current ?: return this
+    val shown by visibilityScope.transition.animateFloat(
+        transitionSpec = {
+            if (targetState == EnterExitState.Visible) {
+                tween(
+                    durationMillis = SCREEN_MOTION_MILLIS,
+                    delayMillis = enterDelayMillis,
+                )
+            } else {
+                tween(durationMillis = exitMillis)
+            }
+        },
+    ) { if (it == EnterExitState.Visible) 1f else 0f }
+
+    return graphicsLayer {
+        alpha = shown
+        translationY = (1f - shown) * slideFraction * size.height
+        compositingStrategy = CompositingStrategy.ModulateAlpha
+    }
+}
 
 @Composable
 internal fun Modifier.withScreen(
