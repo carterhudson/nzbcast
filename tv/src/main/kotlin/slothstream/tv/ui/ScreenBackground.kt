@@ -23,6 +23,6 @@ fun BoxScope.ScreenBackground() {
                 enter = fadeIn(tween(durationMillis = SCREEN_MOTION_MILLIS)),
                 exit = ExitTransition.None,
             )
-            .background(SlothColors.Canopy),
+            .background(SlothColors.Background),
     )
 }

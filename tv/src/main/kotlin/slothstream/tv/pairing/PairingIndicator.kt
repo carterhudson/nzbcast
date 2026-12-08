@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -22,7 +23,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import slothstream.tv.ui.SlothColors
+import slothstream.tv.ui.LocalPalette
 import slothstream.tv.ui.SlothTheme
 
 /**
@@ -46,33 +47,40 @@ internal fun PairingIndicator(
         ),
         label = "pairing pulse",
     )
+    val palette = LocalPalette.current
     Canvas(modifier = modifier.size(72.dp)) {
         val badgeRadius = size.minDimension / 4
         val ring = Stroke(width = 3.dp.toPx())
         if (pairing) {
             drawCircle(
-                color = SlothColors.Ochre,
+                color = palette.accent,
                 radius = badgeRadius + 6.dp.toPx(),
                 style = ring,
             )
         } else {
             drawCircle(
-                color = SlothColors.Ochre,
+                color = palette.accent,
                 radius = badgeRadius * (1f + pulse),
                 alpha = 1f - pulse,
                 style = ring,
             )
         }
         drawCircle(
-            color = SlothColors.Understory,
+            color = palette.raised,
             radius = badgeRadius,
         )
-        drawBluetoothRune(height = badgeRadius * 1.1f)
+        drawBluetoothRune(
+            height = badgeRadius * 1.1f,
+            color = palette.text,
+        )
     }
 }
 
 /** The Bluetooth rune, [height] tall, centred: drawn rather than taken from an icon set this app does not ship. */
-private fun DrawScope.drawBluetoothRune(height: Float) {
+private fun DrawScope.drawBluetoothRune(
+    height: Float,
+    color: Color,
+) {
     // On a 24-unit grid, the rune runs from y = 2 to y = 22.
     val unit = height / 20
     fun point(x: Float, y: Float) = Offset(
@@ -93,7 +101,7 @@ private fun DrawScope.drawBluetoothRune(height: Float) {
     }
     drawPath(
         path = path,
-        color = SlothColors.PaleBark,
+        color = color,
         style = Stroke(
             width = 2.5.dp.toPx(),
             cap = StrokeCap.Round,

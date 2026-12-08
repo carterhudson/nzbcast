@@ -1,6 +1,7 @@
 package slothstream.tv
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -22,6 +23,9 @@ import slothstream.tv.input.GamepadReader
 import slothstream.tv.input.RightClickBack
 import slothstream.tv.input.ScreenShortcuts
 import slothstream.tv.games.GamesRoute
+import slothstream.tv.ui.LocalPalette
+import slothstream.tv.ui.animatePalette
+import slothstream.tv.ui.ThemeStore
 import slothstream.tv.launcher.LauncherRoute
 import slothstream.tv.nav.AppNavHost
 import slothstream.tv.nav.Navigator
@@ -47,9 +51,11 @@ import slothstream.tv.sources.SourcesRoute
 fun main() {
     val gamepad = GamepadReader()
     val player = MpvRemote()
+    val themeStore = ThemeStore()
     val launcher = AppLauncher(
         gamepad = gamepad,
         player = player,
+        palette = { themeStore.palette.value },
     )
     val api = ServerApi()
 
@@ -65,6 +71,7 @@ fun main() {
                 gamepad = gamepad,
                 player = player,
                 launcher = launcher,
+                themeStore = themeStore,
             )
         }
     }
@@ -76,6 +83,7 @@ private fun App(
     gamepad: GamepadReader,
     player: MpvRemote,
     launcher: AppLauncher,
+    themeStore: ThemeStore,
 ) {
     val scope = rememberViewModelScope()
     val screenStates = rememberSaveableStateHolder()
@@ -120,65 +128,71 @@ private fun App(
     // With no controller, one in pairing mode pairs from any screen; the Pairing screen runs its own scan.
     val scanning = !padConnected && navigator.current != Screen.Pairing
 
+    val chosenPalette by themeStore.palette.collectAsStateWithLifecycle()
+    val palette = animatePalette(chosenPalette)
+
     TvDensity {
-        Box(modifier = Modifier.fillMaxSize()) {
-            AppNavHost(
-                navigator = navigator,
-                screenStates = screenStates,
-            ) { screen ->
-                when (screen) {
-                    Screen.Launcher -> LauncherRoute(navigator = navigator)
-                    Screen.Games -> GamesRoute(launcher = launcher)
-                    Screen.Home -> HomeRoute(
-                        viewModel = homeViewModel,
-                        api = api,
-                        navigator = navigator,
-                        shortcuts = shortcuts,
-                    )
-                    Screen.Search -> SearchRoute(
-                        viewModel = searchViewModel,
-                        api = api,
-                        navigator = navigator,
-                        shortcuts = shortcuts,
-                    )
-                    is Screen.Detail -> DetailRoute(
-                        screen = screen,
-                        viewModel = navigator.detailViewModel(screen) {
-                            DetailViewModel(
-                                title = screen.title,
-                                api = api,
-                                scope = scope,
-                                preloaded = homeViewModel.cachedDetail(screen.title),
-                            )
-                        },
-                        api = api,
-                        launcher = launcher,
-                        trackPreferences = trackPreferences,
-                        navigator = navigator,
-                        shortcuts = shortcuts,
-                    )
-                    Screen.Settings -> SettingsRoute(
-                        api = api,
-                        navigator = navigator,
-                    )
-                    Screen.Pairing -> PairingRoute()
-                    is Screen.ForgetController -> ForgetControllerRoute(
-                        screen = screen,
-                        navigator = navigator,
-                    )
-                    is Screen.Sources -> SourcesRoute(
-                        screen = screen,
-                        api = api,
-                        navigator = navigator,
+        CompositionLocalProvider(LocalPalette provides palette) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                AppNavHost(
+                    navigator = navigator,
+                    screenStates = screenStates,
+                ) { screen ->
+                    when (screen) {
+                        Screen.Launcher -> LauncherRoute(navigator = navigator)
+                        Screen.Games -> GamesRoute(launcher = launcher)
+                        Screen.Home -> HomeRoute(
+                            viewModel = homeViewModel,
+                            api = api,
+                            navigator = navigator,
+                            shortcuts = shortcuts,
+                        )
+                        Screen.Search -> SearchRoute(
+                            viewModel = searchViewModel,
+                            api = api,
+                            navigator = navigator,
+                            shortcuts = shortcuts,
+                        )
+                        is Screen.Detail -> DetailRoute(
+                            screen = screen,
+                            viewModel = navigator.detailViewModel(screen) {
+                                DetailViewModel(
+                                    title = screen.title,
+                                    api = api,
+                                    scope = scope,
+                                    preloaded = homeViewModel.cachedDetail(screen.title),
+                                )
+                            },
+                            api = api,
+                            launcher = launcher,
+                            trackPreferences = trackPreferences,
+                            navigator = navigator,
+                            shortcuts = shortcuts,
+                        )
+                        Screen.Settings -> SettingsRoute(
+                            api = api,
+                            themeStore = themeStore,
+                            navigator = navigator,
+                        )
+                        Screen.Pairing -> PairingRoute()
+                        is Screen.ForgetController -> ForgetControllerRoute(
+                            screen = screen,
+                            navigator = navigator,
+                        )
+                        is Screen.Sources -> SourcesRoute(
+                            screen = screen,
+                            api = api,
+                            navigator = navigator,
+                        )
+                    }
+                }
+                if (scanning) {
+                    BackgroundPairing(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(32.dp),
                     )
                 }
-            }
-            if (scanning) {
-                BackgroundPairing(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(32.dp),
-                )
             }
         }
     }

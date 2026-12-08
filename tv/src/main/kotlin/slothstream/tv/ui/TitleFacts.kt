@@ -36,7 +36,7 @@ fun TitleFacts(
             Text(
                 text = fact,
                 style = MaterialTheme.typography.titleMedium,
-                color = SlothColors.Lichen,
+                color = SlothColors.Muted,
             )
         }
     }

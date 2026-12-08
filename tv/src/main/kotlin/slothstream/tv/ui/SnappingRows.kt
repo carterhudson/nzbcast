@@ -69,7 +69,7 @@ internal fun SnappingRows(
                 .background(
                     Brush.verticalGradient(
                         0f to Color.Transparent,
-                        1f to SlothColors.Canopy,
+                        1f to SlothColors.Background,
                     ),
                 ),
         )

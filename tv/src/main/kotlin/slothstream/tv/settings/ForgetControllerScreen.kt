@@ -42,7 +42,7 @@ fun ForgetControllerScreen(
                     modifier = Modifier
                         .widthIn(max = 640.dp)
                         .background(
-                            color = SlothColors.Understory,
+                            color = SlothColors.Raised,
                             shape = RoundedCornerShape(24.dp),
                         )
                         .padding(40.dp),
@@ -55,7 +55,7 @@ fun ForgetControllerScreen(
                     Text(
                         text = "It stops reconnecting to this box. To use it again, pair it like a new controller.",
                         style = MaterialTheme.typography.bodyLarge,
-                        color = SlothColors.Lichen,
+                        color = SlothColors.Muted,
                     )
                     Row(
                         modifier = Modifier.padding(top = 16.dp),

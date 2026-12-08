@@ -8,11 +8,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import slothstream.tv.pairing.Bluetoothctl
+import slothstream.tv.ui.Palette
+import slothstream.tv.ui.ThemeStore
 
 class SettingsViewModel(
     settingsUrl: String,
     private val audioOutput: AudioOutput,
     private val bluetooth: Bluetoothctl,
+    private val themeStore: ThemeStore,
     private val scope: CoroutineScope,
 ) {
     private val mutableState = MutableStateFlow(SettingsUiState(settingsUrl))
@@ -21,6 +24,13 @@ class SettingsViewModel(
     init {
         refreshAudio()
         refreshControllers()
+        scope.launch {
+            themeStore.palette.collect { theme -> mutableState.update { it.copy(theme = theme) } }
+        }
+    }
+
+    fun onThemeClicked(theme: Palette) {
+        themeStore.select(theme)
     }
 
     fun onAudioClicked(choice: AudioChoice) {

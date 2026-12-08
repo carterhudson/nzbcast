@@ -37,7 +37,7 @@ internal fun ExpandableOverview(
             .border(
                 border = BorderStroke(
                     width = if (focused) 2.dp else 0.dp,
-                    color = if (focused) SlothColors.Ochre else Color.Transparent,
+                    color = if (focused) SlothColors.Accent else Color.Transparent,
                 ),
                 shape = RoundedCornerShape(6.dp),
             )

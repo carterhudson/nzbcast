@@ -151,7 +151,7 @@ private fun EpisodeCard(
                 .fillMaxWidth()
                 .height(99.dp) // 16:9 at 176 dp wide
                 .clip(StillShape)
-                .background(SlothColors.Understory),
+                .background(SlothColors.Raised),
         ) {
             still?.let {
                 Image(
@@ -168,14 +168,14 @@ private fun EpisodeCard(
                         .align(Alignment.BottomStart)
                         .fillMaxWidth(episode.watchedFraction.toFloat().coerceIn(0.05f, 1f))
                         .height(4.dp)
-                        .background(SlothColors.Ochre),
+                        .background(SlothColors.Accent),
                 )
             }
             if (status is PlayStatus.Finding) {
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .background(SlothColors.Canopy.copy(alpha = 0.6f)),
+                        .background(SlothColors.Background.copy(alpha = 0.6f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     LoadingIndicator(size = 28.dp)
@@ -185,7 +185,7 @@ private fun EpisodeCard(
         Text(
             text = (if (episode.watchedFraction >= 1.0) "✓ " else "") + "${episode.number}. ${episode.name}",
             style = MaterialTheme.typography.titleSmall,
-            color = if (focused) SlothColors.PaleBark else SlothColors.Lichen,
+            color = if (focused) SlothColors.Text else SlothColors.Muted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

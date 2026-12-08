@@ -2,8 +2,9 @@
 --   script-message-to slothstream_osd press <CONFIRM|BACK|UP|DOWN|LEFT|RIGHT|NORTH|WEST>
 -- States: hidden (video only), controls (title, timeline, buttons), tracks (Audio & subtitles panel),
 -- up_next (a countdown to the next episode once the credits start).
-local options = { next = false }
+local options = { next = false, background = "", raised = "", accent = "", text = "", muted = "" }
 require("mp.options").read_options(options, "slothstream_osd")
+require("draw").set_palette(options)
 
 local render = require "render"
 local thumbnails = require "thumbnails"

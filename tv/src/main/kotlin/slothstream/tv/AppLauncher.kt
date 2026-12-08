@@ -2,6 +2,8 @@ package slothstream.tv
 
 import slothstream.tv.player.PlayerLanguages
 import slothstream.tv.moonlight.GameApp
+import slothstream.tv.ui.Palette
+import slothstream.tv.ui.rgbHex
 import slothstream.tv.moonlight.MoonlightTuner
 import java.io.File
 import kotlin.time.Duration
@@ -38,6 +40,8 @@ private val STALL_LIMIT = 30.seconds
 class AppLauncher(
     private val gamepad: GamepadReader,
     private val player: MpvRemote,
+    /** The viewer's current palette, read at each launch so the player's controls match the app. */
+    private val palette: () -> Palette,
     private val moonlightTuner: MoonlightTuner = MoonlightTuner(),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
@@ -119,7 +123,10 @@ class AppLauncher(
                     languages = languages,
                     saved = savedTracks,
                 ).toTypedArray(),
-                "--script-opts=slothstream_osd-next=${if (hasNextEpisode) "yes" else "no"}",
+                "--script-opts=" + osdOptions(
+                    palette = palette(),
+                    hasNextEpisode = hasNextEpisode,
+                ),
                 streamUrl,
             ),
             onStart = { player.active = true },
@@ -161,3 +168,13 @@ class AppLauncher(
 
 /** Scales Moonlight's menus to look as they would on a 1080p screen. */
 private fun moonlightScale(): Double = (Toolkit.getDefaultToolkit().screenSize.width / 1920.0).coerceAtLeast(1.0)
+
+/** The controls script's options: whether a next episode exists, and the app's colours. */
+private fun osdOptions(palette: Palette, hasNextEpisode: Boolean): String = listOf(
+    "next" to if (hasNextEpisode) "yes" else "no",
+    "background" to palette.background.rgbHex(),
+    "raised" to palette.raised.rgbHex(),
+    "accent" to palette.accent.rgbHex(),
+    "text" to palette.text.rgbHex(),
+    "muted" to palette.muted.rgbHex(),
+).joinToString(",") { (key, value) -> "slothstream_osd-$key=$value" }

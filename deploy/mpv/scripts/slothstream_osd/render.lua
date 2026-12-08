@@ -20,7 +20,7 @@ local function text_width(text, size, bold)
     if widths[key] then
         return widths[key]
     end
-    measure.data = draw.text(0, 0, text, size, draw.bark, 7, bold)
+    measure.data = draw.text(0, 0, text, size, draw.colors.text, 7, bold)
     local bounds = measure:update()
     if not bounds or not bounds.x1 or bounds.x1 <= bounds.x0 then
         -- No screen to measure against yet; estimate, and measure again next time.
@@ -63,13 +63,13 @@ end
 local function scrub_preview(events, scrub, fraction)
     local x, y, width, height = M.thumbnail_rect(fraction)
     -- A frame around the preview; also its placeholder until the frame arrives.
-    table.insert(events, draw.box(x - 4, y - 4, width + 8, height + 8, draw.ochre, "00", 10))
-    table.insert(events, draw.box(x, y, width, height, draw.canopy, "00", 6))
+    table.insert(events, draw.box(x - 4, y - 4, width + 8, height + 8, draw.colors.accent, "00", 10))
+    table.insert(events, draw.box(x, y, width, height, draw.colors.background, "00", 6))
     -- The time sits on a tab of its own, readable over any picture.
     local label = clock(scrub)
     local label_width = text_width(label, 34, true) + 32
-    table.insert(events, draw.box(x + (width - label_width) / 2, y + height + 4, label_width, 48, draw.ochre, "00", 10))
-    table.insert(events, draw.text(x + width / 2, y + height + 28, label, 34, draw.canopy, 5, true))
+    table.insert(events, draw.box(x + (width - label_width) / 2, y + height + 4, label_width, 48, draw.colors.accent, "00", 10))
+    table.insert(events, draw.text(x + width / 2, y + height + 28, label, 34, draw.colors.background, 5, true))
 end
 
 local function timeline(events, focused, scrub)
@@ -80,16 +80,16 @@ local function timeline(events, focused, scrub)
     local height = focused and 12 or 8
     local top = TIMELINE_Y - height / 2
 
-    table.insert(events, draw.box(MARGIN, top, width, height, draw.lichen, "90", height / 2))
-    table.insert(events, draw.box(MARGIN, top, width * fraction, height, draw.ochre, "00", height / 2))
+    table.insert(events, draw.box(MARGIN, top, width, height, draw.colors.muted, "90", height / 2))
+    table.insert(events, draw.box(MARGIN, top, width * fraction, height, draw.colors.accent, "00", height / 2))
     if focused then
-        table.insert(events, draw.circle(MARGIN + width * fraction, TIMELINE_Y, 18, draw.ochre))
+        table.insert(events, draw.circle(MARGIN + width * fraction, TIMELINE_Y, 18, draw.colors.accent))
     end
-    table.insert(events, draw.text(MARGIN, TIMELINE_Y - 34, clock(mp.get_property_number("time-pos", 0)), 34, draw.bark, 1))
+    table.insert(events, draw.text(MARGIN, TIMELINE_Y - 34, clock(mp.get_property_number("time-pos", 0)), 34, draw.colors.text, 1))
     -- While scrubbing, the end time follows the marker: when it would end if playback jumped there.
     local remaining = clock(duration - position)
-    table.insert(events, draw.text(1920 - MARGIN, TIMELINE_Y - 34, ends_at(position, duration), 34, draw.bark, 3, true))
-    table.insert(events, draw.text(1920 - MARGIN, TIMELINE_Y - 76, remaining .. " left", 28, draw.lichen, 3))
+    table.insert(events, draw.text(1920 - MARGIN, TIMELINE_Y - 34, ends_at(position, duration), 34, draw.colors.text, 3, true))
+    table.insert(events, draw.text(1920 - MARGIN, TIMELINE_Y - 76, remaining .. " left", 28, draw.colors.muted, 3))
     if scrub then
         scrub_preview(events, scrub, fraction)
     end
@@ -101,9 +101,9 @@ local function buttons(events, state)
         local focused = state.focus == "buttons" and state.button == index
         local has_icon = button.id == "pause"
         local width = text_width(button.label, 32, true) + 64 + (has_icon and 44 or 0)
-        local fill, ink = draw.understory, draw.bark
+        local fill, ink = draw.colors.raised, draw.colors.text
         if focused then
-            fill, ink = draw.ochre, draw.canopy
+            fill, ink = draw.colors.accent, draw.colors.background
         end
         table.insert(events, draw.box(x, 950, width, 72, fill, focused and "00" or "30", 16))
         local text_x = x + 32
@@ -119,9 +119,9 @@ end
 function M.controls(state)
     local events = {}
     -- Scrims keep the title and controls readable over a bright picture.
-    table.insert(events, draw.box(0, 0, 1920, 170, draw.canopy, "50"))
-    table.insert(events, draw.box(0, 780, 1920, 300, draw.canopy, "40"))
-    table.insert(events, draw.text(MARGIN, 64, mp.get_property("media-title", ""), 44, draw.bark, 7, true))
+    table.insert(events, draw.box(0, 0, 1920, 170, draw.colors.background, "50"))
+    table.insert(events, draw.box(0, 780, 1920, 300, draw.colors.background, "40"))
+    table.insert(events, draw.text(MARGIN, 64, mp.get_property("media-title", ""), 44, draw.colors.text, 7, true))
     timeline(events, state.focus == "timeline", state.scrub)
     buttons(events, state)
     return table.concat(events, "\n")
@@ -136,13 +136,13 @@ function M.up_next(state)
     local card_width = math.max(button_width, text_width(hint, 26)) + 64
     local card_x, card_y = 1920 - MARGIN - card_width, 1080 - 96 - 196
     local button_x = card_x + 32
-    table.insert(events, draw.box(card_x, card_y, card_width, 196, draw.canopy, "20", 20))
-    table.insert(events, draw.box(button_x, card_y + 32, card_width - 64, 72, draw.ochre, "00", 16))
-    table.insert(events, draw.text(button_x + 32, card_y + 68, label, 32, draw.canopy, 4, true))
+    table.insert(events, draw.box(card_x, card_y, card_width, 196, draw.colors.background, "20", 20))
+    table.insert(events, draw.box(button_x, card_y + 32, card_width - 64, 72, draw.colors.accent, "00", 16))
+    table.insert(events, draw.text(button_x + 32, card_y + 68, label, 32, draw.colors.background, 4, true))
     local fraction = math.max(0, math.min(1, state.up_next.remaining / state.up_next.total))
-    table.insert(events, draw.box(button_x, card_y + 116, card_width - 64, 6, draw.lichen, "90", 3))
-    table.insert(events, draw.box(button_x, card_y + 116, (card_width - 64) * fraction, 6, draw.ochre, "00", 3))
-    table.insert(events, draw.text(button_x, card_y + 150, hint, 26, draw.lichen, 4))
+    table.insert(events, draw.box(button_x, card_y + 116, card_width - 64, 6, draw.colors.muted, "90", 3))
+    table.insert(events, draw.box(button_x, card_y + 116, (card_width - 64) * fraction, 6, draw.colors.accent, "00", 3))
+    table.insert(events, draw.text(button_x, card_y + 150, hint, 26, draw.colors.muted, 4))
     return table.concat(events, "\n")
 end
 
@@ -151,15 +151,15 @@ local ROW_HEIGHT = 68
 local VISIBLE_ROWS = 11
 
 local function column(events, x, heading, entries, focused_row)
-    table.insert(events, draw.text(x, 150, heading, 36, draw.lichen, 7, true))
+    table.insert(events, draw.text(x, 150, heading, 36, draw.colors.muted, 7, true))
     local first = math.max(1, (focused_row or 1) - VISIBLE_ROWS + 1)
     for index = first, math.min(#entries, first + VISIBLE_ROWS - 1) do
         local entry = entries[index]
         local y = 220 + (index - first) * ROW_HEIGHT
-        local ink = draw.bark
+        local ink = draw.colors.text
         if index == focused_row then
-            table.insert(events, draw.box(x - 24, y, 340, ROW_HEIGHT - 8, draw.ochre, "00", 12))
-            ink = draw.canopy
+            table.insert(events, draw.box(x - 24, y, 340, ROW_HEIGHT - 8, draw.colors.accent, "00", 12))
+            ink = draw.colors.background
         end
         if entry.selected then
             table.insert(events, draw.polygon(
@@ -173,8 +173,8 @@ end
 
 function M.tracks(state)
     local events = {}
-    table.insert(events, draw.box(PANEL_X, 0, 1920 - PANEL_X, 1080, draw.canopy, "10"))
-    table.insert(events, draw.text(PANEL_X + 64, 64, "Audio & subtitles", 44, draw.bark, 7, true))
+    table.insert(events, draw.box(PANEL_X, 0, 1920 - PANEL_X, 1080, draw.colors.background, "10"))
+    table.insert(events, draw.text(PANEL_X + 64, 64, "Audio & subtitles", 44, draw.colors.text, 7, true))
     column(events, PANEL_X + 88, "Audio", state.tracks.audio, state.column == "audio" and state.row or nil)
     column(events, PANEL_X + 448, "Subtitles", state.tracks.sub, state.column == "sub" and state.row or nil)
     return table.concat(events, "\n")

@@ -116,7 +116,7 @@ private fun PosterCard(
                     height = 168.dp,
                 )
                 .clip(PosterShape)
-                .background(SlothColors.Understory),
+                .background(SlothColors.Raised),
             contentAlignment = Alignment.Center,
         ) {
             val image = poster

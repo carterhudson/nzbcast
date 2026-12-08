@@ -112,13 +112,13 @@ private fun SourceRow(
         modifier = modifier
             .fillMaxWidth()
             .background(
-                color = if (focused) SlothColors.Understory else Color.Transparent,
+                color = if (focused) SlothColors.Raised else Color.Transparent,
                 shape = RowShape,
             )
             .border(
                 border = BorderStroke(
                     width = if (focused) 2.dp else 0.dp,
-                    color = if (focused) SlothColors.Ochre else Color.Transparent,
+                    color = if (focused) SlothColors.Accent else Color.Transparent,
                 ),
                 shape = RowShape,
             )
@@ -142,7 +142,7 @@ private fun SourceRow(
         Text(
             text = facts(source),
             style = MaterialTheme.typography.bodyMedium,
-            color = if (source.previouslyFailed) MaterialTheme.colorScheme.error else SlothColors.Lichen,
+            color = if (source.previouslyFailed) MaterialTheme.colorScheme.error else SlothColors.Muted,
         )
     }
 }

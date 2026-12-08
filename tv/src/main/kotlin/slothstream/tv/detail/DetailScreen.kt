@@ -68,7 +68,7 @@ fun DetailScreen(
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = Color.Transparent,
-            contentColor = SlothColors.PaleBark,
+            contentColor = SlothColors.Text,
         ) {
             Box {
                 ScreenBackground()
@@ -115,7 +115,7 @@ fun DetailScreen(
                                             modifier = Modifier.fadeWithScreen(),
                                             text = genres.joinToString(", "),
                                             style = MaterialTheme.typography.titleMedium,
-                                            color = SlothColors.Lichen,
+                                            color = SlothColors.Muted,
                                         )
                                     }
                             }

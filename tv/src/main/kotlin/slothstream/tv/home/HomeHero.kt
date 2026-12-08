@@ -70,7 +70,7 @@ internal fun HeroText(hero: TitleDetail?) {
                 .replace(Regex("\\s+"), " ")
                 .trim(),
             style = MaterialTheme.typography.bodyLarge,
-            color = SlothColors.PaleBark.copy(alpha = 0.85f),
+            color = SlothColors.Text.copy(alpha = 0.85f),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
@@ -126,8 +126,8 @@ internal fun BoxScope.HeroBackdrop(
                 .fillMaxSize()
                 .background(
                     Brush.horizontalGradient(
-                        0f to SlothColors.Canopy,
-                        0.35f to SlothColors.Canopy.copy(alpha = 0.7f),
+                        0f to SlothColors.Background,
+                        0.35f to SlothColors.Background.copy(alpha = 0.7f),
                         1f to Color.Transparent,
                     ),
                 ),
@@ -138,7 +138,7 @@ internal fun BoxScope.HeroBackdrop(
                 .background(
                     Brush.verticalGradient(
                         0.4f to Color.Transparent,
-                        1f to SlothColors.Canopy,
+                        1f to SlothColors.Background,
                     ),
                 ),
         )
@@ -148,7 +148,7 @@ internal fun BoxScope.HeroBackdrop(
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0f to SlothColors.Canopy.copy(alpha = 0.8f),
+                        0f to SlothColors.Background.copy(alpha = 0.8f),
                         0.3f to Color.Transparent,
                     ),
                 ),

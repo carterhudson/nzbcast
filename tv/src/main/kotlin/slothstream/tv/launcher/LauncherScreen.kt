@@ -96,7 +96,7 @@ private fun LauncherTile(
                     height = 160.dp,
                 )
                 .clip(TileShape)
-                .background(SlothColors.Understory),
+                .background(SlothColors.Raised),
             contentAlignment = Alignment.Center,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -107,7 +107,7 @@ private fun LauncherTile(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.titleMedium,
-                    color = SlothColors.Lichen,
+                    color = SlothColors.Muted,
                 )
             }
         }

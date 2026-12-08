@@ -58,7 +58,7 @@ fun GamesScreen(
     SlothTheme {
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = SlothColors.Canopy,
+            color = SlothColors.Background,
         ) {
             when (state) {
                 GamesUiState.Loading -> Box(contentAlignment = Alignment.Center) { LoadingIndicator() }
@@ -147,7 +147,7 @@ private fun GameTile(
                     height = 240.dp,
                 )
                 .clip(TileShape)
-                .background(SlothColors.Understory),
+                .background(SlothColors.Raised),
             contentAlignment = Alignment.Center,
         ) {
             val image = art
@@ -192,7 +192,7 @@ private fun Message(
             Text(
                 text = detail,
                 style = MaterialTheme.typography.bodyLarge,
-                color = SlothColors.Lichen,
+                color = SlothColors.Muted,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (onRetryClicked != null) {

@@ -54,7 +54,7 @@ fun SearchScreen(
                 Text(
                     text = state.query.ifEmpty { "Type a title…" },
                     style = MaterialTheme.typography.displaySmall,
-                    color = if (state.query.isEmpty()) SlothColors.Lichen else SlothColors.PaleBark,
+                    color = if (state.query.isEmpty()) SlothColors.Muted else SlothColors.Text,
                 )
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(48.dp),

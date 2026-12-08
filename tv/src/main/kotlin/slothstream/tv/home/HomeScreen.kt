@@ -73,7 +73,7 @@ fun HomeScreen(
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = Color.Transparent,
-            contentColor = SlothColors.PaleBark,
+            contentColor = SlothColors.Text,
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 ScreenBackground()

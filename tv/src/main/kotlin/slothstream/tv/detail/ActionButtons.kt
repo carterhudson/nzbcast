@@ -52,7 +52,7 @@ internal fun ActionButtons(
         Text(
             text = "✓ Watched",
             style = MaterialTheme.typography.bodyMedium,
-            color = SlothColors.Lichen,
+            color = SlothColors.Muted,
         )
     }
 }

@@ -26,7 +26,7 @@ internal fun PhoneRemoteHint(remoteUrl: String) {
         Text(
             text = "Search from your phone",
             style = MaterialTheme.typography.titleMedium,
-            color = SlothColors.Lichen,
+            color = SlothColors.Muted,
         )
     }
 }

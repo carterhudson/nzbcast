@@ -9,10 +9,12 @@ import slothstream.tv.data.ServerApi
 import slothstream.tv.nav.Navigator
 import slothstream.tv.nav.Screen
 import slothstream.tv.pairing.Bluetoothctl
+import slothstream.tv.ui.ThemeStore
 
 @Composable
 fun SettingsRoute(
     api: ServerApi,
+    themeStore: ThemeStore,
     navigator: Navigator,
 ) {
     val scope = rememberViewModelScope()
@@ -21,6 +23,7 @@ fun SettingsRoute(
             settingsUrl = api.settingsUrl,
             audioOutput = AudioOutput(),
             bluetooth = Bluetoothctl(),
+            themeStore = themeStore,
             scope = scope,
         )
     }
@@ -29,6 +32,7 @@ fun SettingsRoute(
     SettingsScreen(
         state = state,
         onAudioClicked = viewModel::onAudioClicked,
+        onThemeClicked = viewModel::onThemeClicked,
         onControllerClicked = { navigator.goTo(Screen.ForgetController(it)) },
         onPairControllerClicked = { navigator.goTo(Screen.Pairing) },
     )

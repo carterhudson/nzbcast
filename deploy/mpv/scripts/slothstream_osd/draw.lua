@@ -1,12 +1,22 @@
 -- ASS drawing helpers on a fixed 1920x1080 canvas (the overlay scales it to the screen).
 local M = {}
 
--- The TV app's palette, as ASS colours (BBGGRR).
-M.canopy = "252E1F"
-M.understory = "313B2B"
-M.ochre = "5EB4E0"
-M.bark = "DDEBF2"
-M.lichen = "A0B5A9"
+-- The TV app's palette, as ASS colours (BBGGRR). Canopy until set_palette passes the viewer's choice.
+M.colors = {
+    background = "252E1F",
+    raised = "313B2B",
+    accent = "5EB4E0",
+    text = "DDEBF2",
+    muted = "A0B5A9",
+}
+
+-- Takes the app's colours as RRGGBB (script options) and keeps them as ASS's BBGGRR.
+function M.set_palette(colors)
+    for _, role in ipairs({ "background", "raised", "accent", "text", "muted" }) do
+        local rgb = colors[role]
+        if rgb and #rgb == 6 then M.colors[role] = rgb:sub(5, 6) .. rgb:sub(3, 4) .. rgb:sub(1, 2) end
+    end
+end
 
 local FONT = "Atkinson Hyperlegible"
 

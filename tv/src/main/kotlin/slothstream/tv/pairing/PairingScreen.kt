@@ -37,7 +37,7 @@ fun PairingScreen(state: PairingUiState) {
                         is PairingUiState.Failed -> "Could not pair ${state.name}. Trying again…"
                     },
                     style = MaterialTheme.typography.titleLarge,
-                    color = SlothColors.Lichen,
+                    color = SlothColors.Muted,
                 )
             }
         }

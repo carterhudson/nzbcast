@@ -49,9 +49,9 @@ internal fun DetailBackdrop(
                 .fillMaxSize()
                 .background(
                     Brush.horizontalGradient(
-                        0f to SlothColors.Canopy,
-                        0.35f to SlothColors.Canopy.copy(alpha = 0.85f),
-                        0.8f to SlothColors.Canopy.copy(alpha = 0.15f),
+                        0f to SlothColors.Background,
+                        0.35f to SlothColors.Background.copy(alpha = 0.85f),
+                        0.8f to SlothColors.Background.copy(alpha = 0.15f),
                     ),
                 ),
         )
@@ -61,7 +61,7 @@ internal fun DetailBackdrop(
                 .background(
                     Brush.verticalGradient(
                         0.45f to Color.Transparent,
-                        1f to SlothColors.Canopy,
+                        1f to SlothColors.Background,
                     ),
                 ),
         )

@@ -26,11 +26,13 @@ import slothstream.tv.ui.TvButton
 import slothstream.tv.ui.QrCode
 import slothstream.tv.ui.SCREEN_MARGIN
 import slothstream.tv.pairing.BluetoothDevice
+import slothstream.tv.ui.Palette
 
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
     onAudioClicked: (AudioChoice) -> Unit,
+    onThemeClicked: (Palette) -> Unit,
     onControllerClicked: (BluetoothDevice) -> Unit,
     onPairControllerClicked: () -> Unit,
 ) {
@@ -78,13 +80,24 @@ fun SettingsScreen(
                         }
                     }
                 }
+                Section("Theme") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                        Palette.all.forEach { theme ->
+                            ThemeCard(
+                                theme = theme,
+                                selected = theme == state.theme,
+                                onClick = { onThemeClicked(theme) },
+                            )
+                        }
+                    }
+                }
                 Section("Controllers") {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         if (state.controllers.isEmpty()) {
                             Text(
                                 text = "No controllers paired",
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = SlothColors.Lichen,
+                                color = SlothColors.Muted,
                             )
                         }
                         state.controllers.forEach { controller ->
@@ -115,7 +128,7 @@ private fun Section(
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,
-            color = SlothColors.Lichen,
+            color = SlothColors.Muted,
         )
         content()
     }
@@ -141,6 +154,7 @@ private fun SettingsScreenPreview() {
             ),
         ),
         onAudioClicked = {},
+        onThemeClicked = {},
         onControllerClicked = {},
         onPairControllerClicked = {},
     )

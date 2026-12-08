@@ -35,14 +35,14 @@ fun TvButton(
     val focused by interactionSource.collectIsFocusedAsState()
 
     val background = when {
-        focused -> SlothColors.Ochre
+        focused -> SlothColors.Accent
         quiet -> Color.Transparent
-        else -> SlothColors.Understory
+        else -> SlothColors.Raised
     }
     val textColor = when {
-        focused -> SlothColors.Canopy
-        quiet -> SlothColors.Lichen
-        else -> SlothColors.PaleBark
+        focused -> SlothColors.Background
+        quiet -> SlothColors.Muted
+        else -> SlothColors.Text
     }
 
     Box(

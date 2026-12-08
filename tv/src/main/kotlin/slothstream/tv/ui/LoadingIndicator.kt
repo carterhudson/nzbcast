@@ -15,8 +15,8 @@ fun LoadingIndicator(
 ) {
     CircularProgressIndicator(
         modifier = modifier.size(size),
-        color = SlothColors.Ochre,
-        trackColor = SlothColors.Understory,
+        color = SlothColors.Accent,
+        trackColor = SlothColors.Raised,
         strokeWidth = size / 10,
     )
 }

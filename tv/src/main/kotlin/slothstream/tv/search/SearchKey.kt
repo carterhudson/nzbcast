@@ -41,7 +41,7 @@ internal fun SearchKey(
             )
             .scale(if (focused) 1.1f else 1f)
             .clip(KeyShape)
-            .background(if (focused) SlothColors.Ochre else SlothColors.Understory)
+            .background(if (focused) SlothColors.Accent else SlothColors.Raised)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -53,7 +53,7 @@ internal fun SearchKey(
         Text(
             text = label,
             style = MaterialTheme.typography.titleMedium,
-            color = if (focused) SlothColors.Canopy else SlothColors.PaleBark,
+            color = if (focused) SlothColors.Background else SlothColors.Text,
         )
     }
 }

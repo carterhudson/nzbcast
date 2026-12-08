@@ -1,21 +1,28 @@
 package slothstream.tv.ui
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 
-/** "Canopy at dusk": deep green ground, one warm accent kept for focus and progress. */
+/** The current [Palette]'s colours by role. */
 object SlothColors {
-    /** The background: a clear deep green, not near-black. */
-    val Canopy = Color(0xFF1F2E25)
+    /** The ground behind every screen. */
+    val Background: Color
+        @Composable @ReadOnlyComposable get() = LocalPalette.current.background
 
     /** Raised surfaces and unfocused cards. */
-    val Understory = Color(0xFF2B3B31)
+    val Raised: Color
+        @Composable @ReadOnlyComposable get() = LocalPalette.current.raised
 
     /** Focus and progress only. */
-    val Ochre = Color(0xFFE0B45E)
+    val Accent: Color
+        @Composable @ReadOnlyComposable get() = LocalPalette.current.accent
 
     /** Main text. */
-    val PaleBark = Color(0xFFF2EBDD)
+    val Text: Color
+        @Composable @ReadOnlyComposable get() = LocalPalette.current.text
 
     /** Secondary text and metadata. */
-    val Lichen = Color(0xFFA9B5A0)
+    val Muted: Color
+        @Composable @ReadOnlyComposable get() = LocalPalette.current.muted
 }
