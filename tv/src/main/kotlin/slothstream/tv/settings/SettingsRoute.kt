@@ -8,6 +8,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import slothstream.tv.data.ServerApi
 import slothstream.tv.nav.Navigator
 import slothstream.tv.nav.Screen
+import slothstream.tv.pairing.Bluetoothctl
 
 @Composable
 fun SettingsRoute(
@@ -19,6 +20,7 @@ fun SettingsRoute(
         SettingsViewModel(
             settingsUrl = api.settingsUrl,
             audioOutput = AudioOutput(),
+            bluetooth = Bluetoothctl(),
             scope = scope,
         )
     }
@@ -27,6 +29,7 @@ fun SettingsRoute(
     SettingsScreen(
         state = state,
         onAudioClicked = viewModel::onAudioClicked,
+        onControllerClicked = { navigator.goTo(Screen.ForgetController(it)) },
         onPairControllerClicked = { navigator.goTo(Screen.Pairing) },
     )
 }

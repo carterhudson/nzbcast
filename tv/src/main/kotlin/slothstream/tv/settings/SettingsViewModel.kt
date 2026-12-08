@@ -7,10 +7,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import slothstream.tv.pairing.Bluetoothctl
 
 class SettingsViewModel(
     settingsUrl: String,
     private val audioOutput: AudioOutput,
+    private val bluetooth: Bluetoothctl,
     private val scope: CoroutineScope,
 ) {
     private val mutableState = MutableStateFlow(SettingsUiState(settingsUrl))
@@ -18,6 +20,7 @@ class SettingsViewModel(
 
     init {
         refreshAudio()
+        refreshControllers()
     }
 
     fun onAudioClicked(choice: AudioChoice) {
@@ -42,6 +45,19 @@ class SettingsViewModel(
                 null
             }
             mutableState.update { it.copy(audio = current) }
+        }
+    }
+
+    private fun refreshControllers() {
+        scope.launch {
+            val controllers = try {
+                bluetooth.pairedGamepads()
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (_: Exception) {
+                emptyList()
+            }
+            mutableState.update { it.copy(controllers = controllers) }
         }
     }
 }

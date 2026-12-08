@@ -25,11 +25,13 @@ import androidx.compose.ui.unit.dp
 import slothstream.tv.ui.TvButton
 import slothstream.tv.ui.QrCode
 import slothstream.tv.ui.SCREEN_MARGIN
+import slothstream.tv.pairing.BluetoothDevice
 
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
     onAudioClicked: (AudioChoice) -> Unit,
+    onControllerClicked: (BluetoothDevice) -> Unit,
     onPairControllerClicked: () -> Unit,
 ) {
     val firstButton = remember { FocusRequester() }
@@ -77,15 +79,32 @@ fun SettingsScreen(
                     }
                 }
                 Section("Controllers") {
-                    TvButton(
-                        text = "Pair a controller",
-                        onClick = onPairControllerClicked,
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        if (state.controllers.isEmpty()) {
+                            Text(
+                                text = "No controllers paired",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = SlothColors.Lichen,
+                            )
+                        }
+                        state.controllers.forEach { controller ->
+                            TvButton(
+                                text = controller.settingsLabel(),
+                                onClick = { onControllerClicked(controller) },
+                            )
+                        }
+                        TvButton(
+                            text = "Pair a controller",
+                            onClick = onPairControllerClicked,
+                        )
+                    }
                 }
             }
         }
     }
 }
+
+private fun BluetoothDevice.settingsLabel(): String = "$name · ${if (connected) "Connected" else "Not connected"}"
 
 @Composable
 private fun Section(
@@ -109,8 +128,20 @@ private fun SettingsScreenPreview() {
         state = SettingsUiState(
             settingsUrl = "http://192.168.4.141:8700/settings",
             audio = AudioChoice.SURROUND_51,
+            controllers = listOf(
+                BluetoothDevice(
+                    address = "A0:5A:5C:00:00:01",
+                    name = "DualSense Wireless Controller",
+                    connected = true,
+                ),
+                BluetoothDevice(
+                    address = "A0:5A:5C:00:00:02",
+                    name = "Xbox Wireless Controller",
+                ),
+            ),
         ),
         onAudioClicked = {},
+        onControllerClicked = {},
         onPairControllerClicked = {},
     )
 }

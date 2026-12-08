@@ -19,7 +19,16 @@ class Bluetoothctl(private val ioDispatcher: CoroutineDispatcher = Dispatchers.I
 
     /** Controllers BlueZ has paired before, connected or not; it keeps the list across restarts. */
     suspend fun pairedGamepads(): List<BluetoothDevice> =
-        parseDevices(run("devices", "Paired")).filter { it.isGamepad() }
+        parseDevices(run("devices", "Paired")).mapNotNull { device ->
+            val info = run("info", device.address)
+            if (!info.isGamepadInfo()) return@mapNotNull null
+            device.copy(connected = "Connected: yes" in info)
+        }
+
+    /** Unpairs [device], so it no longer reconnects; it pairs again like a new one. */
+    suspend fun forget(device: BluetoothDevice) {
+        run("remove", device.address)
+    }
 
     /** Pairs, trusts so it reconnects on its own, and connects. True once paired. */
     suspend fun pair(device: BluetoothDevice): Boolean {

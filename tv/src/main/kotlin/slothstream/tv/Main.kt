@@ -39,6 +39,7 @@ import slothstream.tv.search.RecentSearches
 import slothstream.tv.search.RemoteQueryListener
 import slothstream.tv.search.SearchRoute
 import slothstream.tv.search.SearchViewModel
+import slothstream.tv.settings.ForgetControllerRoute
 import slothstream.tv.settings.SettingsRoute
 import slothstream.tv.sources.SourcesRoute
 
@@ -162,6 +163,10 @@ private fun App(
                         navigator = navigator,
                     )
                     Screen.Pairing -> PairingRoute()
+                    is Screen.ForgetController -> ForgetControllerRoute(
+                        screen = screen,
+                        navigator = navigator,
+                    )
                     is Screen.Sources -> SourcesRoute(
                         screen = screen,
                         api = api,

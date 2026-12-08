@@ -2,6 +2,7 @@ package slothstream.tv.nav
 
 import slothstream.shared.PlayTarget
 import slothstream.shared.TitleSummary
+import slothstream.tv.pairing.BluetoothDevice
 
 sealed interface Screen {
     /** Identifies the screen's saved state; a detail screen per title. */
@@ -14,6 +15,7 @@ sealed interface Screen {
             is Sources -> "sources-$target"
             Pairing -> "pairing"
             Settings -> "settings"
+            is ForgetController -> "forget-${device.address}"
         }
 
     /** The first screen: Movies & TV (Home) or Games (Moonlight). */
@@ -26,6 +28,9 @@ sealed interface Screen {
     data object Pairing : Screen
 
     data object Settings : Screen
+
+    /** Asks before unpairing [device]; opened from Settings. */
+    data class ForgetController(val device: BluetoothDevice) : Screen
 
     data class Detail(val title: TitleSummary) : Screen
 
