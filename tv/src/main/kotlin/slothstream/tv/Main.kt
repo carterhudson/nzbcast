@@ -27,6 +27,7 @@ import slothstream.tv.nav.Navigator
 import slothstream.tv.nav.Screen
 import slothstream.tv.pairing.PairingRoute
 import slothstream.tv.player.MpvRemote
+import slothstream.tv.search.RecentSearches
 import slothstream.tv.search.RemoteQueryListener
 import slothstream.tv.search.SearchRoute
 import slothstream.tv.search.SearchViewModel
@@ -81,6 +82,7 @@ private fun App(
         SearchViewModel(
             api = api,
             scope = scope,
+            recentSearches = RecentSearches(),
         )
     }
 

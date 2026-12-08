@@ -12,6 +12,8 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.platform.LocalFocusManager
 import java.io.File
+import slothstream.tv.search.SearchScreen
+import slothstream.tv.search.SearchUiState
 import slothstream.tv.launcher.LauncherScreen
 import slothstream.shared.MediaType
 import slothstream.tv.detail.DetailScreen
@@ -37,6 +39,22 @@ fun main(args: Array<String>) = runBlocking {
         LauncherScreen(
             onMoviesClicked = {},
             onGamesClicked = {},
+        )
+    }
+
+    render(
+        file = File(outputDirectory, "search.png"),
+    ) {
+        SearchScreen(
+            state = SearchUiState(recent = listOf("Frieren", "Severance", "Dune")),
+            remoteUrl = "http://192.168.4.141:8700/remote",
+            loadPoster = api::image,
+            onKeyClicked = {},
+            onSpaceClicked = {},
+            onDeleteClicked = {},
+            onClearClicked = {},
+            onTitleClicked = {},
+            onRecentClicked = {},
         )
     }
 

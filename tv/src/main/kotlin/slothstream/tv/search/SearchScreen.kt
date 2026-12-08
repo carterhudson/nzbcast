@@ -1,21 +1,15 @@
 package slothstream.tv.search
 
-import slothstream.tv.ui.QrCode
 import slothstream.tv.ui.LoadingIndicator
 import slothstream.tv.ui.SlothColors
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import slothstream.tv.ui.SlothTheme
@@ -44,6 +38,7 @@ fun SearchScreen(
     onDeleteClicked: () -> Unit,
     onClearClicked: () -> Unit,
     onTitleClicked: (TitleSummary) -> Unit,
+    onRecentClicked: (String) -> Unit,
 ) {
     val firstKey = remember { FocusRequester() }
     LaunchedEffect(Unit) { firstKey.requestFocus() }
@@ -58,7 +53,7 @@ fun SearchScreen(
             ) {
                 Text(
                     text = state.query.ifEmpty { "Type a title…" },
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = MaterialTheme.typography.displaySmall,
                     color = if (state.query.isEmpty()) SlothColors.Lichen else SlothColors.PaleBark,
                 )
                 Row(
@@ -73,7 +68,7 @@ fun SearchScreen(
                         KEY_ROWS.forEachIndexed { rowIndex, keys ->
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 keys.forEachIndexed { keyIndex, key ->
-                                    Key(
+                                    SearchKey(
                                         modifier = if (rowIndex == 0 && keyIndex == 0) {
                                             Modifier.focusRequester(firstKey)
                                         } else {
@@ -86,17 +81,17 @@ fun SearchScreen(
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Key(
+                            SearchKey(
                                 label = "Space  △",
                                 wide = true,
                                 onClick = onSpaceClicked,
                             )
-                            Key(
+                            SearchKey(
                                 label = "Delete  □",
                                 wide = true,
                                 onClick = onDeleteClicked,
                             )
-                            Key(
+                            SearchKey(
                                 label = "Clear",
                                 wide = true,
                                 onClick = onClearClicked,
@@ -106,7 +101,12 @@ fun SearchScreen(
                     PhoneRemoteHint(remoteUrl)
                 }
                 when (val results = state.results) {
-                    SearchResults.Empty -> Unit
+                    SearchResults.Empty -> if (state.recent.isNotEmpty()) {
+                        RecentSearchesRow(
+                            recent = state.recent,
+                            onRecentClicked = onRecentClicked,
+                        )
+                    }
                     SearchResults.Loading -> LoadingIndicator()
                     is SearchResults.Failed -> Text(results.message)
                     is SearchResults.Found -> if (results.titles.isEmpty()) {
@@ -125,64 +125,21 @@ fun SearchScreen(
     }
 }
 
-@Composable
-private fun Key(
-    modifier: Modifier = Modifier,
-    label: String,
-    wide: Boolean = false,
-    onClick: () -> Unit,
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val focused by interactionSource.collectIsFocusedAsState()
-    OutlinedButton(
-        modifier = modifier.then(
-            if (wide) Modifier.size(width = 128.dp, height = 40.dp) else Modifier.size(40.dp),
-        ),
-        onClick = onClick,
-        interactionSource = interactionSource,
-        contentPadding = PaddingValues(0.dp),
-        border = BorderStroke(
-            width = if (focused) 3.dp else 1.dp,
-            color = if (focused) SlothColors.PaleBark else SlothColors.Lichen,
-        ),
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.titleMedium,
-        )
-    }
-}
-
 @Preview
 @Composable
 private fun SearchScreenPreview() {
     SearchScreen(
         remoteUrl = "http://192.168.4.141:8700/remote",
-        state = SearchUiState(query = "SEVER"),
+        state = SearchUiState(
+            query = "SEVER",
+            recent = listOf("Frieren", "Dune"),
+        ),
         loadPoster = { null },
         onKeyClicked = {},
         onSpaceClicked = {},
         onDeleteClicked = {},
         onClearClicked = {},
         onTitleClicked = {},
+        onRecentClicked = {},
     )
-}
-
-/** A QR code for the remote page, so a phone can type or dictate the search instead. */
-@Composable
-private fun PhoneRemoteHint(remoteUrl: String) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        QrCode(
-            modifier = Modifier.size(120.dp),
-            text = remoteUrl,
-        )
-        Text(
-            text = "Search from your phone",
-            style = MaterialTheme.typography.titleMedium,
-            color = SlothColors.Lichen,
-        )
-    }
 }

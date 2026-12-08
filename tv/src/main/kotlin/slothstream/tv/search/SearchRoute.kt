@@ -36,6 +36,10 @@ fun SearchRoute(
         onSpaceClicked = { viewModel.onKeyClicked(' ') },
         onDeleteClicked = viewModel::onDeleteClicked,
         onClearClicked = viewModel::onClearClicked,
-        onTitleClicked = { navigator.goTo(Screen.Detail(it)) },
+        onTitleClicked = {
+            viewModel.onResultOpened()
+            navigator.goTo(Screen.Detail(it))
+        },
+        onRecentClicked = viewModel::onRecentClicked,
     )
 }
