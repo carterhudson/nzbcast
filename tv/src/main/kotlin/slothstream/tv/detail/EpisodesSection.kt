@@ -1,6 +1,7 @@
 package slothstream.tv.detail
 
 import slothstream.tv.ui.LoadingIndicator
+import slothstream.tv.ui.focusGrow
 import slothstream.tv.ui.rememberImage
 import slothstream.tv.ui.focusRing
 import androidx.compose.ui.focus.onFocusChanged
@@ -30,7 +31,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.ImageBitmap
@@ -136,7 +136,10 @@ private fun EpisodeCard(
     Column(
         modifier = Modifier
             .width(184.dp)
-            .scale(if (focused) 1.06f else 1f)
+            .focusGrow(
+                focused = focused,
+                scale = 1.06f,
+            )
             .focusRing(focused)
             .clickable(
                 interactionSource = interactionSource,

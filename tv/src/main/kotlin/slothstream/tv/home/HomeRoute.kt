@@ -33,7 +33,15 @@ fun HomeRoute(
         state = state,
         loadImage = api::image,
         onRetryClicked = viewModel::onRetryClicked,
-        onTitleClicked = { navigator.goTo(Screen.Detail(it)) },
+        // A Continue watching title carries its progress, and plays as soon as its page has loaded.
+        onTitleClicked = {
+            navigator.goTo(
+                Screen.Detail(
+                    title = it,
+                    autoplay = it.progress != null,
+                ),
+            )
+        },
         onTitleFocusChanged = viewModel::onTitleFocusChanged,
     )
 }

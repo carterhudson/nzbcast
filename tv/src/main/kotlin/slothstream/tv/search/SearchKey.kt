@@ -1,6 +1,7 @@
 package slothstream.tv.search
 
 import androidx.compose.foundation.background
+import slothstream.tv.ui.focusGrow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -16,7 +17,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.unit.dp
 import slothstream.tv.ui.SlothColors
 
@@ -39,7 +39,10 @@ internal fun SearchKey(
                 width = if (wide) 128.dp else 40.dp,
                 height = 40.dp,
             )
-            .scale(if (focused) 1.1f else 1f)
+            .focusGrow(
+                focused = focused,
+                scale = 1.1f,
+            )
             .clip(KeyShape)
             .background(if (focused) SlothColors.Accent else SlothColors.Raised)
             .clickable(

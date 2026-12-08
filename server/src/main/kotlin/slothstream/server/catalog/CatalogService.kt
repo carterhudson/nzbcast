@@ -2,6 +2,7 @@ package slothstream.server.catalog
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import slothstream.server.Outcome
 import slothstream.server.library.MyListStore
@@ -11,6 +12,7 @@ import slothstream.shared.HomeFeed
 import slothstream.shared.HomeRow
 import slothstream.shared.SeriesWatchedChange
 import slothstream.shared.MediaType
+import slothstream.shared.PlayTarget
 import slothstream.shared.Ratings
 import kotlin.math.roundToInt
 import slothstream.shared.SeasonSummary
@@ -29,10 +31,11 @@ class CatalogService(
             val movies = async { tmdb.trendingMovies().toSummaries(MediaType.MOVIE) }
             val shows = async { tmdb.trendingShows().toSummaries(MediaType.SHOW) }
             val anime = async { tmdb.popularAnime().toSummaries(MediaType.SHOW) }
+            val continueWatching = progress.continueWatching().map { async { it.withProgress() } }
             HomeFeed(
                 // The user's own rows lead, and only when they have something in them.
                 rows = listOf(
-                    HomeRow(label = HomeRow.CONTINUE_WATCHING, titles = progress.continueWatching()),
+                    HomeRow(label = HomeRow.CONTINUE_WATCHING, titles = continueWatching.awaitAll()),
                     HomeRow(label = "My List", titles = myList.all()),
                     HomeRow(label = "Trending movies", titles = movies.await()),
                     HomeRow(label = "Trending TV", titles = shows.await()),
@@ -40,6 +43,39 @@ class CatalogService(
                 ).filter { it.titles.isNotEmpty() },
             )
         }
+    }
+
+    /**
+     * Adds where the viewer is and a wide picture: the episode's still and name for a show, the backdrop for a movie.
+     * The title as it was if TMDB cannot be reached.
+     */
+    private suspend fun TitleSummary.withProgress(): TitleSummary = try {
+        val detail = when (type) {
+            MediaType.MOVIE -> tmdb.movie(tmdbId)
+            MediaType.SHOW -> tmdb.show(tmdbId)
+        }.toTitleDetail(
+            type = type,
+            ratings = NO_RATINGS,
+        )
+        val resume = this@CatalogService.progress.resumePoint(
+            type = type,
+            tmdbId = tmdbId,
+            seasons = detail.seasons,
+        )
+        val episode = (resume?.target as? PlayTarget.Episode)?.let { target ->
+            tmdb.season(
+                showId = tmdbId,
+                season = target.season,
+            ).episodes.map { it.toEpisodeSummary() }.firstOrNull { it.number == target.episode }
+        }
+        copy(
+            backdropUrl = episode?.stillUrl ?: detail.backdropUrl,
+            progress = resume?.toWatchProgress()?.copy(episodeName = episode?.name?.takeIf { it.isNotBlank() }),
+        )
+    } catch (exception: CancellationException) {
+        throw exception
+    } catch (_: Exception) {
+        this
     }
 
     suspend fun search(query: String): Outcome<List<TitleSummary>> = tmdbCall { tmdb.search(query).toSummaries() }

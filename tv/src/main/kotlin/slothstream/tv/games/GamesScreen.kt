@@ -1,6 +1,7 @@
 package slothstream.tv.games
 
 import androidx.compose.foundation.Image
+import slothstream.tv.ui.focusGrow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -28,7 +29,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.ImageBitmap
@@ -131,7 +131,10 @@ private fun GameTile(
 
     Box(
         modifier = modifier
-            .scale(if (focused) 1.06f else 1f)
+            .focusGrow(
+                focused = focused,
+                scale = 1.06f,
+            )
             .focusRing(focused)
             .clickable(
                 interactionSource = interactionSource,

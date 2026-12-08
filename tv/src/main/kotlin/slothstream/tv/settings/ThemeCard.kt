@@ -1,6 +1,7 @@
 package slothstream.tv.settings
 
 import androidx.compose.foundation.background
+import slothstream.tv.ui.focusGrow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -19,7 +20,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import slothstream.tv.ui.Palette
@@ -40,7 +40,10 @@ fun ThemeCard(
 
     Column(
         modifier = Modifier
-            .scale(if (focused) 1.04f else 1f)
+            .focusGrow(
+                focused = focused,
+                scale = 1.04f,
+            )
             .focusRing(focused)
             .clickable(
                 interactionSource = interactionSource,

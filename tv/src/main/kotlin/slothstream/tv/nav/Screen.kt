@@ -36,7 +36,11 @@ sealed interface Screen {
     /** Asks before unpairing [device]; opened from Settings. */
     data class ForgetController(val device: BluetoothDevice) : Screen
 
-    data class Detail(val title: TitleSummary) : Screen
+    /** [autoplay]: start playing where the viewer left off as soon as the page has loaded (Continue watching). */
+    data class Detail(
+        val title: TitleSummary,
+        val autoplay: Boolean = false,
+    ) : Screen
 
     /** The releases of [target], opened from [title]'s detail page; [label] names what they are of. */
     data class Sources(

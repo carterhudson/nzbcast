@@ -1,6 +1,7 @@
 package slothstream.tv.home
 
 import slothstream.tv.ui.rememberImage
+import slothstream.tv.ui.focusGrow
 import slothstream.tv.ui.focusRing
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -23,7 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -37,7 +37,7 @@ import slothstream.tv.ui.TvRow
 
 private val PosterShape = RoundedCornerShape(6.dp)
 
-/** A labelled row of posters. */
+/** A labelled row of posters; [wide] rows (Continue watching) show backdrops with progress instead. */
 @Composable
 fun TitleRow(
     modifier: Modifier = Modifier,
@@ -49,6 +49,7 @@ fun TitleRow(
     restoreFocus: FocusRequester? = null,
     onPosterFocused: (String) -> Unit = {},
     onTitleFocusChanged: (TitleSummary, Boolean) -> Unit = { _, _ -> },
+    wide: Boolean = false,
 ) {
     Column(
         modifier = modifier,
@@ -68,17 +69,27 @@ fun TitleRow(
                 rowLabel = label,
                 title = title,
             )
-            PosterCard(
-                modifier = Modifier
-                    .then(if (posterKey == restoreKey && restoreFocus != null) Modifier.focusRequester(restoreFocus) else Modifier)
-                    .onFocusChanged {
-                        if (it.isFocused) onPosterFocused(posterKey)
-                        onTitleFocusChanged(title, it.isFocused)
-                    },
-                title = title,
-                loadPoster = loadPoster,
-                onClick = { onTitleClicked(title) },
-            )
+            val cardModifier = Modifier
+                .then(if (posterKey == restoreKey && restoreFocus != null) Modifier.focusRequester(restoreFocus) else Modifier)
+                .onFocusChanged {
+                    if (it.isFocused) onPosterFocused(posterKey)
+                    onTitleFocusChanged(title, it.isFocused)
+                }
+            if (wide) {
+                ContinueCard(
+                    modifier = cardModifier,
+                    title = title,
+                    loadImage = loadPoster,
+                    onClick = { onTitleClicked(title) },
+                )
+            } else {
+                PosterCard(
+                    modifier = cardModifier,
+                    title = title,
+                    loadPoster = loadPoster,
+                    onClick = { onTitleClicked(title) },
+                )
+            }
         }
     }
 }
@@ -100,7 +111,10 @@ private fun PosterCard(
 
     Box(
         modifier = modifier
-            .scale(if (focused) 1.06f else 1f)
+            .focusGrow(
+                focused = focused,
+                scale = 1.06f,
+            )
             .focusRing(focused)
             .clickable(
                 interactionSource = interactionSource,

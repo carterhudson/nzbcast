@@ -28,7 +28,11 @@ class DetailViewModel(
     private val scope: CoroutineScope,
     /** Details the previous screen already has, shown at once (so the page can animate in) while a fresh copy loads. */
     preloaded: TitleDetail? = null,
+    /** Plays from the resume point once fresh details arrive, as Continue watching asks. */
+    autoplay: Boolean = false,
 ) {
+    private var autoplayPending = autoplay
+
     private val mutableState = MutableStateFlow<DetailUiState>(DetailUiState.Loading(title))
     val state: StateFlow<DetailUiState> = mutableState.asStateFlow()
 
@@ -341,6 +345,11 @@ class DetailViewModel(
                 mutableState.update { current ->
                     (current as? DetailUiState.Loaded)?.copy(detail = detail) ?: current
                 }
+            }
+            // Fresh details carry the current resume point; preloaded ones may be from before the last session.
+            if (autoplayPending) {
+                autoplayPending = false
+                onContinueClicked()
             }
         }
     }

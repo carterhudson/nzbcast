@@ -128,6 +128,7 @@ fun HomeScreen(
                                             onTitleFocusChanged = { title, isFocused ->
                                                 onTitleFocusChanged(row.label, title, isFocused)
                                             },
+                                            wide = row.label == HomeRow.CONTINUE_WATCHING,
                                         )
                                     }
                                 }

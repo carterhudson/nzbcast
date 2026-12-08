@@ -218,6 +218,7 @@ private fun App(
                                         api = api,
                                         scope = scope,
                                         preloaded = homeViewModel.cachedDetail(screen.title),
+                                        autoplay = screen.autoplay,
                                     )
                                 },
                                 api = api,
