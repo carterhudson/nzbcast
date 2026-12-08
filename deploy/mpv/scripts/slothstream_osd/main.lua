@@ -268,6 +268,13 @@ mp.register_script_message("dump", function(directory, name)
     file:close()
 end)
 
+-- Paused, time-pos stands still but the clock does not: keeps "Ends at" true.
+mp.add_periodic_timer(10, function()
+    if state.mode == "controls" and state.paused then
+        redraw()
+    end
+end)
+
 -- Keeps the timeline moving while it shows.
 mp.observe_property("time-pos", "number", function()
     if state.mode == "controls" then

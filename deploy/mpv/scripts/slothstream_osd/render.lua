@@ -46,6 +46,13 @@ local function clock(seconds)
     return string.format("%d:%02d", minutes, rest)
 end
 
+-- The wall-clock time playback would finish from [position], as "9:42 PM"; the box's time zone decides the hour.
+local function ends_at(position, duration)
+    local speed = mp.get_property_number("speed", 1)
+    local finish = os.time() + (duration - position) / speed
+    return "Ends at " .. os.date("%I:%M %p", finish):gsub("^0", "")
+end
+
 local function pause_icon(x, y, paused, color)
     if paused then
         return draw.polygon({ x, y, x + 26, y + 16, x, y + 32 }, color)
@@ -79,7 +86,10 @@ local function timeline(events, focused, scrub)
         table.insert(events, draw.circle(MARGIN + width * fraction, TIMELINE_Y, 18, draw.ochre))
     end
     table.insert(events, draw.text(MARGIN, TIMELINE_Y - 34, clock(mp.get_property_number("time-pos", 0)), 34, draw.bark, 1))
-    table.insert(events, draw.text(1920 - MARGIN, TIMELINE_Y - 34, clock(duration), 34, draw.lichen, 3))
+    -- While scrubbing, the end time follows the marker: when it would end if playback jumped there.
+    local remaining = clock(duration - position)
+    table.insert(events, draw.text(1920 - MARGIN, TIMELINE_Y - 34, ends_at(position, duration), 34, draw.bark, 3, true))
+    table.insert(events, draw.text(1920 - MARGIN, TIMELINE_Y - 76, remaining .. " left", 28, draw.lichen, 3))
     if scrub then
         scrub_preview(events, scrub, fraction)
     end
