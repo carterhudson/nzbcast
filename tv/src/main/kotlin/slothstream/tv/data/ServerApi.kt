@@ -45,16 +45,23 @@ import java.util.concurrent.ConcurrentHashMap
 class ServerApi(
     private val baseUrl: String = System.getenv("SLOTHSTREAM_SERVER") ?: "http://localhost:8700",
 ) {
-    /** The settings form, addressed so a phone on the LAN can open it: localhost becomes this box's LAN address. */
+    /** The settings form, for a phone on the LAN to open. */
     val settingsUrl: String
-        get() {
-            val lanAddress = NetworkInterface.networkInterfaces().toList()
-                .filter { it.isUp && !it.isLoopback && !it.isVirtual }
-                .flatMap { it.inetAddresses.toList() }
-                .firstOrNull { it is Inet4Address && it.isSiteLocalAddress }
-                ?.hostAddress
-            return baseUrl.replace("localhost", lanAddress ?: "localhost") + "/settings"
-        }
+        get() = phoneUrl("/settings")
+
+    /** The remote page, where a phone types or dictates a search for the TV. */
+    val remoteUrl: String
+        get() = phoneUrl("/remote")
+
+    /** [path] on the server, addressed so a phone on the LAN can open it: localhost becomes this box's LAN address. */
+    private fun phoneUrl(path: String): String {
+        val lanAddress = NetworkInterface.networkInterfaces().toList()
+            .filter { it.isUp && !it.isLoopback && !it.isVirtual }
+            .flatMap { it.inetAddresses.toList() }
+            .firstOrNull { it is Inet4Address && it.isSiteLocalAddress }
+            ?.hostAddress
+        return baseUrl.replace("localhost", lanAddress ?: "localhost") + path
+    }
 
     /** False when the server is missing keys it needs, so Settings should open. */
     suspend fun isConfigured(): Boolean = http.get("/health").bodyAsText() == "ok"

@@ -30,6 +30,7 @@ fun SearchRoute(
 
     SearchScreen(
         state = state,
+        remoteUrl = api.remoteUrl,
         loadPoster = api::image,
         onKeyClicked = viewModel::onKeyClicked,
         onSpaceClicked = { viewModel.onKeyClicked(' ') },

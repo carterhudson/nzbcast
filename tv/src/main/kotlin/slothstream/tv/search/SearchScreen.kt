@@ -1,5 +1,6 @@
 package slothstream.tv.search
 
+import slothstream.tv.ui.QrCode
 import slothstream.tv.ui.LoadingIndicator
 import slothstream.tv.ui.SlothColors
 import androidx.compose.ui.tooling.preview.Preview
@@ -36,6 +37,7 @@ private val KEY_ROWS = listOf("1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"
 @Composable
 fun SearchScreen(
     state: SearchUiState,
+    remoteUrl: String,
     loadPoster: suspend (String) -> ImageBitmap?,
     onKeyClicked: (Char) -> Unit,
     onSpaceClicked: () -> Unit,
@@ -59,43 +61,49 @@ fun SearchScreen(
                     style = MaterialTheme.typography.headlineMedium,
                     color = if (state.query.isEmpty()) SlothColors.Lichen else SlothColors.PaleBark,
                 )
-                // Centered rows of 10, 10, 9 and 7 keys stagger like a physical QWERTY keyboard.
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(48.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    KEY_ROWS.forEachIndexed { rowIndex, keys ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            keys.forEachIndexed { keyIndex, key ->
-                                Key(
-                                    modifier = if (rowIndex == 0 && keyIndex == 0) {
-                                        Modifier.focusRequester(firstKey)
-                                    } else {
-                                        Modifier
-                                    },
-                                    label = key.toString(),
-                                    onClick = { onKeyClicked(key) },
-                                )
+                    // Centered rows of 10, 10, 9 and 7 keys stagger like a physical QWERTY keyboard.
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        KEY_ROWS.forEachIndexed { rowIndex, keys ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                keys.forEachIndexed { keyIndex, key ->
+                                    Key(
+                                        modifier = if (rowIndex == 0 && keyIndex == 0) {
+                                            Modifier.focusRequester(firstKey)
+                                        } else {
+                                            Modifier
+                                        },
+                                        label = key.toString(),
+                                        onClick = { onKeyClicked(key) },
+                                    )
+                                }
                             }
                         }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Key(
+                                label = "Space  △",
+                                wide = true,
+                                onClick = onSpaceClicked,
+                            )
+                            Key(
+                                label = "Delete  □",
+                                wide = true,
+                                onClick = onDeleteClicked,
+                            )
+                            Key(
+                                label = "Clear",
+                                wide = true,
+                                onClick = onClearClicked,
+                            )
+                        }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Key(
-                            label = "Space  △",
-                            wide = true,
-                            onClick = onSpaceClicked,
-                        )
-                        Key(
-                            label = "Delete  □",
-                            wide = true,
-                            onClick = onDeleteClicked,
-                        )
-                        Key(
-                            label = "Clear",
-                            wide = true,
-                            onClick = onClearClicked,
-                        )
-                    }
+                    PhoneRemoteHint(remoteUrl)
                 }
                 when (val results = state.results) {
                     SearchResults.Empty -> Unit
@@ -149,6 +157,7 @@ private fun Key(
 @Composable
 private fun SearchScreenPreview() {
     SearchScreen(
+        remoteUrl = "http://192.168.4.141:8700/remote",
         state = SearchUiState(query = "SEVER"),
         loadPoster = { null },
         onKeyClicked = {},
@@ -157,4 +166,23 @@ private fun SearchScreenPreview() {
         onClearClicked = {},
         onTitleClicked = {},
     )
+}
+
+/** A QR code for the remote page, so a phone can type or dictate the search instead. */
+@Composable
+private fun PhoneRemoteHint(remoteUrl: String) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        QrCode(
+            modifier = Modifier.size(120.dp),
+            text = remoteUrl,
+        )
+        Text(
+            text = "Search from your phone",
+            style = MaterialTheme.typography.titleMedium,
+            color = SlothColors.Lichen,
+        )
+    }
 }
