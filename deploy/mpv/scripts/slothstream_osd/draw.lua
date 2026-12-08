@@ -18,7 +18,7 @@ function M.set_palette(colors)
     end
 end
 
-local FONT = "Atkinson Hyperlegible"
+local FONT = "Inter"
 
 -- Text as ASS shows it literally: braces and backslashes would otherwise be read as tags.
 function M.escape(text)

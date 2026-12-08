@@ -27,7 +27,7 @@ for dump in ass/*.ass; do
     name=$(basename "$dump" .ass)
     {
         printf '[Script Info]\nScriptType: v4.00+\nPlayResX: 1920\nPlayResY: 1080\n\n[V4+ Styles]\n'
-        printf 'Format: Name, Fontname, Fontsize, PrimaryColour\nStyle: Default,Atkinson Hyperlegible,32,&H00FFFFFF\n\n'
+        printf 'Format: Name, Fontname, Fontsize, PrimaryColour\nStyle: Default,Inter,32,&H00FFFFFF\n\n'
         printf '[Events]\nFormat: Layer, Start, End, Style, Text\n'
         sed 's/^/Dialogue: 0,0:00:00.00,0:00:10.00,Default,/' "$dump"
     } > "$dump.full"

@@ -10,14 +10,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.unit.sp
 
-/** Atkinson Hyperlegible throughout: made to be read at a glance, which is how a TV is read from the couch. */
-val Atkinson = FontFamily(
+/** Inter throughout: plain, open shapes that stay legible from the couch, with an unslashed zero. */
+val Inter = FontFamily(
     Font(
-        resource = "fonts/AtkinsonHyperlegible-Regular.ttf",
+        resource = "fonts/Inter-Regular.ttf",
         weight = FontWeight.Normal,
     ),
     Font(
-        resource = "fonts/AtkinsonHyperlegible-Bold.ttf",
+        resource = "fonts/Inter-Bold.ttf",
         weight = FontWeight.Bold,
     ),
 )
@@ -32,24 +32,24 @@ private val SlothTypography = Typography(
     headlineLarge = defaults.headlineLarge.heading(),
     headlineMedium = defaults.headlineMedium.heading(),
     headlineSmall = defaults.headlineSmall.heading(),
-    titleLarge = defaults.titleLarge.atkinson(),
-    titleMedium = defaults.titleMedium.atkinson(),
-    titleSmall = defaults.titleSmall.atkinson(),
-    bodyLarge = defaults.bodyLarge.atkinson(),
-    bodyMedium = defaults.bodyMedium.atkinson(),
-    bodySmall = defaults.bodySmall.atkinson(),
-    labelLarge = defaults.labelLarge.atkinson(),
-    labelMedium = defaults.labelMedium.atkinson(),
-    labelSmall = defaults.labelSmall.atkinson(),
+    titleLarge = defaults.titleLarge.inter(),
+    titleMedium = defaults.titleMedium.inter(),
+    titleSmall = defaults.titleSmall.inter(),
+    bodyLarge = defaults.bodyLarge.inter(),
+    bodyMedium = defaults.bodyMedium.inter(),
+    bodySmall = defaults.bodySmall.inter(),
+    labelLarge = defaults.labelLarge.inter(),
+    labelMedium = defaults.labelMedium.inter(),
+    labelSmall = defaults.labelSmall.inter(),
 )
 
 private fun TextStyle.heading() = copy(
-    fontFamily = Atkinson,
+    fontFamily = Inter,
     fontWeight = FontWeight.Bold,
     letterSpacing = 0.sp,
 )
 
-private fun TextStyle.atkinson() = copy(fontFamily = Atkinson)
+private fun TextStyle.inter() = copy(fontFamily = Inter)
 
 @Composable
 fun SlothTheme(content: @Composable () -> Unit) {
