@@ -20,7 +20,8 @@ local SEND = "import socket, sys; s = socket.socket(socket.AF_UNIX); s.connect(s
 
 local helper = nil -- the running helper's async command
 local width, height = 0, 0
-local wanted = nil -- { seconds, on_ready, sent, since }
+local wanted = nil -- { seconds, on_ready, since }: the newest request
+local in_flight = nil -- seconds of the seek the helper is working on
 local poller = nil
 local has_frame = false
 
@@ -31,6 +32,7 @@ end
 
 local function send_seek(seconds)
     os.remove(FILE)
+    in_flight = seconds
     mp.command_native_async({
         name = "subprocess",
         playback_only = false,
@@ -38,33 +40,40 @@ local function send_seek(seconds)
     }, function() end)
 end
 
+local function stop_polling()
+    wanted = nil
+    in_flight = nil
+    poller:kill()
+end
+
+-- A seek in flight is never cancelled: while the marker keeps moving, each frame that lands is shown and the
+-- helper moves on to the newest position, so holding a direction still shows frames along the way.
 local function poll()
     if not wanted then
         return
     end
-    if not wanted.sent then
-        -- The helper is still opening the stream; its socket appears once it listens.
-        if utils.file_info(SOCKET) then
-            send_seek(wanted.seconds)
-            wanted.sent = true
-        end
-    elseif frame_ready() then
+    if in_flight and frame_ready() then
         local source, copy = io.open(FILE, "rb"), io.open(SHOWN, "wb")
         copy:write(source:read("*a"))
         source:close()
         copy:close()
         has_frame = true
-        mp.msg.debug(string.format("Preview frame for %.0f s", wanted.seconds))
-        local on_ready = wanted.on_ready
-        wanted = nil
-        poller:kill()
-        on_ready()
-        return
+        mp.msg.debug(string.format("Preview frame for %.0f s", in_flight))
+        local done = in_flight
+        in_flight = nil
+        wanted.on_ready()
+        if wanted and wanted.seconds == done then
+            stop_polling()
+            return
+        end
     end
-    if mp.get_time() - wanted.since > GIVE_UP_SECONDS then
+    -- The helper is still opening the stream until its socket appears.
+    if wanted and not in_flight and utils.file_info(SOCKET) then
+        send_seek(wanted.seconds)
+    end
+    if wanted and mp.get_time() - wanted.since > GIVE_UP_SECONDS then
         mp.msg.warn("No preview frame after " .. GIVE_UP_SECONDS .. " s")
-        wanted = nil
-        poller:kill()
+        stop_polling()
     end
 end
 
@@ -101,7 +110,7 @@ function M.request(seconds, on_ready)
     if not helper then
         return
     end
-    wanted = { seconds = seconds, on_ready = on_ready, sent = false, since = mp.get_time() }
+    wanted = { seconds = seconds, on_ready = on_ready, since = mp.get_time() }
     if not poller then
         poller = mp.add_periodic_timer(POLL_SECONDS, poll)
     end
@@ -120,6 +129,7 @@ end
 -- Clears the frame too, so the next scrub does not open on this one's picture.
 function M.hide()
     wanted = nil
+    in_flight = nil
     has_frame = false
     mp.commandv("overlay-remove", OVERLAY_ID)
 end
