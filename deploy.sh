@@ -17,4 +17,4 @@ fi
 ssh "$HOST" 'systemctl --user restart slothstream-server'
 # The TV app reads its jars lazily, so it must not keep running on the replaced ones. The sway config starts it
 # again with the new jars.
-ssh "$HOST" 'pkill -f "[s]lothstream.tv.MainKt" || true'
+ssh "$HOST" 'pkill -f "^java .*[s]lothstream.tv.MainKt" || true'
