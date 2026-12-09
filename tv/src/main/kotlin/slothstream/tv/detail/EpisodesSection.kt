@@ -86,15 +86,6 @@ fun EpisodesSection(
                 onFocusChanged = { onSeasonFocusChanged(season.number, it) },
             )
         }
-        seasons.firstOrNull { it.number == selectedSeason }
-            ?.takeIf { it.episodeCount > 0 && it.watchedEpisodeCount > 0 }
-            ?.let { season ->
-                Text(
-                    text = "${minOf(season.watchedEpisodeCount, season.episodeCount)} of ${season.episodeCount} watched",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = SlothColors.Muted,
-                )
-            }
         when (episodes) {
             EpisodesState.Loading -> LoadingIndicator()
             is EpisodesState.Failed -> Text(episodes.message)
@@ -129,7 +120,13 @@ private fun SeasonTab(
 
     TvButton(
         modifier = modifier.onFocusChanged { onFocusChanged(it.isFocused) },
-        text = (if (watched) "✓ " else "") + season.name,
+        // The selected season also says how far through it the viewer is, on the same line to save height.
+        text = when {
+            watched -> "✓ ${season.name}"
+            selected && season.watchedEpisodeCount > 0 ->
+                "${season.name} · ${season.watchedEpisodeCount} of ${season.episodeCount} watched"
+            else -> season.name
+        },
         quiet = !selected,
         onClick = onClick,
     )
@@ -246,7 +243,7 @@ private fun EpisodeCard(
                         text = episode.overview,
                         style = MaterialTheme.typography.bodySmall,
                         color = SlothColors.Muted,
-                        maxLines = 3,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }

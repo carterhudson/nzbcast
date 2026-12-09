@@ -89,7 +89,7 @@ fun DetailScreen(
                         .padding(
                             start = SCREEN_MARGIN,
                             end = SCREEN_MARGIN,
-                            top = 40.dp,
+                            top = 24.dp,
                         ),
                 ) { sectionModifier ->
                     Column(
@@ -104,7 +104,7 @@ fun DetailScreen(
                                 summary = summary,
                                 logoUrl = detail?.logoUrl,
                                 loadImage = loadImage,
-                                logoSize = DpSize(width = 460.dp, height = 100.dp),
+                                logoSize = DpSize(width = 320.dp, height = 52.dp),
                             )
                             if (detail != null) {
                                 TitleFacts(
