@@ -12,8 +12,8 @@ The TV app also launches Moonlight (Flatpak) for game streaming.
 | `server` | Ktor CIO server on port 8700, Koin DI, Exposed + SQLite | `slothstream.server.MainKt` |
 | `tv` | Compose Desktop (Material 3) TV app | `slothstream.tv.MainKt` |
 
-The streaming library lives in its own repo, `usenet-kotlin`, checked out beside this one; `settings.gradle.kts`
-includes it as a composite build.
+The streaming library lives in its own repo, `usenet-kotlin`, and comes from Maven Central. A checkout of it beside
+this repo replaces the published version (`settings.gradle.kts` includes it as a composite build when present).
 
 Kotlin 2.5, JVM toolchain 17. Versions live in `gradle/libs.versions.toml`.
 
