@@ -1,4 +1,4 @@
-package slothstream.server.usenet
+package io.github.carterhudson.usenet
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -12,7 +12,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
  * Up to [size] connections to one provider, opened on demand and reused. A connection that fails is closed; a
  * reused one that fails is retried once on a fresh connection, since providers drop idle connections.
  */
-class NntpPool(
+internal class NntpPool(
     private val size: Int,
     private val connect: () -> NntpConnection,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -42,6 +42,11 @@ class NntpPool(
                 }
             }
         }
+    }
+
+    /** Closes the idle connections; ones in use are returned to the queue and stay open until the next close. */
+    fun close() {
+        while (true) idle.poll()?.close() ?: return
     }
 
     private fun <T> run(

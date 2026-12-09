@@ -1,4 +1,4 @@
-package slothstream.server.usenet
+package io.github.carterhudson.usenet
 
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
@@ -18,7 +18,7 @@ private const val DOT = '.'.code
  * One logged-in connection to a Usenet provider. Blocking, and not thread-safe: [NntpPool] hands each to one caller
  * at a time. Any [IOException] leaves it in an unknown state, so the caller closes it.
  */
-class NntpConnection(private val socket: Socket) : Closeable {
+internal class NntpConnection(private val socket: Socket) : Closeable {
     private val input = BufferedInputStream(
         socket.inputStream,
         64 * 1024,
@@ -126,27 +126,23 @@ class NntpConnection(private val socket: Socket) : Closeable {
     }
 
     companion object {
-        /** Port 119 is plain text; any other port (563 as a rule) is TLS. */
         fun connect(
-            host: String,
-            port: Int,
-            user: String?,
-            password: String?,
+            server: NntpServer,
             timeout: Duration = 30.seconds,
         ): NntpConnection {
-            val socket = if (port == 119) Socket() else SSLSocketFactory.getDefault().createSocket()
+            val socket = if (server.tls) SSLSocketFactory.getDefault().createSocket() else Socket()
             socket.connect(
                 InetSocketAddress(
-                    host,
-                    port,
+                    server.host,
+                    server.port,
                 ),
                 timeout.inWholeMilliseconds.toInt(),
             )
             socket.soTimeout = timeout.inWholeMilliseconds.toInt()
 
             return NntpConnection(socket).open(
-                user = user,
-                password = password,
+                user = server.username,
+                password = server.password,
             )
         }
     }

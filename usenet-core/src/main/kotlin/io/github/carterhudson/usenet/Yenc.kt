@@ -1,4 +1,4 @@
-package slothstream.server.usenet
+package io.github.carterhudson.usenet
 
 import java.io.IOException
 import java.util.zip.CRC32
@@ -10,7 +10,7 @@ private const val ESCAPE = '='.code
 private val HEADER_FIELD = Regex("""\b(size|begin|pcrc32)=([0-9a-fA-F]+)""")
 
 /** Decodes yEnc article bodies, the encoding of nearly every binary post. */
-object Yenc {
+internal object Yenc {
     /** [body] is an article body with NNTP dot-stuffing already removed. Throws if the part's CRC does not match. */
     fun decode(body: ByteArray): YencPart {
         val decoded = ByteArray(body.size)

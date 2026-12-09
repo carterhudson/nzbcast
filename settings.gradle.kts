@@ -15,4 +15,4 @@ dependencyResolutionManagement {
     }
 }
 
-include(":shared", ":server", ":tv")
+include(":shared", ":server", ":tv", ":usenet-core")

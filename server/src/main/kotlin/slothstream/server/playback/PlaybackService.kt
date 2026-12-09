@@ -9,9 +9,11 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 import slothstream.server.Outcome
 import slothstream.server.sources.SourceService
-import slothstream.server.usenet.Nzb
-import slothstream.server.usenet.UsenetOpenResult
-import slothstream.server.usenet.UsenetStreamer
+import io.github.carterhudson.usenet.DeadReason
+import io.github.carterhudson.usenet.Nzb
+import io.github.carterhudson.usenet.OpenResult
+import io.github.carterhudson.usenet.UsenetClient
+import slothstream.server.usenet.StreamRegistry
 import slothstream.shared.PlayRequest
 import slothstream.shared.PlayResult
 import slothstream.shared.Source
@@ -34,7 +36,8 @@ private val BETTER_RELEASE_GRACE = 10.seconds
 class PlaybackService(
     private val sources: SourceService,
     private val languages: LanguagePreferences,
-    private val usenet: UsenetStreamer,
+    private val usenet: UsenetClient,
+    private val streams: StreamRegistry,
     private val streamBaseUrl: String,
 ) {
     /**
@@ -97,17 +100,17 @@ class PlaybackService(
     private suspend fun attempt(source: Source): Outcome<String> = try {
         val item = sources.item(source.id) ?: error("Unknown source")
         when (val opened = usenet.open(Nzb.parse(sources.nzb(item)))) {
-            is UsenetOpenResult.Ready -> Outcome.Ok("$streamBaseUrl/stream/${opened.streamId}")
-            is UsenetOpenResult.Dead -> {
+            is OpenResult.Ready -> Outcome.Ok("$streamBaseUrl/stream/${streams.register(opened.file)}")
+            is OpenResult.Dead -> {
                 sources.markFailed(source.id)
                 Outcome.Unavailable(
                     service = "Usenet",
-                    reason = opened.reason,
+                    reason = opened.reason.description(),
                 )
             }
-            is UsenetOpenResult.Unavailable -> Outcome.Unavailable(
+            is OpenResult.Unavailable -> Outcome.Unavailable(
                 service = "Usenet",
-                reason = opened.reason,
+                reason = opened.cause.message ?: opened.cause::class.simpleName.orEmpty(),
             )
         }
     } catch (exception: CancellationException) {
@@ -164,4 +167,12 @@ internal suspend fun <T, R> firstSuccess(
     }
     coroutineContext.cancelChildren()
     best?.let { (candidate, value) -> candidate.value to value }
+}
+
+private fun DeadReason.description(): String = when (this) {
+    DeadReason.MissingArticles -> "Articles missing from the provider"
+    DeadReason.NoVideo -> "No video in the release"
+    DeadReason.CompressedRar -> "Compressed RAR"
+    DeadReason.EncryptedRar -> "Encrypted RAR"
+    is DeadReason.Incomplete -> "Release holds $haveBytes of $needBytes bytes"
 }

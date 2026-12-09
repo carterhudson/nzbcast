@@ -1,4 +1,4 @@
-package slothstream.server.usenet
+package io.github.carterhudson.usenet
 
 import java.io.ByteArrayOutputStream
 

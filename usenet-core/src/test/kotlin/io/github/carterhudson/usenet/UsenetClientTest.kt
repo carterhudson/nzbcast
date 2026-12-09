@@ -1,9 +1,7 @@
-package slothstream.server.usenet
+package io.github.carterhudson.usenet
 
-import io.ktor.utils.io.ByteChannel
-import io.ktor.utils.io.readRemaining
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
-import kotlinx.io.readByteArray
 import java.net.ServerSocket
 import java.net.Socket
 import kotlin.concurrent.thread
@@ -12,7 +10,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
-class UsenetStreamerTest {
+class UsenetClientTest {
     // 250 bytes posted as three articles of 100, 100 and 50.
     private val video = ByteArray(250) { (it * 7).toByte() }
     private val articles = (0 until 3).associate { index ->
@@ -41,51 +39,33 @@ class UsenetStreamerTest {
 
     @Test
     fun aRangeAcrossArticlesStreamsTheRightBytes() = runTest {
-        val streamer = UsenetStreamer(
-            NntpPool(
+        val client = UsenetClient(
+            pool = NntpPool(
                 size = 4,
                 connect = { NntpConnection(Socket("127.0.0.1", fakeProvider())).open(user = null, password = null) },
             ),
+            healthSample = 20,
+            readAhead = 8,
         )
 
-        val opened = streamer.open(nzb)
-        assertIs<UsenetOpenResult.Ready>(opened)
-        val file = streamer.file(opened.streamId)!!
+        val opened = client.open(nzb)
+        assertIs<OpenResult.Ready>(opened)
+        val file = opened.file
         assertEquals(
             expected = 250,
             actual = file.size,
         )
 
-        val channel = ByteChannel()
-        streamer.write(
-            file = file,
-            start = 150,
-            end = 230,
-            channel = channel,
-        )
-        channel.flushAndClose()
+        val bytes = client
+            .bytes(
+                file = file,
+                range = 150L..230L,
+            )
+            .toList()
 
         assertContentEquals(
             expected = video.copyOfRange(150, 231),
-            actual = channel
-                .readRemaining()
-                .readByteArray(),
-        )
-    }
-
-    @Test
-    fun rangeHeadersParse() {
-        assertEquals(
-            expected = 0L..249L,
-            actual = parseRange(header = "bytes=0-", size = 250),
-        )
-        assertEquals(
-            expected = 200L..249L,
-            actual = parseRange(header = "bytes=-50", size = 250),
-        )
-        assertEquals(
-            expected = 10L..249L,
-            actual = parseRange(header = "bytes=10-9999", size = 250),
+            actual = bytes.reduce { all, next -> all + next },
         )
     }
 
@@ -116,37 +96,57 @@ class UsenetStreamerTest {
                 segments = segments,
             )
         }
-        val streamer = UsenetStreamer(
-            NntpPool(
+        val client = UsenetClient(
+            pool = NntpPool(
                 size = 4,
                 connect = {
                     NntpConnection(Socket("127.0.0.1", fakeProvider(rarArticles))).open(user = null, password = null)
                 },
             ),
+            healthSample = 20,
+            readAhead = 8,
         )
 
-        val opened = streamer.open(Nzb(files))
-        assertIs<UsenetOpenResult.Ready>(opened)
-        val file = streamer.file(opened.streamId)!!
+        val opened = client.open(Nzb(files))
+        assertIs<OpenResult.Ready>(opened)
+        val file = opened.file
         assertEquals(
             expected = 250,
             actual = file.size,
         )
 
-        val channel = ByteChannel()
-        streamer.write(
-            file = file,
-            start = 100,
-            end = 249,
-            channel = channel,
-        )
-        channel.flushAndClose()
+        val bytes = client
+            .bytes(
+                file = file,
+                range = 100L..249L,
+            )
+            .toList()
 
         assertContentEquals(
             expected = video.copyOfRange(100, 250),
-            actual = channel
-                .readRemaining()
-                .readByteArray(),
+            actual = bytes.reduce { all, next -> all + next },
+        )
+    }
+
+    @Test
+    fun aReleaseMissingAnArticleIsDead() = runTest {
+        val client = UsenetClient(
+            pool = NntpPool(
+                size = 4,
+                connect = {
+                    NntpConnection(Socket("127.0.0.1", fakeProvider(articles - "part1@test"))).open(
+                        user = null,
+                        password = null,
+                    )
+                },
+            ),
+            healthSample = 20,
+            readAhead = 8,
+        )
+
+        assertEquals(
+            expected = OpenResult.Dead(DeadReason.MissingArticles),
+            actual = client.open(nzb),
         )
     }
 

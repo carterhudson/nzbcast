@@ -1,14 +1,14 @@
-package slothstream.server.usenet
+package io.github.carterhudson.usenet
 
 import org.w3c.dom.Element
 import javax.xml.XMLConstants
 import javax.xml.parsers.DocumentBuilderFactory
 
 /** The files of a release, as an indexer's NZB lists them. */
-data class Nzb(val files: List<NzbFile>) {
-    companion object {
+public data class Nzb(public val files: List<NzbFile>) {
+    public companion object {
         /** NZBs come from the indexer, so no DTD is fetched and no external entity is resolved. */
-        fun parse(xml: ByteArray): Nzb {
+        public fun parse(xml: ByteArray): Nzb {
             val factory = DocumentBuilderFactory.newInstance().apply {
                 isNamespaceAware = true
                 setFeature(

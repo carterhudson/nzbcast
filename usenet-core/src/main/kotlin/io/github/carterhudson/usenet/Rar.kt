@@ -1,4 +1,4 @@
-package slothstream.server.usenet
+package io.github.carterhudson.usenet
 
 private val RAR4_SIGNATURE = byteArrayOf(0x52, 0x61, 0x72, 0x21, 0x1A, 0x07, 0x00)
 private val RAR5_SIGNATURE = byteArrayOf(0x52, 0x61, 0x72, 0x21, 0x1A, 0x07, 0x01, 0x00)
@@ -10,7 +10,7 @@ private val OLD_STYLE_VOLUME = Regex("""(?i)^(.+)\.(rar|r(\d{2,3}))$""")
  * Just enough of RAR 4 and RAR 5 to stream a video stored (not compressed) across volumes: each volume holds one
  * contiguous slice of it, found from the file header near the volume's start.
  */
-object Rar {
+internal object Rar {
     /** The RAR set with the most data among [files], first volume first; empty if there is none. */
     fun volumes(files: List<NzbFile>): List<NzbFile> = files
         .mapNotNull { file -> volumeKey(file.name)?.let { (set, number) -> Triple(set, number, file) } }

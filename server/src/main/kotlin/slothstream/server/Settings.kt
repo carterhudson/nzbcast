@@ -2,7 +2,7 @@ package slothstream.server
 
 import slothstream.server.sources.LanguagePreferences
 import slothstream.server.sources.Language
-import slothstream.server.usenet.UsenetProvider
+import io.github.carterhudson.usenet.NntpServer
 import java.nio.file.Path
 import kotlin.io.path.Path
 
@@ -17,7 +17,7 @@ data class Settings(
     val newznabUrl: String,
     val newznabApiKey: String,
     val languages: LanguagePreferences,
-    val usenet: UsenetProvider,
+    val usenet: NntpServer,
     val libraryFile: Path,
     val environmentFile: Path,
     val missing: List<String>,
@@ -43,10 +43,10 @@ data class Settings(
                         subtitlesAlways = environment["SLOTHSTREAM_SUBTITLES"]?.trim() == "always",
                     )
                 },
-                usenet = UsenetProvider(
+                usenet = NntpServer(
                     host = required("USENET_HOST").trim(),
                     port = environment["USENET_PORT"]?.trim()?.toIntOrNull() ?: 563,
-                    user = environment["USENET_USER"]?.takeIf { it.isNotBlank() },
+                    username = environment["USENET_USER"]?.takeIf { it.isNotBlank() },
                     password = environment["USENET_PASS"]?.takeIf { it.isNotBlank() },
                     connections = environment["USENET_CONNECTIONS"]?.trim()?.toIntOrNull() ?: 20,
                 ),

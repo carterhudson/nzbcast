@@ -25,9 +25,8 @@ import slothstream.server.library.ProgressStore
 import slothstream.server.playback.PlaybackService
 import slothstream.server.sources.NewznabClient
 import slothstream.server.sources.SourceService
-import slothstream.server.usenet.NntpConnection
-import slothstream.server.usenet.NntpPool
-import slothstream.server.usenet.UsenetStreamer
+import io.github.carterhudson.usenet.UsenetClient
+import slothstream.server.usenet.StreamRegistry
 import slothstream.server.usenet.streamRoutes
 import org.koin.ktor.ext.getKoin
 import io.ktor.client.HttpClient
@@ -89,27 +88,14 @@ fun appModule(settings: Settings) = module {
             failedReleases = get(),
         )
     }
-    single {
-        val provider = settings.usenet
-        UsenetStreamer(
-            NntpPool(
-                size = provider.connections,
-                connect = {
-                    NntpConnection.connect(
-                        host = provider.host,
-                        port = provider.port,
-                        user = provider.user,
-                        password = provider.password,
-                    )
-                },
-            ),
-        )
-    }
+    single { UsenetClient(settings.usenet) }
+    single { StreamRegistry() }
     single {
         PlaybackService(
             sources = get(),
             languages = settings.languages,
             usenet = get(),
+            streams = get(),
             streamBaseUrl = "http://127.0.0.1:$SERVER_PORT",
         )
     }
@@ -127,8 +113,8 @@ fun Application.module(
         settingsRoutes(settings)
         remoteRoutes(RemoteQueries())
         getKoin()
-            .getOrNull<UsenetStreamer>()
-            ?.let { streamer -> streamRoutes(streamer) }
+            .getOrNull<UsenetClient>()
+            ?.let { client -> streamRoutes(registry = getKoin().get(), client = client) }
         catalogRoutes()
         libraryRoutes()
         playbackRoutes()

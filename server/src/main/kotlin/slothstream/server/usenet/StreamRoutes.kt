@@ -1,5 +1,6 @@
 package slothstream.server.usenet
 
+import io.github.carterhudson.usenet.UsenetClient
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -9,11 +10,15 @@ import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytesWriter
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
+import io.ktor.utils.io.writeFully
 
 /** Serves an opened stream with byte ranges, so mpv can seek. */
-fun Route.streamRoutes(streamer: UsenetStreamer) {
+fun Route.streamRoutes(
+    registry: StreamRegistry,
+    client: UsenetClient,
+) {
     get("/stream/{id}") {
-        val file = streamer.file(call.parameters["id"].orEmpty())
+        val file = registry.get(call.parameters["id"].orEmpty())
             ?: return@get call.respond(
                 HttpStatusCode.NotFound,
                 "Unknown stream",
@@ -52,12 +57,15 @@ fun Route.streamRoutes(streamer: UsenetStreamer) {
             status = if (range != null) HttpStatusCode.PartialContent else HttpStatusCode.OK,
             contentLength = end - start + 1,
         ) {
-            streamer.write(
-                file = file,
-                start = start,
-                end = end,
-                channel = this,
-            )
+            client
+                .bytes(
+                    file = file,
+                    range = start..end,
+                )
+                .collect { bytes ->
+                    writeFully(bytes)
+                    flush()
+                }
         }
     }
 }

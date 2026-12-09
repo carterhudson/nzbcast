@@ -1,90 +1,99 @@
-package slothstream.server.usenet
+package io.github.carterhudson.usenet
 
-import io.ktor.utils.io.ByteWriteChannel
-import io.ktor.utils.io.writeFully
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import java.io.Closeable
 import java.io.IOException
-import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 
 private val VIDEO_EXTENSIONS = listOf(".mkv", ".mp4", ".m4v", ".avi", ".ts", ".mov", ".webm")
-
-/** Articles checked with STAT before a release is played, spread across the whole release. */
-private const val HEALTH_SAMPLE = 20
-
-/** Articles downloaded ahead of the one being sent, so playback does not wait on each round trip. */
-private const val READ_AHEAD = 8
 
 internal fun String.isVideoName() = VIDEO_EXTENSIONS.any { endsWith(it, ignoreCase = true) }
 
 /**
- * Streams videos straight from Usenet articles, for releases posted as a plain video file or as RAR volumes that
- * store the video uncompressed. Any other packing cannot stream, so such a release counts as dead.
+ * Streams videos straight from Usenet articles, for releases posted as a plain video file or as RAR (Roshal Archive)
+ * volumes that store the video uncompressed. Any other packing cannot stream, so such a release counts as dead.
+ *
+ * [healthSample] articles, spread across the whole release, are checked before it opens. [readAhead] articles are
+ * downloaded ahead of the one being sent, so reading does not wait on each round trip.
  */
-class UsenetStreamer(private val pool: NntpPool) {
-    // ponytail: open streams live as long as the server; each is a few KB of article ids. Expire them if it matters.
-    private val streams = ConcurrentHashMap<String, UsenetFile>()
+public class UsenetClient internal constructor(
+    private val pool: NntpPool,
+    private val healthSample: Int,
+    private val readAhead: Int,
+) : Closeable {
+    public constructor(
+        server: NntpServer,
+        healthSample: Int = 20,
+        readAhead: Int = 8,
+    ) : this(
+        pool = NntpPool(
+            size = server.connections,
+            connect = { NntpConnection.connect(server) },
+        ),
+        healthSample = healthSample,
+        readAhead = readAhead,
+    )
 
-    suspend fun open(nzb: Nzb): UsenetOpenResult = try {
+    /** Checks the release's articles, then finds its largest video, posted plain or stored in RAR volumes. */
+    public suspend fun open(nzb: Nzb): OpenResult = try {
         if (anyArticleMissing(nzb)) {
-            UsenetOpenResult.Dead("Articles missing from the provider")
+            OpenResult.Dead(DeadReason.MissingArticles)
         } else {
-            plainVideo(nzb)?.let(::register) ?: storedRarVideo(nzb)
+            plainVideo(nzb)?.let { OpenResult.Ready(it) } ?: storedRarVideo(nzb)
         }
     } catch (exception: CancellationException) {
         throw exception
-    } catch (exception: ArticleMissingException) {
-        UsenetOpenResult.Dead(exception.message.orEmpty())
+    } catch (_: ArticleMissingException) {
+        OpenResult.Dead(DeadReason.MissingArticles)
     } catch (exception: Exception) {
-        UsenetOpenResult.Unavailable(exception.message ?: exception::class.simpleName.orEmpty())
+        OpenResult.Unavailable(exception)
     }
 
-    fun file(streamId: String): UsenetFile? = streams[streamId]
-
-    /** Writes bytes [start] to [end] (inclusive) of [file] to [channel], downloading articles ahead. */
-    suspend fun write(
+    /**
+     * Bytes [range] of [file], in order, as each article arrives. Cancelling the collector stops the downloads. Fails
+     * with an [IOException] when the provider drops out mid-read.
+     */
+    public fun bytes(
         file: UsenetFile,
-        start: Long,
-        end: Long,
-        channel: ByteWriteChannel,
-    ) = coroutineScope {
-        val chunks = chunks(
-            file = file,
-            start = start,
-            end = end,
-        ).iterator()
-        val window = ArrayDeque<Pair<Chunk, Deferred<YencPart>>>()
+        range: LongRange = 0 until file.size,
+    ): Flow<ByteArray> = flow {
+        coroutineScope {
+            val chunks = chunks(
+                file = file,
+                start = range.first,
+                end = range.last,
+            ).iterator()
+            val window = ArrayDeque<Pair<Chunk, Deferred<YencPart>>>()
 
-        fun fillWindow() {
-            while (window.size < READ_AHEAD && chunks.hasNext()) {
-                val chunk = chunks.next()
-                window += chunk to async {
-                    part(
-                        file = chunk.file,
-                        index = chunk.index,
-                    )
+            fun fillWindow() {
+                while (window.size < readAhead && chunks.hasNext()) {
+                    val chunk = chunks.next()
+                    window += chunk to async {
+                        part(
+                            file = chunk.file,
+                            index = chunk.index,
+                        )
+                    }
                 }
             }
-        }
 
-        fillWindow()
-        while (window.isNotEmpty()) {
-            val (chunk, download) = window.removeFirst()
-            val part = download.await()
             fillWindow()
-
-            channel.writeFully(
-                part.data,
-                chunk.from,
-                chunk.until,
-            )
-            channel.flush()
+            while (window.isNotEmpty()) {
+                val (chunk, download) = window.removeFirst()
+                val part = download.await()
+                fillWindow()
+                emit(part.data.copyOfRange(chunk.from, chunk.until))
+            }
         }
     }
+
+    /** Closes the idle connections. Reads still running finish on theirs. */
+    override fun close(): Unit = pool.close()
 
     private suspend fun plainVideo(nzb: Nzb): UsenetFile? {
         val video = nzb.files
@@ -107,11 +116,11 @@ class UsenetStreamer(private val pool: NntpPool) {
     }
 
     /** Ready only if every volume holds an uncompressed, unencrypted slice of one video and the slices add up. */
-    private suspend fun storedRarVideo(nzb: Nzb): UsenetOpenResult = coroutineScope {
-        fun unsupported(reason: String) = UsenetOpenResult.Dead(reason)
+    private suspend fun storedRarVideo(nzb: Nzb): OpenResult = coroutineScope {
+        fun dead(reason: DeadReason) = OpenResult.Dead(reason)
 
         val volumes = Rar.volumes(nzb.files)
-        if (volumes.isEmpty()) return@coroutineScope unsupported("No video or RAR volumes among the file names")
+        if (volumes.isEmpty()) return@coroutineScope dead(DeadReason.NoVideo)
 
         val heads = volumes
             .map { volume -> async { download(volume.segments.first()) } }
@@ -119,11 +128,16 @@ class UsenetStreamer(private val pool: NntpPool) {
 
         val pieces = volumes.zip(heads).map { (volume, head) ->
             val entry = Rar.videoEntry(head.data)
-                ?: return@coroutineScope unsupported("No video header in the first article of ${volume.name}")
-            if (entry.encrypted) return@coroutineScope unsupported("Encrypted RAR")
-            if (!entry.stored) return@coroutineScope unsupported("Compressed RAR")
+                ?: return@coroutineScope dead(DeadReason.NoVideo)
+            if (entry.encrypted) return@coroutineScope dead(DeadReason.EncryptedRar)
+            if (!entry.stored) return@coroutineScope dead(DeadReason.CompressedRar)
             if (entry.dataOffset + entry.dataLength > head.fileSize) {
-                return@coroutineScope unsupported("RAR data runs past the end of ${volume.name}")
+                return@coroutineScope dead(
+                    DeadReason.Incomplete(
+                        haveBytes = head.fileSize - entry.dataOffset,
+                        needBytes = entry.dataLength,
+                    ),
+                )
             }
 
             entry to VideoPiece(
@@ -140,10 +154,15 @@ class UsenetStreamer(private val pool: NntpPool) {
         val (firstEntry, _) = pieces.first()
         val size = pieces.sumOf { (_, piece) -> piece.length }
         if (size != firstEntry.unpackedSize) {
-            return@coroutineScope unsupported("RAR volumes hold $size bytes of ${firstEntry.unpackedSize}")
+            return@coroutineScope dead(
+                DeadReason.Incomplete(
+                    haveBytes = size,
+                    needBytes = firstEntry.unpackedSize,
+                ),
+            )
         }
 
-        register(
+        OpenResult.Ready(
             UsenetFile(
                 name = firstEntry.name,
                 size = size,
@@ -159,15 +178,6 @@ class UsenetStreamer(private val pool: NntpPool) {
             size = first.fileSize,
             partSize = first.data.size,
         )
-    }
-
-    private fun register(file: UsenetFile): UsenetOpenResult {
-        val streamId = UUID
-            .randomUUID()
-            .toString()
-
-        streams[streamId] = file
-        return UsenetOpenResult.Ready(streamId)
     }
 
     private suspend fun part(
@@ -192,7 +202,7 @@ class UsenetStreamer(private val pool: NntpPool) {
 
         val count = minOf(
             segments.size,
-            HEALTH_SAMPLE,
+            healthSample,
         )
         val sample = List(count) { segments[it * (segments.size - 1) / maxOf(1, count - 1)] }.distinct()
 
