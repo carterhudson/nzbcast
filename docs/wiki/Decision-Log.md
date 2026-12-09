@@ -18,7 +18,7 @@ the obvious one, not necessarily one that was tried.
 
 *Accepted, 2026-12-06.*
 
-**Context.** The setup that came before SlothStream was library-centric: a media server (Plex) that plays only
+**Context.** The setup that came before NzbCast was library-centric: a media server (Plex) that plays only
 files in its library folders, Sonarr and Radarr to fetch and import episodes and movies, NzbDAV to expose Usenet
 releases over WebDAV (Web Distributed Authoring and Versioning), an rclone Filesystem in Userspace (FUSE) mount to
 turn that WebDAV share into a folder, symlinks into the library, and a watchdog script to repair stuck imports,
@@ -325,7 +325,7 @@ position and track choice, and must hand the controller over (D16).
 
 **Context.** uosc, a popular mpv controls script, is built for a mouse.
 
-**Decision.** A Lua script, `slothstream_osd`, with controller-first states (hidden, controls, tracks, up next),
+**Decision.** A Lua script, `nzbcast_osd`, with controller-first states (hidden, controls, tracks, up next),
 scrub previews from a second hidden mpv, the clock time playback will end, and a next-episode countdown at the
 credits.
 
@@ -423,5 +423,5 @@ server includes the library as a Gradle composite build until it is on Maven Cen
 A `studio.slothware` namespace, which would outlive the domain if it lapsed. Keeping the code in the server, which
 keeps it private and tangled with app concerns.
 
-**Consequences.** Changes to streaming are made and tested in `usenet-kotlin`. SlothStream needs that repository
+**Consequences.** Changes to streaming are made and tested in `usenet-kotlin`. NzbCast needs that repository
 checked out beside it to build. NzbDAV, the inspiration, is credited in the library's README.

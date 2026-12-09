@@ -1,7 +1,7 @@
 # Release Selection
 
 How the server turns "play this episode" into one release that streams. Source:
-`server/src/main/kotlin/slothstream/server/sources` and `playback`.
+`server/src/main/kotlin/nzbcast/server/sources` and `playback`.
 
 ## Searching the indexer
 
@@ -64,12 +64,12 @@ release from the same spot. A stalled release is never the preferred source agai
 
 ## Languages
 
-`SLOTHSTREAM_LANGUAGE` chooses English, French, German, Italian, Spanish, Portuguese, Dutch, Polish, Russian,
+`NZBCAST_LANGUAGE` chooses English, French, German, Italian, Spanish, Portuguese, Dutch, Polish, Russian,
 Czech, Hungarian, Turkish or Hindi. It picks and ranks releases, and gives mpv its preferred audio track codes: the two- and three-letter codes of the International Organization for Standardization (ISO)
 standards 639-1 and 639-2, as files tag their tracks.
 
 Subtitles are off by default except forced ones (signs, and dialogue in another language).
-`SLOTHSTREAM_SUBTITLES=always` turns them on in `SLOTHSTREAM_SUBTITLE_LANGUAGE`. Anime ignores both settings: it
+`NZBCAST_SUBTITLES=always` turns them on in `NZBCAST_SUBTITLE_LANGUAGE`. Anime ignores both settings: it
 plays in Japanese with subtitles on in the subtitle language.
 
 The TV app also remembers the audio and subtitle languages chosen in the player for each title, so the next

@@ -21,18 +21,18 @@ session  required pam_unix.so
 session  required pam_systemd.so
 EOF
 
-# mpv's on-screen controls (deploy/mpv/scripts/slothstream_osd) and the sway config arrive with ./deploy.sh.
+# mpv's on-screen controls (deploy/mpv/scripts/nzbcast_osd) and the sway config arrive with ./deploy.sh.
 sudo -u kiosk mkdir -p /home/kiosk/.config/mpv /home/kiosk/.config/sway
 
 install -m 644 "$HERE/kiosk@.service" /etc/systemd/system/kiosk@.service
 install -d -o kiosk -g kiosk /home/kiosk/.config/systemd/user
-install -m 644 -o kiosk -g kiosk "$HERE/slothstream-server.service" /home/kiosk/.config/systemd/user/
+install -m 644 -o kiosk -g kiosk "$HERE/nzbcast-server.service" /home/kiosk/.config/systemd/user/
 
 systemctl daemon-reload
 systemctl set-default graphical.target
 systemctl disable getty@tty1.service || true
 systemctl enable kiosk@tty1.service
-sudo -u kiosk XDG_RUNTIME_DIR=/run/user/$(id -u kiosk) systemctl --user enable slothstream-server
+sudo -u kiosk XDG_RUNTIME_DIR=/run/user/$(id -u kiosk) systemctl --user enable nzbcast-server
 
 # Audio: WirePlumber prefers the analog jack, which reports itself available with nothing plugged in.
 # Once, in the kiosk session: pick an HDMI profile (output:hdmi-surround for 5.1) and full volume (the TV owns volume).

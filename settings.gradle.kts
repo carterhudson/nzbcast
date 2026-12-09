@@ -1,4 +1,4 @@
-rootProject.name = "slothstream"
+rootProject.name = "nzbcast"
 
 pluginManagement {
     repositories {

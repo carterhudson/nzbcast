@@ -1,6 +1,6 @@
 # Player
 
-Video plays in mpv, a separate process started over the TV app. The on-screen controls are SlothStream's own Lua
+Video plays in mpv, a separate process started over the TV app. The on-screen controls are NzbCast's own Lua
 script inside mpv, not Compose. Source: `tv/.../player`, `tv/.../AppLauncher.kt` and `deploy/mpv`.
 
 ## Why mpv
@@ -15,7 +15,7 @@ with byte ranges, which is exactly what the server offers. It is scriptable in L
 `AppLauncher.launchPlayer()` starts mpv with:
 
 - `--fs`, `--audio-channels=auto`;
-- `--input-ipc-server=$XDG_RUNTIME_DIR/slothstream-mpv.sock`, the control socket;
+- `--input-ipc-server=$XDG_RUNTIME_DIR/nzbcast-mpv.sock`, the control socket;
 - `--force-media-title`, for example `Show · S01E08`;
 - `--start`, either a time or a percentage of the file (see resuming below);
 - `--script-opts` for the controls: whether a next episode exists, and the current theme's colours;
@@ -30,7 +30,7 @@ Ubuntu's mpv has no Simple DirectMedia Layer (SDL) gamepad support, so the TV ap
 while mpv is in front. `MpvRemote` forwards each press over the IPC socket:
 
 ```
-script-message-to slothstream_osd press <CONFIRM|BACK|UP|DOWN|LEFT|RIGHT|NORTH|WEST>
+script-message-to nzbcast_osd press <CONFIRM|BACK|UP|DOWN|LEFT|RIGHT|NORTH|WEST>
 ```
 
 Every five seconds the app asks mpv for its position, pause state and track choice, and reports progress to the
@@ -39,9 +39,9 @@ server, so a crash or power cut loses only seconds.
 **Stalls.** If the position stands still while unpaused for 30 seconds, the stream counts as dead. The app quits
 mpv, marks the release failed, and plays the next release from the same spot.
 
-## The controls (`slothstream_osd`)
+## The controls (`nzbcast_osd`)
 
-`deploy/mpv/scripts/slothstream_osd/` replaced the uosc controls with ones built for a controller and the app's
+`deploy/mpv/scripts/nzbcast_osd/` replaced the uosc controls with ones built for a controller and the app's
 look. They draw with mpv's Advanced SubStation Alpha (ASS) overlay, in Inter, in the theme's colours.
 
 | State | Shows |

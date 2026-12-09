@@ -17,7 +17,7 @@ rm -rf ass shots && mkdir ass shots
 # The image output gives the OSD a size, so libass can measure text; its frames are thrown away.
 mkdir -p frames
 mpv --config-dir="$here/../mpv" --vo=image --vo-image-outdir="$work/frames" --vo-image-format=jpg --ao=null --pause=no --start=60 --force-media-title="Frieren · S01E04" \
-    --script-opts=slothstream_osd-next=yes --script="$here/drive.lua" --script-opts-append=render-out="$work/ass" \
+    --script-opts=nzbcast_osd-next=yes --script="$here/drive.lua" --script-opts-append=render-out="$work/ass" \
     clip.mkv > mpv.log 2>&1 || true
 rm -rf frames
 # The preview is a bitmap overlay, not ASS: place it where render.lua puts it for 40 s of a 120 s clip.

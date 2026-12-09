@@ -6,7 +6,7 @@ plugins {
 
 kotlin { jvmToolchain(17) }
 
-application { mainClass = "slothstream.server.MainKt" }
+application { mainClass = "nzbcast.server.MainKt" }
 
 dependencies {
     implementation(project(":shared"))

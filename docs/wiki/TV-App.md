@@ -1,7 +1,7 @@
 # TV App
 
 A fullscreen Compose Desktop application, using Material 3, built for a TV across the room and a game controller in
-hand. Source: `tv/src/main/kotlin/slothstream/tv`.
+hand. Source: `tv/src/main/kotlin/nzbcast/tv`.
 
 ## Structure
 
@@ -12,7 +12,7 @@ hand. Source: `tv/src/main/kotlin/slothstream/tv`.
   where it loads data, a `*ViewModel` with a sealed `*UiState`.
 - View models are plain classes. Each takes a `CoroutineScope` from `rememberViewModelScope()`, which is cancelled
   when the screen leaves composition.
-- `data/ServerApi.kt` is the Ktor client for the server. Its base address comes from `SLOTHSTREAM_SERVER`, and is
+- `data/ServerApi.kt` is the Ktor client for the server. Its base address comes from `NZBCAST_SERVER`, and is
   `http://localhost:8700` by default.
 - Shared components live in `ui/`: `TvButton`, `TvRow`, `SnappingRows`, the focus ring, image loading, the
   spinner, `TitleHeading` and the theme.
@@ -109,9 +109,9 @@ focus starts on Cancel. Pairing goes through BlueZ's `bluetoothctl`; BlueZ is Li
 ## Theming and type
 
 - Four palettes: Canopy (the default), Ember, Tide and Dusk. Each has five colours: background, a raised surface,
-  one accent kept for focus and progress, and two inks. Screens use the role names in `SlothColors`, never
+  one accent kept for focus and progress, and two inks. Screens use the role names in `AppColors`, never
   literal colours. Changing the theme fades every colour to its new value, and the player controls follow it.
-- The choice is stored on the box in `~/.config/slothstream/tv.properties`: how the TV looks is not the server's
+- The choice is stored on the box in `~/.config/nzbcast/tv.properties`: how the TV looks is not the server's
   business.
 - Type is Inter throughout: plain, open shapes that stay legible from the couch, and a zero without a slash.
   Display and headline styles are bold; title, body and label styles are regular.
@@ -129,5 +129,5 @@ focus starts on Cancel. Pairing goes through BlueZ's `bluetoothctl`; BlueZ is Li
 ## Design review renders
 
 `./gradlew :tv:renderScreens` renders every screen with live data from a server to PNG
-images in `tv/build/screens`. Set `SLOTHSTREAM_SERVER` to point at a running server. The renders are for
+images in `tv/build/screens`. Set `NZBCAST_SERVER` to point at a running server. The renders are for
 reviewing layout without a TV.

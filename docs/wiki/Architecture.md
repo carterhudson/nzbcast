@@ -10,7 +10,7 @@ keyboard and mouse work too. `deploy/setup-box.sh` assumes a fresh Ubuntu instal
                  Linux box (user "kiosk")
  +-----------------------------------------------------------------+
  |  systemd: kiosk@tty1.service -> sway                            |
- |     sway config: restart loop -> java slothstream.tv.MainKt     |
+ |     sway config: restart loop -> java nzbcast.tv.MainKt     |
  |                                                                 |
  |  +----------------------+   HTTP :8700   +-------------------+  |
  |  | TV app (Compose)     | -------------> | Server (Ktor)     |  |
@@ -24,7 +24,7 @@ keyboard and mouse work too. `deploy/setup-box.sh` assumes a fresh Ubuntu instal
  |  | mpv + Lua controls   | -------------------------+            |
  |  +----------------------+   (byte ranges, loopback)             |
  |                                                                 |
- |  systemd --user: slothstream-server.service, wayvnc.service     |
+ |  systemd --user: nzbcast-server.service, wayvnc.service     |
  +-----------------------------------------------------------------+
         |                  |                     |
    TMDB / OMDb         Newznab indexer      Usenet provider (NNTP over TLS)
@@ -68,9 +68,9 @@ app holds no secrets.
 
 | State | Where | Why there |
 |---|---|---|
-| Keys, indexer, Usenet account, languages | `~/.config/slothstream/server.env` | Read once at server start; the settings form rewrites it |
-| My List, progress, hidden Continue items, failed releases | `~/.local/share/slothstream/library.db` (SQLite) | Survives restarts; one file to back up |
-| Colour theme | `~/.config/slothstream/tv.properties` | How the TV looks is the TV's business, not the server's |
+| Keys, indexer, Usenet account, languages | `~/.config/nzbcast/server.env` | Read once at server start; the settings form rewrites it |
+| My List, progress, hidden Continue items, failed releases | `~/.local/share/nzbcast/library.db` (SQLite) | Survives restarts; one file to back up |
+| Colour theme | `~/.config/nzbcast/tv.properties` | How the TV looks is the TV's business, not the server's |
 | Recent searches, per-title audio and subtitle choice | JDK user preferences | Small, per-box, no schema |
 | Moonlight pairing and stream quality | Moonlight's own `Moonlight.conf` | Moonlight owns it; the TV app edits only quality keys while Moonlight is closed |
 | Open streams | Server memory | A stream id is only good while the server runs |

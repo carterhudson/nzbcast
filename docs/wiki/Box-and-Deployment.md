@@ -1,6 +1,6 @@
 # Box and Deployment
 
-How a fresh Ubuntu PC becomes a SlothStream box, and how new builds reach it. Source: `deploy/`, `deploy.sh`.
+How a fresh Ubuntu PC becomes a NzbCast box, and how new builds reach it. Source: `deploy/`, `deploy.sh`.
 
 ## Requirements
 
@@ -10,7 +10,7 @@ How a fresh Ubuntu PC becomes a SlothStream box, and how new builds reach it. So
 - HDMI to the TV, directly or through an AV receiver.
 - Bluetooth for the controller.
 - A token for The Movie Database (TMDB) API, a Newznab indexer, and a Usenet
-  provider account. SlothStream includes none of these.
+  provider account. NzbCast includes none of these.
 
 ## One-time setup
 
@@ -38,7 +38,7 @@ systemd: kiosk@tty1.service  (User=kiosk, PAMName=kiosk, Restart=always)
         - no bar, borders or gaps; every new window fullscreen and focused
         - seat * hide_cursor 3000
         - imports WAYLAND_DISPLAY into the user manager, restarts wayvnc
-        - exec: while :; do java -cp ".../tv/lib/*" slothstream.tv.MainKt; sleep 1; done
+        - exec: while :; do java -cp ".../tv/lib/*" nzbcast.tv.MainKt; sleep 1; done
 ```
 
 - **Sway** is a tiling Wayland compositor. Configured this way it behaves like a single-app kiosk: the TV app
@@ -52,8 +52,8 @@ systemd: kiosk@tty1.service  (User=kiosk, PAMName=kiosk, Restart=always)
 
 ## The server unit
 
-`deploy/slothstream-server.service` is a systemd user unit for `kiosk`. It loads
-`~/.config/slothstream/server.env`, runs `~/slothstream/server/bin/server`, and restarts on exit
+`deploy/nzbcast-server.service` is a systemd user unit for `kiosk`. It loads
+`~/.config/nzbcast/server.env`, runs `~/nzbcast/server/bin/server`, and restarts on exit
 (`Restart=always`), which is also how a saved settings form takes effect.
 
 ## Audio

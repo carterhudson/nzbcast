@@ -1,13 +1,13 @@
-# SlothStream
+# NzbCast
 
-SlothStream is a self-hosted living-room streamer. One small Linux box under the TV runs two programs:
+NzbCast is a self-hosted living-room streamer. One small Linux box under the TV runs two programs:
 
 - a **Ktor server** that looks titles up on The Movie Database (TMDB), finds releases on a Newznab indexer, and streams the chosen
   release straight from a Usenet provider, with nothing stored on disk;
 - a **fullscreen Compose Desktop app**, driven by a game controller, that browses titles and plays them in mpv.
   It also launches Moonlight to stream games from a gaming PC.
 
-The user brings their own TMDB key, indexer and Usenet provider. SlothStream ships none of them.
+The user brings their own TMDB key, indexer and Usenet provider. NzbCast ships none of them.
 
 ## Pages
 
@@ -27,9 +27,9 @@ The user brings their own TMDB key, indexer and Usenet provider. SlothStream shi
 
 | Module | What it is | Entry point |
 |---|---|---|
-| `shared` | `@Serializable` models used by both programs (`slothstream.shared`) | none |
-| `server` | Ktor coroutine-based I/O (CIO) server on port 8700, Koin DI, Exposed and SQLite | `slothstream.server.MainKt` |
-| `tv` | Compose Desktop (Material 3) TV app | `slothstream.tv.MainKt` |
+| `shared` | `@Serializable` models used by both programs (`nzbcast.shared`) | none |
+| `server` | Ktor coroutine-based I/O (CIO) server on port 8700, Koin DI, Exposed and SQLite | `nzbcast.server.MainKt` |
+| `tv` | Compose Desktop (Material 3) TV app | `nzbcast.tv.MainKt` |
 | `deploy` | systemd units, sway and mpv configuration, the player controls script, audio rules | `deploy.sh`, `deploy/setup-box.sh` |
 
 Kotlin 2.5 on JVM 17. Versions live in `gradle/libs.versions.toml`. `AGENTS.md` in the repository is the short

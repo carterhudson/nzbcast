@@ -21,15 +21,15 @@ mp.add_periodic_timer(0.6, function()
         return
     end
     for i = 2, #step do
-        mp.commandv("script-message-to", "slothstream_osd", "press", step[i])
+        mp.commandv("script-message-to", "nzbcast_osd", "press", step[i])
     end
     if step.seek then
         mp.commandv("seek", step.seek, "absolute")
     end
     mp.add_timeout(0.2, function()
-        mp.commandv("script-message-to", "slothstream_osd", "dump", out, step[1])
+        mp.commandv("script-message-to", "nzbcast_osd", "dump", out, step[1])
         -- The preview frame is deleted when mpv quits; keep a copy for the composite.
-        local preview = io.open((os.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/slothstream-preview.bgra", "rb")
+        local preview = io.open((os.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/nzbcast-preview.bgra", "rb")
         if preview then
             local copy = io.open(out .. "/" .. step[1] .. ".bgra", "wb")
             copy:write(preview:read("*a"))

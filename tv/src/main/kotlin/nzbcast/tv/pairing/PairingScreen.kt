@@ -1,0 +1,51 @@
+package nzbcast.tv.pairing
+
+import nzbcast.tv.ui.AppColors
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import nzbcast.tv.ui.AppTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+@Composable
+fun PairingScreen(state: PairingUiState) {
+    AppTheme {
+        Surface(modifier = Modifier.fillMaxSize()) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(
+                    space = 24.dp,
+                    alignment = Alignment.CenterVertically,
+                ),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = "Pair a controller",
+                    style = MaterialTheme.typography.displaySmall,
+                )
+                Text(
+                    text = when (state) {
+                        PairingUiState.Searching -> "Hold PS and Create until the light flashes"
+                        is PairingUiState.Pairing -> "Pairing ${state.name}…"
+                        is PairingUiState.Paired -> "${state.name} paired"
+                        is PairingUiState.Failed -> "Could not pair ${state.name}. Trying again…"
+                    },
+                    style = MaterialTheme.typography.titleLarge,
+                    color = AppColors.Muted,
+                )
+            }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun PairingScreenPreview() {
+    PairingScreen(PairingUiState.Pairing("DualSense Wireless Controller"))
+}

@@ -1,5 +1,5 @@
 [Unit]
-Description=SlothStream kiosk (sway) on %I
+Description=NzbCast kiosk (sway) on %I
 After=systemd-user-sessions.service plymouth-quit-wait.service dbus.socket systemd-logind.service getty@%i.service network-online.target
 Wants=dbus.socket systemd-logind.service network-online.target
 Before=graphical.target

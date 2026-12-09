@@ -1,0 +1,122 @@
+package nzbcast.server
+
+import nzbcast.server.settings.settingsRoutes
+import io.ktor.http.*
+import io.ktor.serialization.kotlinx.json.*
+import io.ktor.server.application.*
+import io.ktor.server.cio.*
+import io.ktor.server.engine.*
+import io.ktor.server.plugins.contentnegotiation.*
+import io.ktor.server.response.*
+import io.ktor.server.routing.*
+import io.ktor.server.routing.get
+import org.koin.core.module.Module
+import nzbcast.server.remote.RemoteQueries
+import nzbcast.server.remote.remoteRoutes
+import org.koin.dsl.module
+import org.koin.ktor.plugin.Koin
+import nzbcast.server.catalog.CatalogService
+import nzbcast.server.catalog.OmdbClient
+import nzbcast.server.catalog.TmdbClient
+import nzbcast.server.library.FailedReleaseStore
+import nzbcast.server.library.LibraryDatabase
+import nzbcast.server.library.MyListStore
+import nzbcast.server.library.ProgressStore
+import nzbcast.server.playback.PlaybackService
+import nzbcast.server.sources.NewznabClient
+import nzbcast.server.sources.SourceService
+import io.github.carterhudson.usenet.UsenetClient
+import io.github.carterhudson.usenet.ktor.StreamRegistry
+import io.github.carterhudson.usenet.ktor.streamRoutes
+import org.koin.ktor.ext.getKoin
+import io.ktor.client.HttpClient
+import nzbcast.server.catalog.catalogRoutes
+import nzbcast.server.library.libraryRoutes
+import nzbcast.server.playback.playbackRoutes
+import kotlinx.serialization.json.Json
+
+/** The TV app and mpv run on the same box, so streams are served to them on loopback. */
+const val SERVER_PORT = 8700
+
+fun main() {
+    embeddedServer(
+        factory = CIO,
+        port = SERVER_PORT,
+    ) {
+        val settings = Settings.fromEnvironment()
+        module(
+            dependencies = appModule(settings),
+            settings = settings,
+        )
+    }.start(wait = true)
+}
+
+fun appModule(settings: Settings) = module {
+    single { TmdbClient(TmdbClient.httpClient(settings.tmdbReadToken)) }
+    single { LibraryDatabase.open(settings.libraryFile) }
+    single { ProgressStore(get()) }
+    single { MyListStore(get()) }
+    single { FailedReleaseStore(get()) }
+    single {
+        CatalogService(
+            tmdb = get(),
+            omdb = settings.omdbApiKey?.let { OmdbClient(it) },
+            progress = get(),
+            myList = get(),
+        )
+    }
+    single {
+        HttpClient(io.ktor.client.engine.cio.CIO) {
+            expectSuccess = true
+            install(io.ktor.client.plugins.contentnegotiation.ContentNegotiation) {
+                json(
+                    json = Json { ignoreUnknownKeys = true },
+                    contentType = ContentType.Any,
+                )
+            }
+        }
+    }
+    single {
+        SourceService(
+            tmdb = get(),
+            indexer = NewznabClient(
+                http = get(),
+                baseUrl = settings.newznabUrl,
+                apiKey = settings.newznabApiKey,
+            ),
+            language = settings.languages.audio,
+            failedReleases = get(),
+        )
+    }
+    single { UsenetClient(settings.usenet) }
+    single { StreamRegistry() }
+    single {
+        PlaybackService(
+            sources = get(),
+            languages = settings.languages,
+            usenet = get(),
+            streams = get(),
+            streamBaseUrl = "http://127.0.0.1:$SERVER_PORT",
+        )
+    }
+}
+
+fun Application.module(
+    dependencies: Module,
+    settings: Settings,
+) {
+    install(Koin) { modules(dependencies) }
+    install(ContentNegotiation) { json() }
+    routing {
+        // "unconfigured" sends the TV to its Settings screen on start.
+        get("/health") { call.respondText(if (settings.missing.isEmpty()) "ok" else "unconfigured") }
+        settingsRoutes(settings)
+        remoteRoutes(RemoteQueries())
+        getKoin()
+            .getOrNull<UsenetClient>()
+            ?.let { client -> streamRoutes(registry = getKoin().get(), client = client) }
+        catalogRoutes()
+        libraryRoutes()
+        playbackRoutes()
+    }
+}

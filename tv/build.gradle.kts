@@ -7,7 +7,7 @@ plugins {
 kotlin { jvmToolchain(17) }
 
 compose.desktop {
-    application { mainClass = "slothstream.tv.MainKt" }
+    application { mainClass = "nzbcast.tv.MainKt" }
 }
 
 dependencies {
@@ -49,7 +49,7 @@ val dist by tasks.registering(Sync::class) {
 // Renders screens with live server data to tv/build/screens, for design review without a TV.
 tasks.register<JavaExec>("renderScreens") {
     classpath = sourceSets["test"].runtimeClasspath
-    mainClass = "slothstream.tv.RenderScreensKt"
+    mainClass = "nzbcast.tv.RenderScreensKt"
     args(layout.buildDirectory.dir("screens").get().asFile.path)
-    environment("SLOTHSTREAM_SERVER", System.getenv("SLOTHSTREAM_SERVER") ?: "http://192.168.4.141:8700")
+    environment("NZBCAST_SERVER", System.getenv("NZBCAST_SERVER") ?: "http://192.168.4.141:8700")
 }

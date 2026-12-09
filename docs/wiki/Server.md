@@ -1,7 +1,7 @@
 # Server
 
 A Ktor server, on its coroutine-based I/O (CIO) engine, on port 8700, wired with Koin, storing the user's library in SQLite through Exposed.
-Source: `server/src/main/kotlin/slothstream/server`.
+Source: `server/src/main/kotlin/nzbcast/server`.
 
 ## Routes
 
@@ -43,8 +43,8 @@ reaches a client as a stack trace.
 
 ## Library
 
-`library/` keeps the user's own data in one SQLite file (`~/.local/share/slothstream/library.db`, or
-`SLOTHSTREAM_DATA_DIR`).
+`library/` keeps the user's own data in one SQLite file (`~/.local/share/nzbcast/library.db`, or
+`NZBCAST_DATA_DIR`).
 
 | Table | Holds |
 |---|---|
@@ -65,7 +65,7 @@ of seconds.
 ## Settings
 
 All configuration comes from environment variables, read once at startup. The systemd unit loads them from
-`~/.config/slothstream/server.env`.
+`~/.config/nzbcast/server.env`.
 
 | Variable | Required | Meaning |
 |---|---|---|
@@ -76,9 +76,9 @@ All configuration comes from environment variables, read once at startup. The sy
 | `USENET_PORT` | no | 563 (TLS) by default |
 | `USENET_USER`, `USENET_PASS` | no | Provider login |
 | `USENET_CONNECTIONS` | no | Connections to open, up to the plan's limit; 20 by default |
-| `SLOTHSTREAM_LANGUAGE` | no | Audio language; also picks and ranks releases |
-| `SLOTHSTREAM_SUBTITLE_LANGUAGE` | no | Subtitle language; blank follows the audio language |
-| `SLOTHSTREAM_SUBTITLES` | no | `always`, or only forced subtitles by default |
+| `NZBCAST_LANGUAGE` | no | Audio language; also picks and ranks releases |
+| `NZBCAST_SUBTITLE_LANGUAGE` | no | Subtitle language; blank follows the audio language |
+| `NZBCAST_SUBTITLES` | no | `always`, or only forced subtitles by default |
 
 Missing values do not stop the server. It starts, reports `unconfigured`, and serves a form at `/settings`. The
 TV app shows a QR code for that page, so it can be filled in from a phone. Saving rewrites `server.env` (keeping

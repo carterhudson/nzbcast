@@ -1,4 +1,4 @@
-# SlothStream
+# NzbCast
 
 A self-hosted living-room streamer. One Linux box under the TV runs both apps: a Ktor server that finds and
 streams Usenet releases, and a fullscreen Compose Desktop app driven by a game controller that plays them in mpv.
@@ -8,21 +8,21 @@ The TV app also launches Moonlight (Flatpak) for game streaming.
 
 | Module | What it is | Entry point |
 |---|---|---|
-| `shared` | `@Serializable` models shared by server and TV (`slothstream.shared`) | none |
-| `server` | Ktor CIO server on port 8700, Koin DI, Exposed + SQLite | `slothstream.server.MainKt` |
-| `tv` | Compose Desktop (Material 3) TV app | `slothstream.tv.MainKt` |
+| `shared` | `@Serializable` models shared by server and TV (`nzbcast.shared`) | none |
+| `server` | Ktor CIO server on port 8700, Koin DI, Exposed + SQLite | `nzbcast.server.MainKt` |
+| `tv` | Compose Desktop (Material 3) TV app | `nzbcast.tv.MainKt` |
 
 The streaming library lives in its own repo, `usenet-kotlin`, and comes from Maven Central. A checkout of it beside
 this repo replaces the published version (`settings.gradle.kts` includes it as a composite build when present).
 
 Kotlin 2.5, JVM toolchain 17. Versions live in `gradle/libs.versions.toml`.
 
-### server (`server/src/main/kotlin/slothstream/server`)
+### server (`server/src/main/kotlin/nzbcast/server`)
 
 - `Main.kt`: Koin module and routing. `/health` returns `unconfigured` when required settings are missing, which
   sends the TV to its Settings screen.
 - `Settings.kt`: all configuration comes from environment variables, read once at startup. The systemd unit loads
-  them from `~/.config/slothstream/server.env`. Missing values do not stop the server; `settings/` serves a web form
+  them from `~/.config/nzbcast/server.env`. Missing values do not stop the server; `settings/` serves a web form
   that writes that file.
 - `catalog/`: TMDB (metadata, recommendations) and optional OMDb (Rotten Tomatoes) lookups.
 - `sources/`: Newznab indexer search, release parsing and ranking, language preferences.
@@ -32,10 +32,10 @@ Kotlin 2.5, JVM toolchain 17. Versions live in `gradle/libs.versions.toml`.
   yEnc, the NNTP connection pool and RAR volume reading behind `UsenetClient.open(nzb)` and `bytes(file, range)`.
   `usenet-ktor`: `StreamRegistry` and `streamRoutes`, which serve `/stream/{id}` with HTTP ranges. Change and test it
   in that repo.
-- `library/`: SQLite stores for watch progress, My List, and failed releases (`~/.local/share/slothstream/library.db`).
+- `library/`: SQLite stores for watch progress, My List, and failed releases (`~/.local/share/nzbcast/library.db`).
 - `remote/`: the phone remote page. A phone types a search that the TV picks up.
 
-### tv (`tv/src/main/kotlin/slothstream/tv`)
+### tv (`tv/src/main/kotlin/nzbcast/tv`)
 
 - `Main.kt` wires everything by hand (no DI). `nav/` holds `Navigator`, `AppNavHost`, the `Screen` routes and
   `SideMenu`. The menu never takes focus: while open, Main steps it with the pad and focus waits on the screen.
@@ -43,23 +43,23 @@ Kotlin 2.5, JVM toolchain 17. Versions live in `gradle/libs.versions.toml`.
   `*Route`, a `*Screen` and, where it loads data, a `*ViewModel`.
 - View models are plain classes that take a `CoroutineScope` from `ui/rememberViewModelScope()`. That scope runs on
   `Dispatchers.Main` (Swing's event thread) on purpose; see the KDoc there before changing it.
-- `data/ServerApi.kt`: Ktor client for the server. Base URL from `SLOTHSTREAM_SERVER`, default `http://localhost:8700`.
+- `data/ServerApi.kt`: Ktor client for the server. Base URL from `NZBCAST_SERVER`, default `http://localhost:8700`.
 - `input/`: `GamepadReader` reads the controller; `GamepadNavigation` maps it to focus moves. Keyboard works too
   (Escape or right click goes back).
 - `player/`: mpv is a separate process. `AppLauncher.kt` (package root) starts mpv and Moonlight, and `MpvRemote` drives it over the IPC socket
-  `$XDG_RUNTIME_DIR/slothstream-mpv.sock`. The on-screen player controls are a Lua script, not Compose.
+  `$XDG_RUNTIME_DIR/nzbcast-mpv.sock`. The on-screen player controls are a Lua script, not Compose.
 - `moonlight/`: launches the Moonlight Flatpak and tunes its stream settings between sessions.
 - `ui/`: theme, shared components (rows, focus ring, image loading, spinner). Colours come from the viewer's
-  `Palette` (`ThemeStore`, `~/.config/slothstream/tv.properties`) through `SlothColors`' role names.
+  `Palette` (`ThemeStore`, `~/.config/nzbcast/tv.properties`) through `AppColors`' role names.
 
 ### deploy
 
 - `deploy/kiosk@.service`: runs sway on tty1 as user `kiosk`. `deploy/sway/config` makes every window fullscreen
   and starts the TV app in a restart loop. Sway, not cage, because Moonlight needs pointer constraints to capture
   the mouse.
-- `deploy/slothstream-server.service`: user unit for the server.
+- `deploy/nzbcast-server.service`: user unit for the server.
 - `deploy/setup-box.sh`: one-time box setup, including audio and wayvnc notes.
-- `deploy/mpv/`: `mpv.conf`, `input.conf`, and `scripts/slothstream_osd/` (the player controls). Copied to
+- `deploy/mpv/`: `mpv.conf`, `input.conf`, and `scripts/nzbcast_osd/` (the player controls). Copied to
   `~/.config/mpv/` on the box.
 - `deploy/mpv-render/render.sh`: renders the mpv controls to PNGs headlessly, run on the box.
 - `deploy/wireplumber/`: audio routing rules (for example, never route sound to a controller).
@@ -70,7 +70,7 @@ Kotlin 2.5, JVM toolchain 17. Versions live in `gradle/libs.versions.toml`.
 ./gradlew :server:test                  # server tests (sources, catalog, library)
 ./gradlew :tv:test                      # TV tests
 ./gradlew :server:run                   # run the server locally; set the env vars from Settings.kt first
-./gradlew :tv:run                       # run the TV app on the Mac; set SLOTHSTREAM_SERVER to point at a server
+./gradlew :tv:run                       # run the TV app on the Mac; set NZBCAST_SERVER to point at a server
 ./gradlew :tv:renderScreens             # render screens with live data to tv/build/screens (design review)
 ./gradlew deploy [-Phost=user@host]     # build, then deploy.sh: rsync to the box (default kiosk@192.168.4.141), restart both apps
 ./deploy.sh [user@host]                 # the same without Gradle in front
