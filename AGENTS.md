@@ -23,8 +23,8 @@ Kotlin 2.5, JVM toolchain 17. Versions live in `gradle/libs.versions.toml`.
   that writes that file.
 - `catalog/`: TMDB (metadata, recommendations) and optional OMDb (Rotten Tomatoes) lookups.
 - `sources/`: Newznab indexer search, release parsing and ranking, language preferences.
-- `playback/`: `PlaybackService` picks a release. It streams directly from Usenet when a provider is configured,
-  and falls back to NzbDAV (WebDAV) otherwise. It races several releases at once and lets a better-ranked one catch up.
+- `playback/`: `PlaybackService` picks a release and streams it straight from Usenet. It races several releases at
+  once and lets a better-ranked one catch up. A release packed so it cannot stream counts as dead.
 - `usenet/`: the direct-streaming stack: NZB parsing, yEnc, NNTP connection pool, RAR volume reading, and HTTP
   range serving in `UsenetStreamer`. Best-tested part of the repo.
 - `library/`: SQLite stores for watch progress, My List, and failed releases (`~/.local/share/slothstream/library.db`).
@@ -79,7 +79,7 @@ Kotlin 2.5, JVM toolchain 17. Versions live in `gradle/libs.versions.toml`.
 - `deploy.sh` restarts WirePlumber only when its rules changed: a restart breaks a running Moonlight stream.
 - `deploy.sh` kills the TV app after copying jars, because it reads them lazily. The sway config's loop starts
   the new build. The `pkill` pattern uses `[s]lothstream` so it does not match its own shell.
-- Secrets (`TMDB_READ_TOKEN`, indexer, NzbDAV and Usenet credentials) live only in `server.env` on the box.
+- Secrets (`TMDB_READ_TOKEN`, indexer and Usenet credentials) live only in `server.env` on the box.
   Never commit them.
 - The TV owns volume. WirePlumber's chosen HDMI profile and full volume are set once on the box, not in the repo.
 - Remote view of the TV: wayvnc listens on `127.0.0.1:5900` on the box; reach it through an SSH tunnel.

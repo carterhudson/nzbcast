@@ -25,10 +25,7 @@ class HealthTest {
             expected = listOf(
                 "NEWZNAB_URL",
                 "NEWZNAB_API_KEY",
-                "NZBDAV_URL",
-                "NZBDAV_API_KEY",
-                "NZBDAV_WEBDAV_USER",
-                "NZBDAV_WEBDAV_PASS",
+                "USENET_HOST",
             ),
             actual = settings.missing,
         )

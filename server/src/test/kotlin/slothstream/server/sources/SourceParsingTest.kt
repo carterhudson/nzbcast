@@ -1,7 +1,5 @@
 package slothstream.server.sources
 
-import slothstream.server.playback.DavFile
-import slothstream.server.playback.parsePropfind
 import java.time.ZonedDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -107,29 +105,6 @@ class SourceParsingTest {
         assertEquals(
             expected = listOf("The.Matrix.1999.1080p.BluRay.x264" to 12345L),
             actual = items.map { it.title to it.sizeBytes },
-        )
-    }
-
-    @Test
-    fun propfindKeepsFilesWithDecodedPathsAndPlusSigns() {
-        val xml = """
-            <?xml version="1.0" encoding="utf-8"?>
-            <D:multistatus xmlns:D="DAV:">
-              <D:response><D:href>http://localhost:8080/content/slothstream/Job/</D:href>
-                <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype></D:prop></D:propstat></D:response>
-              <D:response><D:href>http://localhost:8080/content/slothstream/Job/Movie%20(1999).DD+5.1.mkv</D:href>
-                <D:propstat><D:prop><D:getcontentlength>987</D:getcontentlength></D:prop></D:propstat></D:response>
-            </D:multistatus>
-        """.trimIndent()
-
-        assertEquals(
-            expected = listOf(
-                DavFile(
-                    path = "/content/slothstream/Job/Movie (1999).DD+5.1.mkv",
-                    sizeBytes = 987,
-                ),
-            ),
-            actual = parsePropfind(xml),
         )
     }
 }

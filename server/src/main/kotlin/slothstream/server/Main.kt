@@ -22,7 +22,6 @@ import slothstream.server.library.FailedReleaseStore
 import slothstream.server.library.LibraryDatabase
 import slothstream.server.library.MyListStore
 import slothstream.server.library.ProgressStore
-import slothstream.server.playback.NzbDavClient
 import slothstream.server.playback.PlaybackService
 import slothstream.server.sources.NewznabClient
 import slothstream.server.sources.SourceService
@@ -90,35 +89,27 @@ fun appModule(settings: Settings) = module {
             failedReleases = get(),
         )
     }
-    settings.usenet?.let { provider ->
-        single {
-            UsenetStreamer(
-                NntpPool(
-                    size = provider.connections,
-                    connect = {
-                        NntpConnection.connect(
-                            host = provider.host,
-                            port = provider.port,
-                            user = provider.user,
-                            password = provider.password,
-                        )
-                    },
-                ),
-            )
-        }
+    single {
+        val provider = settings.usenet
+        UsenetStreamer(
+            NntpPool(
+                size = provider.connections,
+                connect = {
+                    NntpConnection.connect(
+                        host = provider.host,
+                        port = provider.port,
+                        user = provider.user,
+                        password = provider.password,
+                    )
+                },
+            ),
+        )
     }
     single {
         PlaybackService(
             sources = get(),
-            nzbDav = NzbDavClient(
-                http = get(),
-                baseUrl = settings.nzbDavUrl,
-                apiKey = settings.nzbDavApiKey,
-                webDavUser = settings.nzbDavWebDavUser,
-                webDavPassword = settings.nzbDavWebDavPassword,
-            ),
             languages = settings.languages,
-            usenet = getOrNull(),
+            usenet = get(),
             streamBaseUrl = "http://127.0.0.1:$SERVER_PORT",
         )
     }

@@ -11,13 +11,13 @@ class EnvironmentFileTest {
     fun rewriteKeepsOtherLinesInPlaceAndAppendsNewValues() {
         val file = createTempDirectory().resolve("server.env")
         file.writeText("# keys\nTMDB_READ_TOKEN=old\nSLOTHSTREAM_DATA_DIR=/data\n")
-        val values = readEnvironment(file) + mapOf("TMDB_READ_TOKEN" to "new", "NZBDAV_URL" to "http://nas:3000")
+        val values = readEnvironment(file) + mapOf("TMDB_READ_TOKEN" to "new", "USENET_HOST" to "news.example.com")
         writeEnvironment(
             file = file,
             values = values,
         )
         assertEquals(
-            expected = "# keys\nTMDB_READ_TOKEN=new\nSLOTHSTREAM_DATA_DIR=/data\nNZBDAV_URL=http://nas:3000\n",
+            expected = "# keys\nTMDB_READ_TOKEN=new\nSLOTHSTREAM_DATA_DIR=/data\nUSENET_HOST=news.example.com\n",
             actual = file.readText(),
         )
     }

@@ -25,7 +25,7 @@ class FirstSuccessTest {
             attempt = { candidate ->
                 val ready = readyAfter[candidate]
                 delay(ready ?: 5_000)
-                if (ready != null) Outcome.Ok("stream-$candidate") else Outcome.Unavailable("NzbDAV", "dead")
+                if (ready != null) Outcome.Ok("stream-$candidate") else Outcome.Unavailable("Usenet", "dead")
             },
         )
         assertEquals("e" to "stream-e", winner)

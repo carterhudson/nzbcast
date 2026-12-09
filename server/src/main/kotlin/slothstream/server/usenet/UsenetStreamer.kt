@@ -22,8 +22,8 @@ private const val READ_AHEAD = 8
 internal fun String.isVideoName() = VIDEO_EXTENSIONS.any { endsWith(it, ignoreCase = true) }
 
 /**
- * Streams videos straight from Usenet articles, replacing NzbDAV for releases posted as a plain video file or as
- * RAR volumes that store the video uncompressed.
+ * Streams videos straight from Usenet articles, for releases posted as a plain video file or as RAR volumes that
+ * store the video uncompressed. Any other packing cannot stream, so such a release counts as dead.
  */
 class UsenetStreamer(private val pool: NntpPool) {
     // ponytail: open streams live as long as the server; each is a few KB of article ids. Expire them if it matters.
@@ -108,7 +108,7 @@ class UsenetStreamer(private val pool: NntpPool) {
 
     /** Ready only if every volume holds an uncompressed, unencrypted slice of one video and the slices add up. */
     private suspend fun storedRarVideo(nzb: Nzb): UsenetOpenResult = coroutineScope {
-        fun unsupported(reason: String) = UsenetOpenResult.Unsupported(reason)
+        fun unsupported(reason: String) = UsenetOpenResult.Dead(reason)
 
         val volumes = Rar.volumes(nzb.files)
         if (volumes.isEmpty()) return@coroutineScope unsupported("No video or RAR volumes among the file names")

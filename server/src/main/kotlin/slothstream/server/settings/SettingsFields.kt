@@ -40,28 +40,8 @@ internal val FIELDS = listOf(
         hint = "On the indexer's site, in your profile or account page.",
     ),
     Field(
-        name = "NZBDAV_URL",
-        label = "NzbDAV URL",
-        secret = false,
-    ),
-    Field(
-        name = "NZBDAV_API_KEY",
-        label = "NzbDAV API key",
-        secret = true,
-    ),
-    Field(
-        name = "NZBDAV_WEBDAV_USER",
-        label = "NzbDAV WebDAV user",
-        secret = false,
-    ),
-    Field(
-        name = "NZBDAV_WEBDAV_PASS",
-        label = "NzbDAV WebDAV password",
-        secret = true,
-    ),
-    Field(
         name = "USENET_HOST",
-        label = "Usenet provider host (optional; streams without NzbDAV)",
+        label = "Usenet provider host",
         secret = false,
     ),
     Field(
