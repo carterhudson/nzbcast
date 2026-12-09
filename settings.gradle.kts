@@ -15,4 +15,4 @@ dependencyResolutionManagement {
     }
 }
 
-include(":shared", ":server", ":tv", ":usenet-core")
+include(":shared", ":server", ":tv", ":usenet-core", ":usenet-ktor")

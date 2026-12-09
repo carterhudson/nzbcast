@@ -13,7 +13,7 @@ import io.github.carterhudson.usenet.DeadReason
 import io.github.carterhudson.usenet.Nzb
 import io.github.carterhudson.usenet.OpenResult
 import io.github.carterhudson.usenet.UsenetClient
-import slothstream.server.usenet.StreamRegistry
+import io.github.carterhudson.usenet.ktor.StreamRegistry
 import slothstream.shared.PlayRequest
 import slothstream.shared.PlayResult
 import slothstream.shared.Source

@@ -12,6 +12,7 @@ The TV app also launches Moonlight (Flatpak) for game streaming.
 | `server` | Ktor CIO server on port 8700, Koin DI, Exposed + SQLite | `slothstream.server.MainKt` |
 | `tv` | Compose Desktop (Material 3) TV app | `slothstream.tv.MainKt` |
 | `usenet-core` | Streaming library (`io.github.carterhudson.usenet`), to be published | none |
+| `usenet-ktor` | Serves `usenet-core` files over Ktor with byte ranges (`io.github.carterhudson.usenet.ktor`) | none |
 
 Kotlin 2.5, JVM toolchain 17. Versions live in `gradle/libs.versions.toml`.
 
@@ -26,9 +27,10 @@ Kotlin 2.5, JVM toolchain 17. Versions live in `gradle/libs.versions.toml`.
 - `sources/`: Newznab indexer search, release parsing and ranking, language preferences.
 - `playback/`: `PlaybackService` picks a release and streams it straight from Usenet. It races several releases at
   once and lets a better-ranked one catch up. A release packed so it cannot stream counts as dead.
-- `usenet/`: serves opened videos at `/stream/{id}` with HTTP ranges. The streaming itself (NZB parsing, yEnc, NNTP
-  connection pool, RAR volume reading) is the `usenet-core` library: `UsenetClient.open(nzb)` and `bytes(file, range)`.
-  Its public API is explicit (`explicitApi()`); keep internals `internal`. Best-tested part of the repo.
+- Streaming lives in two library modules, meant to be published. `usenet-core`: NZB parsing, yEnc, the NNTP
+  connection pool and RAR volume reading behind `UsenetClient.open(nzb)` and `bytes(file, range)`. `usenet-ktor`:
+  `StreamRegistry` and `streamRoutes`, which serve `/stream/{id}` with HTTP ranges. Both use `explicitApi()`; keep
+  internals `internal`. Best-tested part of the repo.
 - `library/`: SQLite stores for watch progress, My List, and failed releases (`~/.local/share/slothstream/library.db`).
 - `remote/`: the phone remote page. A phone types a search that the TV picks up.
 
@@ -65,7 +67,7 @@ Kotlin 2.5, JVM toolchain 17. Versions live in `gradle/libs.versions.toml`.
 
 ```bash
 ./gradlew :server:test                  # server tests (sources, catalog, library)
-./gradlew :usenet-core:test             # streaming library tests (NNTP, yEnc, RAR, client)
+./gradlew :usenet-core:test :usenet-ktor:test  # streaming library tests (NNTP, yEnc, RAR, client, ranges)
 ./gradlew :tv:test                      # TV tests
 ./gradlew :server:run                   # run the server locally; set the env vars from Settings.kt first
 ./gradlew :tv:run                       # run the TV app on the Mac; set SLOTHSTREAM_SERVER to point at a server

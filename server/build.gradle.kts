@@ -10,7 +10,7 @@ application { mainClass = "slothstream.server.MainKt" }
 
 dependencies {
     implementation(project(":shared"))
-    implementation(project(":usenet-core"))
+    implementation(project(":usenet-ktor"))
     implementation(libs.ktor.server.core)
     implementation(libs.ktor.server.cio)
     implementation(libs.ktor.server.content.negotiation)

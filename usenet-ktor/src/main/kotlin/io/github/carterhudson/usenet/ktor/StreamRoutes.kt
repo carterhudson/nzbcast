@@ -1,4 +1,4 @@
-package slothstream.server.usenet
+package io.github.carterhudson.usenet.ktor
 
 import io.github.carterhudson.usenet.UsenetClient
 import io.ktor.http.ContentType
@@ -12,8 +12,11 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.utils.io.writeFully
 
-/** Serves an opened stream with byte ranges, so mpv can seek. */
-fun Route.streamRoutes(
+/**
+ * Serves files registered in [registry] at `GET /stream/{id}`, with HTTP byte ranges so a player can seek. Bytes
+ * come from [client] as the player asks for them.
+ */
+public fun Route.streamRoutes(
     registry: StreamRegistry,
     client: UsenetClient,
 ) {

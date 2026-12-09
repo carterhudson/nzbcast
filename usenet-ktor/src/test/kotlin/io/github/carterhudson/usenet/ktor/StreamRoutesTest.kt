@@ -1,4 +1,4 @@
-package slothstream.server.usenet
+package io.github.carterhudson.usenet.ktor
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

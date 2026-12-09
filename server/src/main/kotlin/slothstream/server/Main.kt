@@ -26,8 +26,8 @@ import slothstream.server.playback.PlaybackService
 import slothstream.server.sources.NewznabClient
 import slothstream.server.sources.SourceService
 import io.github.carterhudson.usenet.UsenetClient
-import slothstream.server.usenet.StreamRegistry
-import slothstream.server.usenet.streamRoutes
+import io.github.carterhudson.usenet.ktor.StreamRegistry
+import io.github.carterhudson.usenet.ktor.streamRoutes
 import org.koin.ktor.ext.getKoin
 import io.ktor.client.HttpClient
 import slothstream.server.catalog.catalogRoutes
