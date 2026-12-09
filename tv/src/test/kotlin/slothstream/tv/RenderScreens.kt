@@ -1,5 +1,9 @@
 package slothstream.tv
 
+import slothstream.tv.pairing.BluetoothDevice
+import slothstream.tv.settings.AudioChoice
+import slothstream.tv.settings.SettingsScreen
+import slothstream.tv.settings.SettingsUiState
 import androidx.compose.runtime.Composable
 import slothstream.tv.nav.Screen
 import slothstream.tv.nav.SideMenu
@@ -73,6 +77,39 @@ fun main(args: Array<String>) = runBlocking {
             onTitleFocusChanged = { _, _, _ -> },
         )
     }
+    val settingsScreen: @Composable () -> Unit = {
+        Box(modifier = Modifier.padding(start = SIDE_MENU_WIDTH)) {
+            SettingsScreen(
+                state = SettingsUiState(
+                    settingsUrl = "http://192.168.4.141:8700/settings",
+                    audio = AudioChoice.SURROUND_51,
+                    controllers = listOf(
+                        BluetoothDevice(
+                            address = "A0:5A:5C:00:00:01",
+                            name = "DualSense Wireless Controller",
+                            connected = true,
+                        ),
+                    ),
+                ),
+                onAudioClicked = {},
+                onThemeClicked = {},
+                onControllerClicked = {},
+                onPairControllerClicked = {},
+            )
+        }
+    }
+    render(
+        file = File(outputDirectory, "settings.png"),
+        content = settingsScreen,
+    )
+    render(
+        file = File(outputDirectory, "settings-appearance.png"),
+        moves = listOf(
+            FocusDirection.Down,
+            FocusDirection.Down,
+        ),
+        content = settingsScreen,
+    )
     render(
         file = File(outputDirectory, "home.png"),
         content = homeScreen,
