@@ -49,7 +49,9 @@ Kotlin 2.5, JVM toolchain 17. Versions live in `gradle/libs.versions.toml`.
 
 ### deploy
 
-- `deploy/cage@.service`: runs the TV app as a Wayland kiosk under `cage` on tty1, user `kiosk`.
+- `deploy/kiosk@.service`: runs sway on tty1 as user `kiosk`. `deploy/sway/config` makes every window fullscreen
+  and starts the TV app in a restart loop. Sway, not cage, because Moonlight needs pointer constraints to capture
+  the mouse.
 - `deploy/slothstream-server.service`: user unit for the server.
 - `deploy/setup-box.sh`: one-time box setup, including audio and wayvnc notes.
 - `deploy/mpv/`: `mpv.conf`, `input.conf`, and `scripts/slothstream_osd/` (the player controls). Copied to
@@ -75,8 +77,8 @@ Kotlin 2.5, JVM toolchain 17. Versions live in `gradle/libs.versions.toml`.
   under different groups, so `dist` prefixes each jar with its group. The box launches with `java -cp 'lib/*'`.
 - `tv` depends on both the macOS arm64 and Linux x64 Skia runtimes, so one build runs on the Mac and on the box.
 - `deploy.sh` restarts WirePlumber only when its rules changed: a restart breaks a running Moonlight stream.
-- `deploy.sh` kills the TV app after copying jars, because it reads them lazily. systemd restarts cage, which
-  starts the new build. The `pkill` pattern uses `[s]lothstream` so it does not match its own shell.
+- `deploy.sh` kills the TV app after copying jars, because it reads them lazily. The sway config's loop starts
+  the new build. The `pkill` pattern uses `[s]lothstream` so it does not match its own shell.
 - Secrets (`TMDB_READ_TOKEN`, indexer, NzbDAV and Usenet credentials) live only in `server.env` on the box.
   Never commit them.
 - The TV owns volume. WirePlumber's chosen HDMI profile and full volume are set once on the box, not in the repo.

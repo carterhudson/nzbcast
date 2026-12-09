@@ -12,7 +12,7 @@ private const val TV_WIDTH_DP = 960f
 
 /**
  * Sizes everything relative to the screen, so the UI reads the same on a 1080p or 4K TV.
- * Under cage the display reports a scale of 1, which would make 1 dp one physical pixel.
+ * Under sway the display reports a scale of 1, which would make 1 dp one physical pixel.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable

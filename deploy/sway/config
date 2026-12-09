@@ -1,0 +1,21 @@
+# Kiosk session for the TV app (deploy/kiosk@.service). Sway rather than cage, because Moonlight needs the
+# pointer-constraints protocol to capture the mouse for games.
+
+# No bar, borders or gaps: the one visible window fills the screen.
+default_border none
+default_floating_border none
+gaps inner 0
+
+# mpv and Moonlight open fullscreen over the TV app; when they exit, the TV app fills the screen again.
+for_window [app_id=".*"] fullscreen enable
+for_window [class=".*"] fullscreen enable
+focus_on_window_activation focus
+
+# The box's own cursor hides when idle. Moonlight hides it while it holds the mouse in a game.
+seat * hide_cursor 3000
+
+# wayvnc (see setup-box.sh) follows sway's socket, whose number can change between starts.
+exec systemctl --user import-environment WAYLAND_DISPLAY && systemctl --user restart wayvnc
+
+# The TV app restarts when it exits: ./deploy.sh ends it to load new jars, and sway keeps running.
+exec sh -c 'while :; do java -cp "/home/kiosk/slothstream/tv/lib/*" slothstream.tv.MainKt; sleep 1; done'

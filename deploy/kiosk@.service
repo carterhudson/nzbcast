@@ -1,5 +1,5 @@
 [Unit]
-Description=SlothStream kiosk (cage) on %I
+Description=SlothStream kiosk (sway) on %I
 After=systemd-user-sessions.service plymouth-quit-wait.service dbus.socket systemd-logind.service getty@%i.service network-online.target
 Wants=dbus.socket systemd-logind.service network-online.target
 Before=graphical.target
@@ -8,7 +8,7 @@ ConditionPathExists=/dev/%I
 
 [Service]
 User=kiosk
-PAMName=cage
+PAMName=kiosk
 TTYPath=/dev/%I
 TTYReset=yes
 TTYVHangup=yes
@@ -20,7 +20,8 @@ UtmpIdentifier=%I
 UtmpMode=user
 # The session inherits ambient CAP_WAKE_ALARM; Flatpak's bwrap refuses to start with any capability.
 CapabilityBoundingSet=~CAP_WAKE_ALARM
-ExecStart=/usr/bin/cage -d -- /usr/bin/java -cp "/home/kiosk/slothstream/tv/lib/*" slothstream.tv.MainKt
+# The config arrives with ./deploy.sh in ~/.config/sway/config.
+ExecStart=/usr/bin/sway
 Restart=always
 RestartSec=3
 

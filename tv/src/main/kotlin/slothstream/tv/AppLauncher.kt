@@ -26,7 +26,7 @@ import java.awt.Toolkit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Starts full-screen apps on top of the TV app. cage shows the newest window, so the TV app
+ * Starts full-screen apps on top of the TV app. Sway makes each new window fullscreen, so the TV app
  * comes back on its own when the launched app exits.
  */
 private val POLL_INTERVAL = 5.seconds
