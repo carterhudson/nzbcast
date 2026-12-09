@@ -19,8 +19,8 @@ class MoonlightCliTest {
 
         assertEquals(
             listOf(
-                GameApp(host = "PC", name = "Slay the Spire 2", boxArt = File("/home/kiosk/Moonlight Game Streaming Project/362335292.png")),
-                GameApp(host = "PC", name = "Deep Rock Galactic: Survivor, Deluxe", boxArt = null),
+                GameApp(host = "PC", id = 362335292, name = "Slay the Spire 2", boxArt = File("/home/kiosk/Moonlight Game Streaming Project/362335292.png")),
+                GameApp(host = "PC", id = 390062931, name = "Deep Rock Galactic: Survivor, Deluxe", boxArt = null),
             ),
             apps,
         )

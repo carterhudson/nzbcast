@@ -23,4 +23,21 @@ class MoonlightSettingsTest {
         assertTrue("1\\apps\\1\\name=Blue Prince" in text)
         assertEquals(1, Regex("^bitrate=", RegexOption.MULTILINE).findAll(text.substringBefore("[hosts]")).count())
     }
+
+    @Test
+    fun readsPairingIdentityAndHttpsAddress() {
+        val file = File.createTempFile("Moonlight", ".conf").apply {
+            writeText(
+                "[General]\ncertificate=\"@ByteArray(-----BEGIN CERTIFICATE-----\\nAAA\\n-----END CERTIFICATE-----\\n)\"\n" +
+                    "[hosts]\n1\\localaddress=192.168.7.70\n1\\localport=47989\n1\\manualaddress=\n" +
+                    "1\\srvcert=@ByteArray(-----BEGIN CERTIFICATE-----\\nBBB\\n-----END CERTIFICATE-----\\n)\n",
+            )
+            deleteOnExit()
+        }
+        val settings = MoonlightSettings(file)
+
+        assertEquals("-----BEGIN CERTIFICATE-----\nAAA\n-----END CERTIFICATE-----\n", settings.clientCertificate())
+        assertEquals("-----BEGIN CERTIFICATE-----\nBBB\n-----END CERTIFICATE-----\n", settings.hostCertificate())
+        assertEquals("192.168.7.70:47984", settings.hostHttpsAddress())
+    }
 }

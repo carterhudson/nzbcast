@@ -55,6 +55,7 @@ internal fun parseApps(host: String, csv: String): List<GameApp>? {
         if (fields.size < 7 || fields[4] == "true") return@mapNotNull null
         GameApp(
             host = host,
+            id = fields[1].toIntOrNull() ?: return@mapNotNull null,
             name = fields[0],
             // Not URI(): Moonlight leaves the spaces in its cache path unescaped.
             boxArt = fields[6].takeIf { it.startsWith("file://") }?.let { File(it.removePrefix("file://")) },

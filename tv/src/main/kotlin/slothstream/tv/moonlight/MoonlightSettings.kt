@@ -4,6 +4,7 @@ import java.io.File
 
 private const val GENERAL = "[General]"
 private const val HOSTS = "[hosts]"
+private const val DEFAULT_HTTP_PORT = 47989
 
 /**
  * Reads and writes the stream quality in Moonlight's settings file (Qt's ini format, keys under [General]). Only
@@ -52,6 +53,26 @@ class MoonlightSettings(
     /** The first paired PC's name, from `1\hostname=` under [hosts]; null before any pairing. */
     fun hostName(): String? = section(HOSTS)["1\\hostname"]?.takeIf { it.isNotBlank() }
 
+    /** Where the paired PC answers Moonlight's HTTPS requests; null before any pairing. */
+    fun hostHttpsAddress(): String? {
+        val hosts = section(HOSTS)
+        val address = hosts["1\\manualaddress"]?.takeIf { it.isNotBlank() }
+            ?: hosts["1\\localaddress"]?.takeIf { it.isNotBlank() }
+            ?: return null
+        // Sunshine serves HTTPS five ports below its HTTP port (47989 -> 47984).
+        val httpPort = hosts["1\\localport"]?.toIntOrNull()?.takeIf { it > 0 } ?: DEFAULT_HTTP_PORT
+        return "$address:${httpPort - 5}"
+    }
+
+    /** The certificate, in PEM, that Moonlight presents to the PC as its paired client. */
+    fun clientCertificate(): String? = section(GENERAL)["certificate"]?.qtByteArray()
+
+    /** The private key, in PKCS#8 PEM, that goes with [clientCertificate]. */
+    fun clientKey(): String? = section(GENERAL)["key"]?.qtByteArray()
+
+    /** The PC's certificate, in PEM, that Moonlight pinned when it paired. */
+    fun hostCertificate(): String? = section(HOSTS)["1\\srvcert"]?.qtByteArray()
+
     private fun general(): Map<String, String> = section(GENERAL)
 
     private fun section(header: String): Map<String, String> {
@@ -64,3 +85,9 @@ class MoonlightSettings(
             .toMap()
     }
 }
+
+/** Qt writes a byte array as `@ByteArray(...)`, quoted when it holds spaces, with newlines as `\n`. */
+internal fun String.qtByteArray(): String? = removeSurrounding("\"")
+    .takeIf { it.startsWith("@ByteArray(") && it.endsWith(")") }
+    ?.removeSurrounding(prefix = "@ByteArray(", suffix = ")")
+    ?.replace("\\n", "\n")

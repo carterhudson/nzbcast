@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -52,6 +53,7 @@ fun GamesScreen(
     state: GamesUiState,
     loadBoxArt: suspend (String) -> ImageBitmap?,
     onGameClicked: (GameApp) -> Unit,
+    onQuitSessionClicked: () -> Unit,
     onRetryClicked: () -> Unit,
     onOpenMoonlightClicked: () -> Unit,
 ) {
@@ -63,9 +65,10 @@ fun GamesScreen(
             when (state) {
                 GamesUiState.Loading -> Box(contentAlignment = Alignment.Center) { LoadingIndicator() }
                 is GamesUiState.Ready -> GameGrid(
-                    apps = state.apps,
+                    state = state,
                     loadBoxArt = loadBoxArt,
                     onGameClicked = onGameClicked,
+                    onQuitSessionClicked = onQuitSessionClicked,
                 )
                 GamesUiState.NoHost -> Message(
                     title = "No gaming PC paired",
@@ -86,10 +89,12 @@ fun GamesScreen(
 
 @Composable
 private fun GameGrid(
-    apps: List<GameApp>,
+    state: GamesUiState.Ready,
     loadBoxArt: suspend (String) -> ImageBitmap?,
     onGameClicked: (GameApp) -> Unit,
+    onQuitSessionClicked: () -> Unit,
 ) {
+    val apps = state.apps
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (apps.isNotEmpty()) first.requestFocus() }
 
@@ -100,6 +105,20 @@ private fun GameGrid(
         horizontalArrangement = Arrangement.spacedBy(24.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
+        val running = state.running
+        if (running != null) {
+            item(
+                key = "running",
+                span = { GridItemSpan(maxLineSpan) },
+            ) {
+                RunningSession(
+                    app = running,
+                    quitting = state.quitting,
+                    onResumeClicked = { onGameClicked(running) },
+                    onQuitSessionClicked = onQuitSessionClicked,
+                )
+            }
+        }
         itemsIndexed(
             items = apps,
             key = { _, app -> app.name },
@@ -111,6 +130,34 @@ private fun GameGrid(
                 onClick = { onGameClicked(app) },
             )
         }
+    }
+}
+
+/** The app the PC is still running, with Moonlight's two choices for it. */
+@Composable
+private fun RunningSession(
+    app: GameApp,
+    quitting: Boolean,
+    onResumeClicked: () -> Unit,
+    onQuitSessionClicked: () -> Unit,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = if (quitting) "Quitting ${app.name}..." else "${app.name} is running",
+            style = MaterialTheme.typography.titleMedium,
+        )
+        TvButton(
+            text = "Resume",
+            primary = true,
+            onClick = onResumeClicked,
+        )
+        TvButton(
+            text = "Quit session",
+            onClick = onQuitSessionClicked,
+        )
     }
 }
 
@@ -220,13 +267,10 @@ private fun Message(
 @Composable
 private fun GamesScreenPreview() {
     GamesScreen(
-        state = GamesUiState.Ready(
-            listOf("Blue Prince", "DREDGE", "Slay the Spire 2", "Steam Big Picture").map {
-                GameApp(host = "DESKTOP", name = it, boxArt = null)
-            },
-        ),
+        state = previewApps().let { GamesUiState.Ready(apps = it, running = it[1]) },
         loadBoxArt = { null },
         onGameClicked = {},
+        onQuitSessionClicked = {},
         onRetryClicked = {},
         onOpenMoonlightClicked = {},
     )
@@ -239,7 +283,13 @@ private fun GamesScreenOfflinePreview() {
         state = GamesUiState.Offline(host = "DESKTOP-5U83FLN"),
         loadBoxArt = { null },
         onGameClicked = {},
+        onQuitSessionClicked = {},
         onRetryClicked = {},
         onOpenMoonlightClicked = {},
     )
 }
+
+private fun previewApps(): List<GameApp> =
+    listOf("Blue Prince", "DREDGE", "Slay the Spire 2", "Steam Big Picture").mapIndexed { index, name ->
+        GameApp(host = "DESKTOP", id = index + 1, name = name, boxArt = null)
+    }
