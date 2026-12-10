@@ -18,6 +18,14 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      # The four libraries build from their tags beside this repo, at the versions in libs.versions.toml, so a release
+      # never waits on Maven Central. settings.gradle.kts includes any checkout it finds there.
+      - run: |
+          version() { sed -n "s/^$1 = \"\(.*\)\"$/\1/p" gradle/libs.versions.toml; }
+          for library in usenet mpv-ipc linux-gamepad gamestream; do
+            git -c advice.detachedHead=false clone --quiet --depth 1 --branch "v$(version "$library")" \
+              "https://github.com/carterhudson/$library-kotlin.git" "../$library-kotlin"
+          done
       - run: ./gradlew :server:test :ui:jvmTest :tv:test :server:installDist :tv:dist
       # The TV build carries both the macOS arm64 and Linux x64 Skia runtimes, so one archive runs on either.
       # Names carry no version, so install.sh finds the latest under releases/latest/download.

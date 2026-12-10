@@ -20,7 +20,9 @@ decision in its Decision Log. Read it before changing a design, and add to its D
 
 Four libraries live in their own repos and come from Maven Central: `usenet-kotlin` (streaming), `linux-gamepad-kotlin`
 (controller), `mpv-ipc-kotlin` (player) and `gamestream-kotlin` (the gaming PC). A checkout of one beside this repo
-replaces its published version (`settings.gradle.kts` includes it as a composite build when present).
+replaces its published version (`settings.gradle.kts` includes it as a composite build when present). Releases build
+all four from source this way: the release workflow clones each at the `v` tag of its version in `libs.versions.toml`,
+so a release never waits on Maven Central.
 
 Kotlin 2.5, JVM toolchain 17. Versions live in `gradle/libs.versions.toml`.
 
