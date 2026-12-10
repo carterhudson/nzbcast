@@ -3,7 +3,6 @@ package nzbcast.tv.nav
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -23,7 +22,6 @@ private const val SCREEN_FADE_MILLIS = 250
  * (a title's backdrop and name) moves from where it was on the old screen to where it is on the new one.
  */
 @Composable
-@OptIn(ExperimentalSharedTransitionApi::class)
 fun AppNavHost(
     navigator: Navigator,
     screenStates: SaveableStateHolder,

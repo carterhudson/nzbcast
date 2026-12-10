@@ -5,7 +5,6 @@ import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
@@ -17,7 +16,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import nzbcast.shared.TitleSummary
 
 /** Set by the navigation host in Main.kt; null in previews and screen renders, where nothing animates. */
-@OptIn(ExperimentalSharedTransitionApi::class)
 val LocalSharedTransitionScope = compositionLocalOf<SharedTransitionScope?> { null }
 
 /** The screen's own enter and exit, from the navigation host's AnimatedContent. */
@@ -32,7 +30,6 @@ const val SCREEN_MOTION_MILLIS = 350
  * it moves (a title); without it, it stays at its own depth, under the screen's text (a backdrop).
  */
 @Composable
-@OptIn(ExperimentalSharedTransitionApi::class)
 fun Modifier.sharedBetweenScreens(
     key: String,
     inFront: Boolean = true,

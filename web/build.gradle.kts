@@ -12,9 +12,11 @@ kotlin {
         binaries.executable()
     }
 
+    // js() and unsafeCast, how this app reaches the browser's APIs, are still marked experimental. Set here rather
+    // than per source set, which the IDE ignores.
+    compilerOptions { optIn.add("kotlin.js.ExperimentalWasmJsInterop") }
+
     sourceSets {
-        // js() and unsafeCast, how this app reaches the browser's APIs, are still marked experimental.
-        all { languageSettings.optIn("kotlin.js.ExperimentalWasmJsInterop") }
         wasmJsMain.dependencies {
             implementation(project(":ui"))
             implementation(libs.ktor.client.js)

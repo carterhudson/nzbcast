@@ -80,7 +80,6 @@ private fun Modifier.bleedIntoScreenMargins() = layout { measurable, constraints
  * Scrolls so the focused item stays [margin] from either edge, the same inset the row starts with, instead of the
  * default of scrolling only until the item touches the edge.
  */
-@OptIn(ExperimentalFoundationApi::class)
 private class KeepAwayFromEdges(private val margin: Float) : BringIntoViewSpec {
     override fun calculateScrollDistance(
         offset: Float,

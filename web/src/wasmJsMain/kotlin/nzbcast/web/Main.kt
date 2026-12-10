@@ -1,6 +1,5 @@
 package nzbcast.web
 
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
 import io.ktor.client.engine.js.Js
 import kotlinx.browser.document
@@ -22,7 +21,6 @@ import nzbcast.tv.search.RecentSearches
 import nzbcast.tv.ui.ThemeStore
 
 /** The browser app: the TV's screens, talking to the server that served this page. Games and Pairing stay on the TV. */
-@OptIn(ExperimentalComposeUiApi::class)
 fun main() {
     val api = ServerApi(
         baseUrl = window.location.origin,
