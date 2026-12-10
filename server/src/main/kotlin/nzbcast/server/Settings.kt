@@ -18,6 +18,8 @@ data class Settings(
     val newznabApiKey: String,
     val languages: LanguagePreferences,
     val usenet: NntpServer,
+    /** A second provider for articles [usenet] has lost, such as a block account on another backbone. */
+    val usenetBlock: NntpServer?,
     val libraryFile: Path,
     val environmentFile: Path,
     val missing: List<String>,
@@ -50,6 +52,15 @@ data class Settings(
                     password = environment["USENET_PASS"]?.takeIf { it.isNotBlank() },
                     connections = environment["USENET_CONNECTIONS"]?.trim()?.toIntOrNull() ?: 20,
                 ),
+                usenetBlock = environment["USENET_BLOCK_HOST"]?.trim()?.takeIf { it.isNotEmpty() }?.let { host ->
+                    NntpServer(
+                        host = host,
+                        port = environment["USENET_BLOCK_PORT"]?.trim()?.toIntOrNull() ?: 563,
+                        username = environment["USENET_BLOCK_USER"]?.takeIf { it.isNotBlank() },
+                        password = environment["USENET_BLOCK_PASS"]?.takeIf { it.isNotBlank() },
+                        connections = environment["USENET_BLOCK_CONNECTIONS"]?.trim()?.toIntOrNull() ?: 10,
+                    )
+                },
                 libraryFile = Path(
                     environment["NZBCAST_DATA_DIR"]
                         ?: "${environment["XDG_DATA_HOME"] ?: "$home/.local/share"}/nzbcast",

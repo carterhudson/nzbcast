@@ -65,6 +65,33 @@ internal val FIELDS = listOf(
         secret = false,
     ),
     Field(
+        name = "USENET_BLOCK_HOST",
+        label = "Block account host (optional)",
+        secret = false,
+        hint = "A second provider, used only for articles the main one has lost. Pick one on a different backbone: " +
+            "a takedown removes articles from one backbone at a time.",
+    ),
+    Field(
+        name = "USENET_BLOCK_PORT",
+        label = "Block account port (563 for TLS, 119 plain)",
+        secret = false,
+    ),
+    Field(
+        name = "USENET_BLOCK_USER",
+        label = "Block account user",
+        secret = false,
+    ),
+    Field(
+        name = "USENET_BLOCK_PASS",
+        label = "Block account password",
+        secret = true,
+    ),
+    Field(
+        name = "USENET_BLOCK_CONNECTIONS",
+        label = "Block account connections (10 if blank)",
+        secret = false,
+    ),
+    Field(
         name = "NZBCAST_LANGUAGE",
         label = "Audio language",
         secret = false,

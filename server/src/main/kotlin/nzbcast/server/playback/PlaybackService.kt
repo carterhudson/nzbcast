@@ -103,15 +103,20 @@ class PlaybackService(
             is OpenResult.Ready -> Outcome.Ok("$streamBaseUrl/stream/${streams.register(opened.file)}")
             is OpenResult.Dead -> {
                 sources.markFailed(source.id)
+                println("Release ${source.releaseName} is dead: ${opened.reason.description()}")
                 Outcome.Unavailable(
                     service = "Usenet",
                     reason = opened.reason.description(),
                 )
             }
-            is OpenResult.Unavailable -> Outcome.Unavailable(
-                service = "Usenet",
-                reason = opened.cause.message ?: opened.cause::class.simpleName.orEmpty(),
-            )
+            is OpenResult.Unavailable -> {
+                val reason = opened.cause.message ?: opened.cause::class.simpleName.orEmpty()
+                println("Release ${source.releaseName} could not open: $reason")
+                Outcome.Unavailable(
+                    service = "Usenet",
+                    reason = reason,
+                )
+            }
         }
     } catch (exception: CancellationException) {
         throw exception

@@ -59,7 +59,13 @@ fun appModule(settings: Settings) = module {
     single { LibraryDatabase.open(settings.libraryFile) }
     single { ProgressStore(get()) }
     single { MyListStore(get()) }
-    single { FailedReleaseStore(get()) }
+    single {
+        // Saving settings rewrites server.env and restarts the server; failures from before then get another try.
+        FailedReleaseStore(
+            database = get(),
+            forgetBefore = settings.environmentFile.toFile().lastModified(),
+        )
+    }
     single {
         CatalogService(
             tmdb = get(),
@@ -91,7 +97,12 @@ fun appModule(settings: Settings) = module {
             failedReleases = get(),
         )
     }
-    single { UsenetClient(settings.usenet) }
+    single {
+        UsenetClient(
+            server = settings.usenet,
+            fallbacks = listOfNotNull(settings.usenetBlock),
+        )
+    }
     single { StreamRegistry() }
     single {
         PlaybackService(

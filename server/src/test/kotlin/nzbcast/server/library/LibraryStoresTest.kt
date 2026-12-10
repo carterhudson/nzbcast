@@ -158,4 +158,19 @@ class LibraryStoresTest {
             actual = FailedReleaseStore(LibraryDatabase.open(file)).all(),
         )
     }
+
+    @Test
+    fun failuresFromBeforeASettingsChangeGetAnotherTry() = runTest {
+        val file = createTempDirectory().resolve("library.db")
+        FailedReleaseStore(LibraryDatabase.open(file)).markFailed("dead-release")
+        Thread.sleep(5)
+
+        assertEquals(
+            expected = emptySet(),
+            actual = FailedReleaseStore(
+                database = LibraryDatabase.open(file),
+                forgetBefore = System.currentTimeMillis(),
+            ).all(),
+        )
+    }
 }
