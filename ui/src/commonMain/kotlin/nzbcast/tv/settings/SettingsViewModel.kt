@@ -26,7 +26,7 @@ class SettingsViewModel(
                 when (it) {
                     SettingsCategory.CONTROLLERS -> controllerList != null
                     SettingsCategory.AUDIO -> audioOutput != null
-                    SettingsCategory.APPEARANCE, SettingsCategory.SERVER -> true
+                    SettingsCategory.APPEARANCE, SettingsCategory.SERVER, SettingsCategory.LOGS -> true
                 }
             },
         ),

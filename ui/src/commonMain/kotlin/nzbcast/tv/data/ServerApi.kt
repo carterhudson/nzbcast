@@ -7,6 +7,7 @@ import io.ktor.client.engine.HttpClientEngineFactory
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.timeout
 import io.ktor.http.HttpStatusCode
+import nzbcast.shared.LogLine
 import nzbcast.shared.RemoteQuery
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
@@ -51,6 +52,10 @@ class ServerApi(
     val settingsUrl: String
         get() = "$phoneBaseUrl/settings"
 
+    /** The server's log as a text file, for a phone or browser to download. */
+    val logsExportUrl: String
+        get() = "$phoneBaseUrl/logs.txt"
+
     /** The remote page, where a phone types or dictates a search for the TV. */
     val remoteUrl: String
         get() = "$phoneBaseUrl/remote"
@@ -76,6 +81,9 @@ class ServerApi(
     }
 
     suspend fun home(): HomeFeed = http.get("/home").body()
+
+    /** The server's log lines after [after]; every line it keeps when it has restarted since. */
+    suspend fun logs(after: Long): List<LogLine> = http.get("/logs") { parameter("after", after) }.body()
 
     /** The next search from the phone remote numbered past [after], or null if none came while the server waited. */
     suspend fun nextRemoteQuery(after: Long): RemoteQuery? {

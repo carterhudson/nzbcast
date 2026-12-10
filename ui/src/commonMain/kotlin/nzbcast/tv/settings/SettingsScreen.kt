@@ -43,6 +43,8 @@ fun SettingsScreen(
     onThemeClicked: (Palette) -> Unit,
     onControllerClicked: (BluetoothDevice) -> Unit,
     onPairControllerClicked: () -> Unit,
+    /** The Logs page, which follows the server's log while shown. */
+    logsPage: @Composable () -> Unit,
 ) {
     // Screen-local: Controllers comes first, so returning from pairing or forgetting lands back on its page.
     var selected by remember { mutableStateOf(state.categories.first()) }
@@ -130,6 +132,7 @@ fun SettingsScreen(
                                 }
                             }
                         }
+                        SettingsCategory.LOGS -> logsPage()
                         SettingsCategory.SERVER -> Row(
                             horizontalArrangement = Arrangement.spacedBy(24.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -204,5 +207,6 @@ private fun SettingsScreenPreview() {
         onThemeClicked = {},
         onControllerClicked = {},
         onPairControllerClicked = {},
+        logsPage = {},
     )
 }

@@ -26,4 +26,9 @@ enum class SettingsCategory(
         title = "Server",
         description = "Change the server's settings from a phone.",
     ),
+    LOGS(
+        label = "Logs",
+        title = "Logs",
+        description = "What the server has been doing, newest at the bottom. Keys and passwords are hidden.",
+    ),
 }

@@ -103,6 +103,7 @@ fun main(args: Array<String>) = runBlocking {
                 onThemeClicked = {},
                 onControllerClicked = {},
                 onPairControllerClicked = {},
+                logsPage = {},
             )
         }
     }
