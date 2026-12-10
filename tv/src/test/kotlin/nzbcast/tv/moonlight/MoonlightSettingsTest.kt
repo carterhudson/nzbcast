@@ -1,8 +1,10 @@
 package nzbcast.tv.moonlight
 
+import io.github.carterhudson.gamestream.MoonlightQtConfig
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class MoonlightSettingsTest {
@@ -25,19 +27,24 @@ class MoonlightSettingsTest {
     }
 
     @Test
-    fun readsPairingIdentityAndHttpsAddress() {
+    fun pairingInTheSettingsFileIsReadableByTheGameStreamLibrary() {
         val file = File.createTempFile("Moonlight", ".conf").apply {
             writeText(
-                "[General]\ncertificate=\"@ByteArray(-----BEGIN CERTIFICATE-----\\nAAA\\n-----END CERTIFICATE-----\\n)\"\n" +
+                "[General]\n" +
+                    "certificate=\"@ByteArray(-----BEGIN CERTIFICATE-----\\nAAA\\n-----END CERTIFICATE-----\\n)\"\n" +
+                    "key=@ByteArray(-----BEGIN PRIVATE KEY-----\\nCCC\\n-----END PRIVATE KEY-----\\n)\n" +
                     "[hosts]\n1\\localaddress=192.168.7.70\n1\\localport=47989\n1\\manualaddress=\n" +
                     "1\\srvcert=@ByteArray(-----BEGIN CERTIFICATE-----\\nBBB\\n-----END CERTIFICATE-----\\n)\n",
             )
             deleteOnExit()
         }
-        val settings = MoonlightSettings(file)
 
-        assertEquals("-----BEGIN CERTIFICATE-----\nAAA\n-----END CERTIFICATE-----\n", settings.clientCertificate())
-        assertEquals("-----BEGIN CERTIFICATE-----\nBBB\n-----END CERTIFICATE-----\n", settings.hostCertificate())
-        assertEquals("192.168.7.70:47984", settings.hostHttpsAddress())
+        val config = assertNotNull(MoonlightQtConfig.read(MoonlightSettings(file).file.toPath()))
+
+        assertEquals("-----BEGIN CERTIFICATE-----\nAAA\n-----END CERTIFICATE-----\n", config.clientCertificatePem)
+        assertEquals("-----BEGIN PRIVATE KEY-----\nCCC\n-----END PRIVATE KEY-----\n", config.clientKeyPem)
+        assertEquals("-----BEGIN CERTIFICATE-----\nBBB\n-----END CERTIFICATE-----\n", config.serverCertificatePem)
+        assertEquals("192.168.7.70", config.address)
+        assertEquals(47984, config.httpsPort)
     }
 }

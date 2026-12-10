@@ -27,7 +27,8 @@ The Games screen then shows "<game> is running" with **Resume** and **Quit sessi
 menu, including for a game started from another device.
 
 Only an authenticated request reveals which game is running: the PC's plain HTTP
-status page always reports none. `PairedHost` therefore talks to the PC the way Moonlight does:
+status page always reports none. `PairedHost` therefore talks to the PC the way Moonlight does, through the
+[gamestream-kotlin](https://github.com/carterhudson/gamestream-kotlin) library:
 
 - over HTTPS, on port 47984, five below Sunshine's HTTP port;
 - presenting the client certificate and private key Moonlight saved in `Moonlight.conf` when it paired;
