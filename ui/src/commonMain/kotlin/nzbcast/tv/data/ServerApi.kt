@@ -4,9 +4,11 @@ import androidx.compose.ui.graphics.ImageBitmap
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.HttpClientEngineFactory
+import io.ktor.client.plugins.HttpResponseValidator
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.timeout
 import io.ktor.http.HttpStatusCode
+import kotlinx.io.IOException
 import nzbcast.shared.LogLine
 import nzbcast.shared.RemoteQuery
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -78,6 +80,13 @@ class ServerApi(
         install(ContentNegotiation) { json() }
         install(HttpTimeout) { requestTimeoutMillis = 8 * 60 * 1000 } // /play walks fallbacks server-side
         defaultRequest { url(baseUrl) }
+        HttpResponseValidator {
+            // In the browser Ktor fails a request with a plain kotlin.Error ("Fail to fetch"), which callers'
+            // `catch (Exception)` would miss; uncaught, it stops Compose. The JVM's own Errors are subclasses.
+            handleResponseExceptionWithRequest { cause, _ ->
+                if (cause::class == Error::class) throw IOException(cause.message, cause)
+            }
+        }
     }
 
     suspend fun home(): HomeFeed = http.get("/home").body()
