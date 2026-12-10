@@ -1,62 +1,39 @@
 package nzbcast.tv.input
 
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
+import io.github.carterhudson.gamepad.Button
+import io.github.carterhudson.gamepad.Gamepad
+import io.github.carterhudson.gamepad.GamepadEvent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class GamepadDecodingTest {
-    private fun event(
-        type: Int,
-        code: Int,
-        value: Int,
-    ): ByteArray = ByteBuffer.allocate(Evdev.EVENT_SIZE).order(ByteOrder.LITTLE_ENDIAN)
-        .putShort(16, type.toShort())
-        .putShort(18, code.toShort())
-        .putInt(20, value)
-        .array()
+    private val pad = Gamepad(id = "event0", name = "DualSense")
 
     @Test
-    fun crossPressIsConfirmAndKernelRepeatIsIgnored() {
+    fun faceButtonsAndDpadMapToPresses() {
         assertEquals(
             expected = PadEdge.Pressed(PadButton.CONFIRM),
-            actual = decodeEdge(event(type = Evdev.EV_KEY, code = Evdev.BTN_SOUTH, value = 1)),
+            actual = GamepadEvent.Pressed(gamepad = pad, button = Button.SOUTH).toPadEdge(),
         )
-        assertEquals(expected = PadEdge.Released, actual = decodeEdge(event(type = Evdev.EV_KEY, code = Evdev.BTN_SOUTH, value = 0)))
-        assertNull(decodeEdge(event(type = Evdev.EV_KEY, code = Evdev.BTN_SOUTH, value = 2)))
-    }
-
-    @Test
-    fun hatAndDpadButtonsBothGiveDirections() {
         assertEquals(
             expected = PadEdge.Pressed(PadButton.UP),
-            actual = decodeEdge(event(type = Evdev.EV_ABS, code = Evdev.ABS_HAT0Y, value = -1)),
+            actual = GamepadEvent.Pressed(gamepad = pad, button = Button.DPAD_UP).toPadEdge(),
         )
         assertEquals(
-            expected = PadEdge.Pressed(PadButton.RIGHT),
-            actual = decodeEdge(event(type = Evdev.EV_ABS, code = Evdev.ABS_HAT0X, value = 1)),
-        )
-        assertEquals(expected = PadEdge.Released, actual = decodeEdge(event(type = Evdev.EV_ABS, code = Evdev.ABS_HAT0X, value = 0)))
-        assertEquals(
-            expected = PadEdge.Pressed(PadButton.LEFT),
-            actual = decodeEdge(event(type = Evdev.EV_KEY, code = Evdev.BTN_DPAD_LEFT, value = 1)),
+            expected = PadEdge.Released,
+            actual = GamepadEvent.Released(gamepad = pad, button = Button.SOUTH).toPadEdge(),
         )
     }
 
     @Test
-    fun keyBitmapDetectsGamepads() {
-        // DualSense: BTN_SOUTH (bit 0x130 = word 4, bit 48) is set.
-        assertTrue(hasGamepadButtons("3fff000000000000 0 0 0 0"))
-        // Touchpad: BTN_LEFT and BTN_TOUCH only, no BTN_SOUTH.
-        assertFalse(hasGamepadButtons("2420 0 0 0 0 0"))
-        assertFalse(hasGamepadButtons("0"))
+    fun unusedButtonsAreIgnored() {
+        assertNull(GamepadEvent.Pressed(gamepad = pad, button = Button.LEFT_SHOULDER).toPadEdge())
+        assertNull(GamepadEvent.Released(gamepad = pad, button = Button.LEFT_SHOULDER).toPadEdge())
     }
 
     @Test

@@ -10,6 +10,9 @@ coroutines = "1.11.0"
 serialization = "1.13.0"
 zxing = "3.5.4"
 usenet = "0.1.0"
+mpv-ipc = "0.1.0"
+linux-gamepad = "0.1.0"
+gamestream = "0.1.0"
 
 [libraries]
 compose-desktop-macos-arm64 = { module = "org.jetbrains.compose.desktop:desktop-jvm-macos-arm64", version.ref = "compose" }
@@ -34,6 +37,9 @@ coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", 
 coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 usenet-ktor = { module = "io.github.carterhudson:usenet-ktor", version.ref = "usenet" }
+mpv-ipc = { module = "io.github.carterhudson:mpv-ipc", version.ref = "mpv-ipc" }
+linux-gamepad = { module = "io.github.carterhudson:linux-gamepad", version.ref = "linux-gamepad" }
+gamestream = { module = "io.github.carterhudson:gamestream", version.ref = "gamestream" }
 serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 
 [plugins]
