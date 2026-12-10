@@ -21,6 +21,9 @@ private val KEY_BUTTONS = mapOf(
     // Held Triangle in one press: removes from Continue watching on Home, deletes a letter in Search.
     "Delete" to PadButton.NORTH_HELD,
     "Backspace" to PadButton.NORTH_HELD,
+    // Square on a pad: the releases of the focused episode or movie.
+    "s" to PadButton.WEST,
+    "S" to PadButton.WEST,
 )
 
 /**
