@@ -27,6 +27,13 @@ import kotlin.io.path.writeText
 import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.html.FlowContent
+import nzbcast.server.blockNumbers
+import kotlinx.html.ul
+import kotlinx.html.script
+import kotlinx.html.li
+import kotlinx.html.hiddenInput
+import kotlinx.html.button
+import kotlinx.html.ButtonType
 import kotlinx.html.FormMethod
 import kotlinx.html.HTML
 import kotlinx.html.a
@@ -80,16 +87,29 @@ fun Route.settingsRoutes(settings: Settings) {
         if (!call.isSameOrigin()) return@post call.respond(HttpStatusCode.Forbidden, "Cross-site request refused")
         val form = call.receiveParameters()
         val values = readEnvironment(settings.environmentFile).toMutableMap()
-        // The same sections the form was drawn from, so the empty block account it offered is read too.
-        for (field in sections(values).flatMap { it.fields }) {
-            val value = form[field.name]?.trim()?.filterNot { it == '\n' || it == '\r' } ?: continue
+        for (field in FIELDS) {
+            val value = form[field.name]?.clean() ?: continue
             // A blank secret means "keep"; a blank plain value clears it.
             if (field.secret && value.isEmpty()) continue
             values[field.name] = value
         }
+        for (name in form.names()) {
+            val match = BLOCK_FIELD.matchEntire(name) ?: continue
+            val value = form[name]?.clean() ?: continue
+            // The page never holds a saved account's password, so a blank one keeps it.
+            if (match.groupValues[2] == "PASS" && value.isEmpty()) continue
+            values[name] = value
+        }
+        // A removed account comes back with a blank host: forget everything it had.
+        val removed = values.keys.filterTo(mutableSetOf()) { name ->
+            val number = BLOCK_FIELD.matchEntire(name)?.groupValues?.get(1) ?: return@filterTo false
+            values["USENET_BLOCK_${number}_HOST"].isNullOrBlank()
+        }
+        values -= removed
         writeEnvironment(
             file = settings.environmentFile,
             values = values,
+            removed = removed,
         )
         call.respondHtml {
             settingsPage(
@@ -113,12 +133,14 @@ internal fun readEnvironment(file: Path): Map<String, String> = if (!file.exists
         .associate { it.substringBefore('=').trim() to it.substringAfter('=') }
 }
 
-/** Keeps lines this form does not manage, in place, and replaces or appends the rest. */
+/** Keeps lines this form does not manage, in place, drops the [removed] names, and replaces or appends the rest. */
 internal fun writeEnvironment(
     file: Path,
     values: Map<String, String>,
+    removed: Set<String> = emptySet(),
 ) {
-    val existing = if (file.exists()) file.readLines() else emptyList()
+    val existing = (if (file.exists()) file.readLines() else emptyList())
+        .filterNot { line -> '=' in line && line.substringBefore('=').trim() in removed }
     val written = mutableSetOf<String>()
     val lines = existing.map { line ->
         val name = line.substringBefore('=').trim()
@@ -183,7 +205,7 @@ private fun HTML.settingsPage(
         if (saved) p("saved") { +"Saved. The server is restarting and will be back in a few seconds." }
         form(method = FormMethod.post) {
             div("sections") {
-                for (section in sections(values)) {
+                for (section in SECTIONS) {
                     section {
                         h2 { +section.title }
                         p("muted") { +section.description }
@@ -198,12 +220,82 @@ private fun HTML.settingsPage(
                             }
                         }
                     }
+                    if (section.title == "Usenet provider") blockAccounts(values)
                 }
             }
             footer { submitInput { value = "Save and restart" } }
         }
     }
 }
+
+/** The block accounts as a list, with a row of fields and Add below it. */
+private fun FlowContent.blockAccounts(values: Map<String, String>) {
+    val numbers = blockNumbers(values)
+    section {
+        h2 { +"Block accounts" }
+        p("muted") {
+            +"Optional. Asked in order for articles the provider has lost. Pick ones on other backbones, or one "
+            +"provider's servers in other regions, where other takedown laws apply. Servers on one plan share its "
+            +"connection limit."
+        }
+        ul("blocks") {
+            id = "blocks"
+            attributes["data-next"] = "${(numbers.maxOrNull() ?: 0) + 1}"
+            for (number in numbers) {
+                li {
+                    val value = { part: String -> values["USENET_BLOCK_${number}_$part"].orEmpty() }
+                    // The password stays on the server; a blank one keeps it.
+                    for (part in listOf("HOST", "PORT", "USER", "CONNECTIONS")) {
+                        hiddenInput(name = "USENET_BLOCK_${number}_$part") { this.value = value(part) }
+                    }
+                    span("summary") {
+                        +blockSummary(
+                            host = value("HOST"),
+                            port = value("PORT"),
+                            user = value("USER"),
+                            connections = value("CONNECTIONS"),
+                        )
+                    }
+                    button(classes = "remove", type = ButtonType.button) {
+                        attributes["data-remove"] = ""
+                        +"Remove"
+                    }
+                }
+            }
+        }
+        p("muted") {
+            id = "blocks-empty"
+            if (numbers.isNotEmpty()) attributes["hidden"] = ""
+            +"No block accounts yet."
+        }
+        div("fields") {
+            for (field in NEW_BLOCK_FIELDS) {
+                field(
+                    field = field,
+                    value = "",
+                )
+            }
+            button(classes = "add", type = ButtonType.button) {
+                id = "block-add"
+                +"Add"
+            }
+        }
+        p("hint") { +"Added and removed accounts take effect when you save." }
+        script { unsafe { raw(BLOCKS_SCRIPT) } }
+    }
+}
+
+/** "block.example.net:563 · user · 10 connections", with the defaults a blank port or count means. */
+private fun blockSummary(
+    host: String,
+    port: String,
+    user: String,
+    connections: String,
+): String = listOf(
+    "$host:${port.ifBlank { "563" }}",
+    user,
+    "${connections.ifBlank { "10" }} connections",
+).filter { it.isNotBlank() }.joinToString(" · ")
 
 private fun FlowContent.field(
     field: Field,
@@ -252,7 +344,7 @@ private val SETTINGS_STYLE = """
             --text: #f2ebdd; --muted: #a9b5a0; }
     * { box-sizing: border-box; }
     body { margin: 0; font: 16px/1.45 system-ui, sans-serif; background: var(--ground); color: var(--text); }
-    header, .saved, form { max-width: 68rem; margin: 0 auto; padding: 0 1.25rem; }
+    header, .saved, form { max-width: 40rem; margin: 0 auto; padding: 0 1.25rem; }
     header { padding-top: 2.5rem; padding-bottom: 1.5rem; }
     h1 { margin: 0 0 .5rem; font-size: 2rem; letter-spacing: -.01em; }
     h2 { margin: 0; font-size: 1.15rem; }
@@ -261,7 +353,6 @@ private val SETTINGS_STYLE = """
     .saved { margin-bottom: 1.25rem; padding: .8rem 1rem; border-radius: 10px; background: var(--accent);
              color: var(--ground); font-weight: 600; }
     .sections { display: grid; gap: 1.25rem; padding-bottom: 6rem; }
-    @media (min-width: 60rem) { .sections { grid-template-columns: 1fr 1fr; align-items: start; } }
     section { padding: 1.25rem 1.4rem 1.4rem; border-radius: 14px; background: var(--raised); }
     .fields { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1rem .9rem; margin-top: 1.1rem; }
     label { grid-column: span 6; display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
@@ -277,9 +368,77 @@ private val SETTINGS_STYLE = """
     .status { grid-column: span 6; margin: 0; font-size: .875rem; }
     .working { color: #b9e4a8; }
     .failed { color: #ffb4ab; }
+    .blocks { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .5rem; }
+    .blocks li { display: flex; align-items: center; gap: .75rem; padding: .55rem .6rem .55rem .9rem;
+                 border-radius: 10px; background: var(--field); }
+    .summary { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    #blocks-empty { margin-top: 1rem; }
+    button { font: inherit; font-weight: 600; border-radius: 999px; cursor: pointer; }
+    .remove { padding: .35rem .9rem; color: var(--muted); background: transparent; border: 1px solid var(--line); }
+    .add { grid-column: span 4; justify-self: end; align-self: start; margin-top: 1.55rem; padding: .55rem 1.4rem;
+           color: var(--accent); background: transparent; border: 1px solid var(--accent); }
+    button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     footer { position: sticky; bottom: 0; margin: 0 -1.25rem; padding: 1rem 1.25rem;
              background: linear-gradient(transparent, var(--ground) 40%); text-align: right; }
     input[type=submit] { width: auto; padding: .7rem 1.6rem; font: inherit; font-weight: 600; color: var(--ground);
                          background: var(--accent); border: 0; border-radius: 999px; cursor: pointer; }
     input[type=submit]:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+""".trimIndent()
+
+private val BLOCK_FIELD = Regex("USENET_BLOCK_(\\d+)_(HOST|PORT|USER|PASS|CONNECTIONS)")
+
+/** A form value on one line. */
+private fun String.clean(): String = trim().filterNot { it == '\n' || it == '\r' }
+
+/** Add puts the fields' account in the list as hidden inputs; Remove blanks a row's host, which the save drops. */
+private val BLOCKS_SCRIPT = """
+    (function () {
+      var list = document.getElementById('blocks');
+      var empty = document.getElementById('blocks-empty');
+      var next = Number(list.dataset.next);
+      var parts = ['HOST', 'PORT', 'USER', 'PASS', 'CONNECTIONS'];
+      var input = function (part) { return document.getElementById('NEW_BLOCK_' + part); };
+      var refresh = function () { empty.hidden = list.querySelector('li:not([hidden])') !== null; };
+      var add = function () {
+        var value = function (part) { return input(part).value.trim(); };
+        if (!value('HOST')) { input('HOST').focus(); return; }
+        var number = next++;
+        var row = document.createElement('li');
+        parts.forEach(function (part) {
+          var hidden = document.createElement('input');
+          hidden.type = 'hidden';
+          hidden.name = 'USENET_BLOCK_' + number + '_' + part;
+          hidden.value = value(part);
+          row.append(hidden);
+        });
+        var summary = document.createElement('span');
+        summary.className = 'summary';
+        summary.textContent = [value('HOST') + ':' + (value('PORT') || '563'), value('USER'),
+          (value('CONNECTIONS') || '10') + ' connections'].filter(Boolean).join(' · ');
+        var remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'remove';
+        remove.dataset.remove = '';
+        remove.textContent = 'Remove';
+        row.append(summary, remove);
+        list.append(row);
+        parts.forEach(function (part) { input(part).value = ''; });
+        refresh();
+      };
+      document.getElementById('block-add').addEventListener('click', add);
+      // Enter in the Add fields adds the account instead of saving the whole form.
+      parts.forEach(function (part) {
+        input(part).addEventListener('keydown', function (event) {
+          if (event.key === 'Enter') { event.preventDefault(); add(); }
+        });
+      });
+      list.addEventListener('click', function (event) {
+        var button = event.target.closest('[data-remove]');
+        if (!button) return;
+        var row = button.closest('li');
+        row.querySelector('input[name$="_HOST"]').value = '';
+        row.hidden = true;
+        refresh();
+      });
+    })();
 """.trimIndent()

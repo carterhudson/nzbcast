@@ -1,6 +1,5 @@
 package nzbcast.server.settings
 
-import nzbcast.server.blockNumbers
 import nzbcast.server.sources.Language
 
 /**
@@ -39,37 +38,15 @@ private fun usenetAccount(
 )
 
 /**
- * The form's sections for the saved [values]: every block account that has a host, then an empty one to add another.
+ * The block account form's fields: they fill the Add row, not server.env, which takes them as USENET_BLOCK_1_HOST and
+ * so on once added.
  */
-internal fun sections(values: Map<String, String>): List<SettingsSection> {
-    val blocks = blockNumbers(values)
-    val next = (blocks.maxOrNull() ?: 0) + 1
-    val blockSections = (blocks + next).mapIndexed { index, number ->
-        SettingsSection(
-            title = when {
-                index == 0 -> "Block account"
-                number == next -> "Another block account"
-                else -> "Block account ${index + 1}"
-            },
-            description = if (index == 0) {
-                BLOCK_DESCRIPTION
-            } else {
-                "Asked after the ones above, such as the same provider's server in another region. Accounts on one " +
-                    "plan share its connection limit."
-            },
-            fields = usenetAccount(
-                prefix = "USENET_BLOCK_$number",
-                defaultConnections = 10,
-            ),
-        )
-    }
-    return BEFORE_BLOCKS + blockSections + AFTER_BLOCKS
-}
+internal val NEW_BLOCK_FIELDS = usenetAccount(
+    prefix = "NEW_BLOCK",
+    defaultConnections = 10,
+)
 
-private const val BLOCK_DESCRIPTION = "Optional. Used only for articles the provider has lost. Pick one on a " +
-    "different backbone: a takedown removes articles from one backbone at a time."
-
-private val BEFORE_BLOCKS = listOf(
+internal val SECTIONS = listOf(
     SettingsSection(
         title = "Catalog",
         description = "Titles, artwork and ratings.",
@@ -116,9 +93,6 @@ private val BEFORE_BLOCKS = listOf(
             defaultConnections = 20,
         ),
     ),
-)
-
-private val AFTER_BLOCKS = listOf(
     SettingsSection(
         title = "Languages",
         description = "Audio also picks releases dubbed in it. Anime always plays in Japanese, with subtitles.",
@@ -149,3 +123,5 @@ private val AFTER_BLOCKS = listOf(
         ),
     ),
 )
+
+internal val FIELDS: List<Field> = SECTIONS.flatMap { it.fields }
