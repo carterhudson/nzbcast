@@ -42,7 +42,7 @@ Kotlin 2.5, JVM toolchain 17. Versions live in `gradle/libs.versions.toml`.
 - `library/`: SQLite stores for watch progress, My List, and failed releases (`~/.local/share/nzbcast/library.db`).
 - `remote/`: the phone remote page. A phone types a search that the TV picks up.
 - `browser/`: playback in a browser. `/play/{id}` serves a registered stream as it is, or as fragmented MP4 from
-  ffmpeg (remuxed, or transcoded on the box's GPU through VAAPI). `/play-test` is a bare page that tries it.
+  ffmpeg (remuxed, or transcoded on the box's GPU through VAAPI).
 
 ### ui (`ui/src/commonMain/kotlin/nzbcast/tv`) and tv (`tv/src/main/kotlin/nzbcast/tv`)
 

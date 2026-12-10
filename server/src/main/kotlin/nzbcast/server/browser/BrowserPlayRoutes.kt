@@ -8,7 +8,6 @@ import io.ktor.server.application.ApplicationCall
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondOutputStream
 import io.ktor.server.response.respondRedirect
-import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import org.koin.ktor.ext.inject
@@ -20,12 +19,6 @@ import org.koin.ktor.ext.inject
 fun Route.browserPlayRoutes() {
     val playback by inject<BrowserPlayback>()
 
-    get("/play-test") {
-        call.respondText(
-            text = PLAY_TEST_PAGE,
-            contentType = ContentType.Text.Html,
-        )
-    }
     get("/play/{id}/info") {
         val id = call.parameters["id"].orEmpty()
         val media = playback.media(id) ?: return@get call.respond(HttpStatusCode.NotFound, "No playable stream $id")
