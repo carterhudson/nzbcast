@@ -220,7 +220,7 @@ private fun MenuItem(
 }
 
 /** A 24-unit outline icon from SVG path data, so the app ships its few icons without an icon library. */
-private fun strokeIcon(pathData: String): ImageVector = ImageVector.Builder(
+internal fun strokeIcon(pathData: String): ImageVector = ImageVector.Builder(
     defaultWidth = 24.dp,
     defaultHeight = 24.dp,
     viewportWidth = 24f,

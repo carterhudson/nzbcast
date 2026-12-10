@@ -10,6 +10,11 @@ import kotlinx.coroutines.flow.merge
 import nzbcast.tv.App
 import nzbcast.tv.data.ServerApi
 import nzbcast.tv.input.withGestures
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import nzbcast.tv.nav.BackArrow
 import nzbcast.tv.nav.MENU_SECTIONS
 import nzbcast.tv.nav.Screen
 import nzbcast.tv.player.TrackPreferences
@@ -25,7 +30,7 @@ fun main() {
     )
     val player = BrowserVideoPlayer(api)
     // While a video is open, presses go to it instead.
-    val presses = merge(keyboardButtonEvents(), gamepadButtonEvents())
+    val presses = merge(keyboardButtonEvents(), gamepadButtonEvents(), mouseButtonEvents())
         .withGestures()
         .filter { !player.handle(it) }
     val themeStore = ThemeStore(LocalStorageStore("nzbcast.theme."))
@@ -46,6 +51,17 @@ fun main() {
             controllerList = null,
             menuSections = MENU_SECTIONS - Screen.Games,
             deviceScreen = { _, _ -> },
+            // The sections have the side menu; every other screen gets an arrow for going back with a mouse.
+            deviceOverlay = { navigator ->
+                if (navigator.current !in MENU_SECTIONS) {
+                    BackArrow(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(12.dp),
+                        onClick = navigator::goBack,
+                    )
+                }
+            },
         )
     }
 }
