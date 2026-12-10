@@ -38,8 +38,8 @@ import nzbcast.shared.TitleDetail
 import nzbcast.shared.TitleSummary
 
 /**
- * The app's view of the NzbCast server. [engine] is the platform's HTTP engine; [phoneBaseUrl] is the server as a
- * phone on the LAN reaches it, which differs from [baseUrl] when the app talks to the server over localhost.
+ * The app's view of the NzbCast server. [engine] is the platform's HTTP engine. [phoneBaseUrl] is the server's address
+ * for a phone to open; it differs from [baseUrl] on the TV, which reaches its server at localhost.
  */
 class ServerApi(
     private val baseUrl: String,
