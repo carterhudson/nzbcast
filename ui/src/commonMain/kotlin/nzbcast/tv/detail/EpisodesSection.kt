@@ -225,29 +225,17 @@ private fun EpisodeCard(
             overflow = TextOverflow.Ellipsis,
         )
         // Only the focused episode says more, so the row stays a row of pictures.
+        val runtimeMinutes = episode.runtimeMinutes
         AnimatedVisibility(
-            visible = focused,
+            visible = focused && runtimeMinutes != null,
             enter = fadeIn(tween(200)) + expandVertically(tween(200)),
             exit = fadeOut(tween(150)) + shrinkVertically(tween(150)),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                episode.runtimeMinutes?.let { minutes ->
-                    Text(
-                        text = "$minutes min",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AppColors.Muted,
-                    )
-                }
-                if (episode.overview.isNotBlank()) {
-                    Text(
-                        text = episode.overview,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AppColors.Muted,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
+            Text(
+                text = "$runtimeMinutes min",
+                style = MaterialTheme.typography.bodySmall,
+                color = AppColors.Muted,
+            )
         }
         status?.let(::failureText)?.let {
             Text(
