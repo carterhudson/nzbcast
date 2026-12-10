@@ -63,7 +63,7 @@ Buttons are named by position, so they mean the same on every controller:
   as a click.
 - A soft 30 ms tick plays when focus actually moves, synthesized in code so the app ships no sound files. Pushing
   against an edge stays silent.
-- While mpv is in front, the app keeps reading the controller and forwards presses to mpv (see [[Player]]).
+- While mpv is in front, the app keeps reading the controller and forwards presses to mpv (see [Player](Player.md)).
   While Moonlight is in front, the app stops reading so Moonlight has the controller to itself.
 
 ### Keyboard and mouse
@@ -101,7 +101,7 @@ focus starts on Cancel. Pairing goes through BlueZ's `bluetoothctl`; BlueZ is Li
   and episode cards with a watched badge; the focused episode shows its runtime and summary. "More like this"
   ends the page.
 - **Sources.** The ranked releases of one movie or episode, to pick by hand.
-- **Games.** See [[Games]].
+- **Games.** See [Games](Games.md).
 - **Settings.** A category list on the left and one page at a time: Controllers, Audio (stereo, 5.1 or 7.1 over
   HDMI, set as the PipeWire profile), Appearance (the colour theme) and
   Server (a QR code for the server's settings form).

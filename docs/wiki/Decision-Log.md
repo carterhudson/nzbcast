@@ -99,7 +99,7 @@ behind), and seconds of polling to every play.
 **Decision.** The server speaks Network News Transfer Protocol (NNTP) itself: it parses the release's NZB;
 checks articles with `STAT`, fetches them with
 `BODY`, decodes yEnc, reads RAR volume headers to find a stored video, and serves byte ranges to
-mpv with eight articles read ahead. See [[Direct Streaming]].
+mpv with eight articles read ahead. See [Direct Streaming](Direct-Streaming.md).
 
 **Consequences.** One fewer service, faster starts, and a health check that rejects a dead release in about a
 second. Releases that compress or encrypt their RAR volumes cannot stream.
@@ -353,7 +353,7 @@ need work of our own (see D28).
 *Accepted, 2026-12-07.*
 
 **Decision.** After each session, read the dropped-frame and decode-time figures from Moonlight's log, and set
-the next session's resolution and bitrate (see [[Games]]). Written only while Moonlight is closed.
+the next session's resolution and bitrate (see [Games](Games.md)). Written only while Moonlight is closed.
 
 **Consequences.** Quality converges to what the network and decoder sustain, without settings screens.
 

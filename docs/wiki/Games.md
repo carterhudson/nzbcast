@@ -74,4 +74,4 @@ The rules, checked in this order:
 Shooters need the mouse captured: hidden, locked to the window, and reporting relative motion. Moonlight asks the
 compositor for this through the Wayland pointer-constraints and relative-pointer protocols. The kiosk runs sway
 partly because cage, the first kiosk compositor, lacked pointer constraints, which left the box's own cursor on
-screen over the PC's and made mouse-look unusable. See [[Box and Deployment]] and [[Decision Log]].
+screen over the PC's and made mouse-look unusable. See [Box and Deployment](Box-and-Deployment.md) and [Decision Log](Decision-Log.md).

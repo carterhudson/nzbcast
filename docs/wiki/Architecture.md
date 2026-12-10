@@ -38,9 +38,9 @@ app holds no secrets.
 
 - `shared`: the JSON contract between the two programs: `TitleSummary`, `TitleDetail`, `PlayTarget`,
   `PlayRequest`, `PlayResult`, `Source`, `ResumePoint`, `WatchProgress`, `ProgressReport` and friends.
-- `server`: packages `catalog`, `sources`, `playback`, `usenet`, `library`, `remote`, `settings`. See [[Server]].
+- `server`: packages `catalog`, `sources`, `playback`, `usenet`, `library`, `remote`, `settings`. See [Server](Server.md).
 - `tv`: one package per screen (`home`, `search`, `detail`, `sources`, `games`, `settings`, `pairing`), plus
-  `nav`, `input`, `player`, `moonlight`, `data` and `ui`. See [[TV App]].
+  `nav`, `input`, `player`, `moonlight`, `data` and `ui`. See [TV App](TV-App.md).
 
 ## From Play to picture
 
@@ -50,14 +50,14 @@ app holds no secrets.
 2. **Play.** The TV app sends `POST /play` with a `PlayRequest`: the target, and optionally a source picked by
    hand, a preferred source (the release a resume point was saved on), or a source that just failed.
 3. **Rank.** `SourceService` searches the indexer, drops releases in the wrong language, and ranks the rest (see
-   [[Release Selection]]).
+   [Release Selection](Release-Selection.md)).
 4. **Race.** `PlaybackService` tries up to three releases at once. Each attempt downloads the NZB and asks
    `UsenetClient` to open it: a health check samples 20 articles with `STAT`, then the file layout is read
    (one plain video, or RAR volumes storing the video uncompressed). The first release that opens plays; a
    better-ranked one still opening gets ten more seconds to catch up.
 5. **Stream.** The answer is `http://127.0.0.1:8700/stream/{id}`. mpv requests byte ranges from it; the server
    maps each range to Usenet articles, downloads them eight ahead, decodes yEnc, and writes the bytes out. See
-   [[Direct Streaming]].
+   [Direct Streaming](Direct-Streaming.md).
 6. **Play and report.** The TV app starts mpv, then asks it for its position every five seconds over the inter-process communication (IPC)
    socket and sends `POST /progress`. If the picture stands still, unpaused, for 30 seconds, the TV app quits
    mpv, marks that release failed, and plays the next one from the same spot.

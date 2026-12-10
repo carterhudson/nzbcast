@@ -45,7 +45,7 @@ The Sources screen on the TV shows this list, so a release can be picked by hand
 `firstSuccess()` then runs the attempts:
 
 - Three releases are tried at once, in rank order. Each attempt fetches the release's NZB and opens it (see
-  [[Direct Streaming]]).
+  [Direct Streaming](Direct-Streaming.md)).
 - When an attempt fails, the next candidate starts, for up to three minutes in total. Dead releases usually fail
   within seconds, so a time budget finds a working release faster than a fixed number of tries.
 - When a lower-ranked release opens first, better-ranked attempts still running get ten more seconds to open.

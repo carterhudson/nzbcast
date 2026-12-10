@@ -19,7 +19,7 @@ with byte ranges, which is exactly what the server offers. It is scriptable in L
 - `--force-media-title`, for example `Show · S01E08`;
 - `--start`, either a time or a percentage of the file (see resuming below);
 - `--script-opts` for the controls: whether a next episode exists, and the current theme's colours;
-- language options: preferred audio and subtitle tracks (see [[Release Selection]]).
+- language options: preferred audio and subtitle tracks (see [Release Selection](Release-Selection.md)).
 
 `deploy/mpv/mpv.conf` turns off mpv's own controls (`osc=no`, `osd-bar=no`), turns on hardware decoding, and shows
 only forced subtitles unless asked. `deploy/mpv/input.conf` maps the keyboard.
@@ -70,7 +70,7 @@ A resume point stores the position, the release it was saved on and that release
 - On a different release, it starts at the saved fraction of the runtime. Lengths differ between releases: Phase Alternating Line (PAL)
   speed-up runs about 4% short, and intros and logos vary.
 
-For shows, Continue follows the furthest episode watched, not the one played last (see [[Server]]).
+For shows, Continue follows the furthest episode watched, not the one played last (see [Server](Server.md)).
 
 ## After playback
 

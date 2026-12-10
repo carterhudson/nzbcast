@@ -13,15 +13,15 @@ The user brings their own TMDB key, indexer and Usenet provider. NzbCast ships n
 
 | Page | What it covers |
 |---|---|
-| [[Architecture]] | The box, the two programs, and how a press of Play becomes a picture |
-| [[Server]] | Routes, settings, the library database, the phone remote |
-| [[Direct Streaming]] | NZB files, Network News Transfer Protocol (NNTP), yEnc and RAR: how bytes come off Usenet and into mpv |
-| [[Release Selection]] | Ranking, languages, anime, racing releases, remembering failures |
-| [[TV App]] | Structure, navigation, input, layout, theming and motion |
-| [[Player]] | mpv, its inter-process communication (IPC) socket, the Lua controls, resume and next episode |
-| [[Games]] | Moonlight: picking a game, tuning quality, quitting a session |
-| [[Box and Deployment]] | Ubuntu, the sway kiosk, systemd units, audio, deploys |
-| [[Decision Log]] | Every significant decision, with its context and trade-offs |
+| [Architecture](Architecture.md) | The box, the two programs, and how a press of Play becomes a picture |
+| [Server](Server.md) | Routes, settings, the library database, the phone remote |
+| [Direct Streaming](Direct-Streaming.md) | NZB files, Network News Transfer Protocol (NNTP), yEnc and RAR: how bytes come off Usenet and into mpv |
+| [Release Selection](Release-Selection.md) | Ranking, languages, anime, racing releases, remembering failures |
+| [TV App](TV-App.md) | Structure, navigation, input, layout, theming and motion |
+| [Player](Player.md) | mpv, its inter-process communication (IPC) socket, the Lua controls, resume and next episode |
+| [Games](Games.md) | Moonlight: picking a game, tuning quality, quitting a session |
+| [Box and Deployment](Box-and-Deployment.md) | Ubuntu, the sway kiosk, systemd units, audio, deploys |
+| [Decision Log](Decision-Log.md) | Every significant decision, with its context and trade-offs |
 
 ## Repository map
 
