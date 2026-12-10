@@ -57,7 +57,7 @@ fun LogsScreen(
         ) {
             ExportLog(url = state.exportUrl)
             TvButton(
-                text = "Clear the log",
+                text = "Clear",
                 onClick = onClearClicked,
             )
         }
@@ -82,7 +82,7 @@ private fun ExportLog(url: String) {
     if (qrCode == null) {
         val uriHandler = LocalUriHandler.current
         TvButton(
-            text = "Download the log",
+            text = "Download",
             onClick = { uriHandler.openUri(url) },
         )
         return
@@ -93,7 +93,7 @@ private fun ExportLog(url: String) {
     ) {
         qrCode(Modifier.size(112.dp), url)
         Text(
-            text = "Scan to download the log, to share it",
+            text = "Scan to download",
             style = MaterialTheme.typography.bodyLarge,
         )
     }
