@@ -43,8 +43,8 @@ fun SettingsScreen(
     onThemeClicked: (Palette) -> Unit,
     onControllerClicked: (BluetoothDevice) -> Unit,
     onPairControllerClicked: () -> Unit,
-    /** The Logs page, which follows the server's log while shown. */
-    logsPage: @Composable () -> Unit,
+    /** The Logs page, which follows the server's log while shown; it fills the [Modifier]'s height. */
+    logsPage: @Composable (Modifier) -> Unit,
 ) {
     // Screen-local: Controllers comes first, so returning from pairing or forgetting lands back on its page.
     var selected by remember { mutableStateOf(state.categories.first()) }
@@ -88,7 +88,14 @@ fun SettingsScreen(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .verticalScroll(rememberScrollState())
+                        // Logs scrolls inside its own list, which fills the page.
+                        .then(
+                            if (selected == SettingsCategory.LOGS) {
+                                Modifier
+                            } else {
+                                Modifier.verticalScroll(rememberScrollState())
+                            },
+                        )
                         .padding(
                             horizontal = SCREEN_MARGIN,
                             vertical = 48.dp,
@@ -132,7 +139,7 @@ fun SettingsScreen(
                                 }
                             }
                         }
-                        SettingsCategory.LOGS -> logsPage()
+                        SettingsCategory.LOGS -> logsPage(Modifier.weight(1f))
                         SettingsCategory.SERVER -> Row(
                             horizontalArrangement = Arrangement.spacedBy(24.dp),
                             verticalAlignment = Alignment.CenterVertically,

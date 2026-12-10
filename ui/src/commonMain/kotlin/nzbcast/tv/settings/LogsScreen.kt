@@ -2,12 +2,12 @@ package nzbcast.tv.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,7 +25,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
@@ -37,8 +42,14 @@ import nzbcast.tv.ui.LocalQrCode
 import nzbcast.tv.ui.TvButton
 
 @Composable
-fun LogsScreen(state: LogsUiState) {
-    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+fun LogsScreen(
+    modifier: Modifier,
+    state: LogsUiState,
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
         ExportLog(url = state.exportUrl)
         if (state.unreachable) {
             Text(
@@ -47,7 +58,10 @@ fun LogsScreen(state: LogsUiState) {
                 color = AppColors.Muted,
             )
         }
-        LogLines(lines = state.lines)
+        LogLines(
+            modifier = Modifier.weight(1f),
+            lines = state.lines,
+        )
     }
 }
 
@@ -75,14 +89,17 @@ private fun ExportLog(url: String) {
     }
 }
 
-/** The lines, newest at the bottom. It follows new lines while the last one is in view; Up scrolls back. */
+/** The lines, newest at the bottom. It follows new lines until one is focused to read back; Left leaves. */
 @Composable
-private fun LogLines(lines: List<LogLine>) {
+private fun LogLines(
+    modifier: Modifier,
+    lines: List<LogLine>,
+) {
     val listState = rememberLazyListState()
-    LaunchedEffect(lines.lastOrNull()?.seq) {
-        val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
-        val following = lastVisible >= listState.layoutInfo.totalItemsCount - 2
-        if (following && lines.isNotEmpty()) listState.scrollToItem(lines.lastIndex)
+    // A focused line means the viewer is reading back; with none, the list keeps the newest line in view.
+    var reading by remember { mutableStateOf(false) }
+    LaunchedEffect(lines.lastOrNull()?.seq, reading) {
+        if (!reading && lines.isNotEmpty()) listState.scrollToItem(lines.lastIndex)
     }
     if (lines.isEmpty()) {
         Text(
@@ -93,11 +110,13 @@ private fun LogLines(lines: List<LogLine>) {
         return
     }
     LazyColumn(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .height(520.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(AppColors.Raised),
+            .background(AppColors.Raised)
+            .onFocusChanged { reading = it.hasFocus }
+            // Up from the oldest line stays put, so the wheel cannot carry focus off to another Settings page.
+            .focusProperties { onExit = { if (requestedFocusDirection == FocusDirection.Up) cancelFocusChange() } },
         state = listState,
         contentPadding = PaddingValues(vertical = 8.dp),
     ) {
@@ -108,15 +127,18 @@ private fun LogLines(lines: List<LogLine>) {
     }
 }
 
-/** One line, focusable so the D-pad scrolls through them. */
+/** One line, focusable so the D-pad scrolls through them; a click focuses it, so the mouse wheel goes on from it. */
 @Composable
 private fun LogRow(line: LogLine) {
     var focused by remember { mutableStateOf(false) }
+    val focusRequester = remember { FocusRequester() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .focusRequester(focusRequester)
             .onFocusChanged { focused = it.isFocused }
             .focusable()
+            .pointerInput(Unit) { detectTapGestures { focusRequester.requestFocus() } }
             .background(if (focused) AppColors.Background else AppColors.Raised)
             .padding(
                 horizontal = 16.dp,
@@ -144,6 +166,7 @@ private fun LogRow(line: LogLine) {
 private fun LogsScreenPreview() {
     AppTheme {
         LogsScreen(
+            modifier = Modifier,
             state = LogsUiState(
                 exportUrl = "http://nzbcast.local/logs.txt",
                 lines = listOf(

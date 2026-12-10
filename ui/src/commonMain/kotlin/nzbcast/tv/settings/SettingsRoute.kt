@@ -36,6 +36,11 @@ fun SettingsRoute(
         onThemeClicked = viewModel::onThemeClicked,
         onControllerClicked = { navigator.goTo(Screen.ForgetController(it)) },
         onPairControllerClicked = { navigator.goTo(Screen.Pairing) },
-        logsPage = { LogsRoute(api) },
+        logsPage = { modifier ->
+            LogsRoute(
+                modifier = modifier,
+                api = api,
+            )
+        },
     )
 }
