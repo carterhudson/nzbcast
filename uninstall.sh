@@ -11,6 +11,7 @@ KIOSK_HOME=/home/kiosk
 # Runs after bash has read the whole script, as install.sh does.
 main() {
     [ "$(id -u)" -eq 0 ] || { echo "Run as root: curl ... | sudo bash" >&2; exit 1; }
+    command -v systemctl >/dev/null || { echo "Nothing to remove: install.sh runs only on Linux with systemd." >&2; exit 1; }
     local purge=false
     [ "${1:-}" != "--purge" ] || purge=true
 

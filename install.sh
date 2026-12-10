@@ -19,7 +19,7 @@ SERVER_HOME=/opt/nzbcast
 # input (apt-get, flatpak) would otherwise swallow the rest of it.
 main() {
     [ "$(id -u)" -eq 0 ] || fail "Run as root: curl ... | sudo bash"
-    command -v apt-get >/dev/null || fail "This installer needs Ubuntu or another apt-based system."
+    command -v apt-get >/dev/null && command -v systemctl >/dev/null || fail "This installer needs Ubuntu or another apt-based Linux with systemd."
     export DEBIAN_FRONTEND=noninteractive
 
     local installed=""
