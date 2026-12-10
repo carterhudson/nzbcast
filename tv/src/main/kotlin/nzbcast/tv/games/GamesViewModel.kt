@@ -7,13 +7,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import nzbcast.tv.AppLauncher
 import nzbcast.tv.moonlight.GameApp
-import nzbcast.tv.moonlight.MoonlightCli
 import nzbcast.tv.moonlight.PairedHost
-import java.io.IOException
 
 /** Lists what the paired PC offers and streams the chosen app; Moonlight's own menus only for pairing. */
 class GamesViewModel(
-    private val moonlight: MoonlightCli,
     private val pairedHost: PairedHost,
     private val launcher: AppLauncher,
     private val scope: CoroutineScope,
@@ -56,16 +53,12 @@ class GamesViewModel(
     private fun load() {
         mutableState.value = GamesUiState.Loading
         scope.launch {
-            val host = moonlight.host()
+            val host = pairedHost.hostName()
             if (host == null) {
                 mutableState.value = GamesUiState.NoHost
                 return@launch
             }
-            val apps = try {
-                moonlight.apps(host)
-            } catch (_: IOException) {
-                null // no flatpak (the Mac): nothing to list with
-            }
+            val apps = pairedHost.apps(host)
             if (apps == null) {
                 mutableState.value = GamesUiState.Offline(host)
                 return@launch

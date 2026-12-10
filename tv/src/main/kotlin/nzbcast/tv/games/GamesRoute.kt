@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nzbcast.tv.AppLauncher
-import nzbcast.tv.moonlight.MoonlightCli
 import nzbcast.tv.moonlight.PairedHost
 import nzbcast.tv.ui.rememberViewModelScope
 
@@ -13,11 +12,10 @@ import nzbcast.tv.ui.rememberViewModelScope
 @Composable
 fun GamesRoute(launcher: AppLauncher) {
     val scope = rememberViewModelScope()
-    val moonlight = remember { MoonlightCli() }
+    val pairedHost = remember { PairedHost() }
     val viewModel = remember {
         GamesViewModel(
-            moonlight = moonlight,
-            pairedHost = PairedHost(),
+            pairedHost = pairedHost,
             launcher = launcher,
             scope = scope,
         )
@@ -26,7 +24,7 @@ fun GamesRoute(launcher: AppLauncher) {
 
     GamesScreen(
         state = state,
-        loadBoxArt = moonlight::boxArt,
+        loadBoxArt = pairedHost::boxArt,
         onGameClicked = viewModel::onGameClicked,
         onQuitSessionClicked = viewModel::onQuitSessionClicked,
         onRetryClicked = viewModel::onRetryClicked,

@@ -51,7 +51,7 @@ private val TileShape = RoundedCornerShape(10.dp)
 @Composable
 fun GamesScreen(
     state: GamesUiState,
-    loadBoxArt: suspend (String) -> ImageBitmap?,
+    loadBoxArt: suspend (GameApp) -> ImageBitmap?,
     onGameClicked: (GameApp) -> Unit,
     onQuitSessionClicked: () -> Unit,
     onRetryClicked: () -> Unit,
@@ -90,7 +90,7 @@ fun GamesScreen(
 @Composable
 private fun GameGrid(
     state: GamesUiState.Ready,
-    loadBoxArt: suspend (String) -> ImageBitmap?,
+    loadBoxArt: suspend (GameApp) -> ImageBitmap?,
     onGameClicked: (GameApp) -> Unit,
     onQuitSessionClicked: () -> Unit,
 ) {
@@ -166,14 +166,14 @@ private fun RunningSession(
 private fun GameTile(
     modifier: Modifier,
     app: GameApp,
-    loadBoxArt: suspend (String) -> ImageBitmap?,
+    loadBoxArt: suspend (GameApp) -> ImageBitmap?,
     onClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
     val art by rememberImage(
-        url = app.boxArt?.path,
-        loadImage = loadBoxArt,
+        url = "${app.host}/${app.id}",
+        loadImage = { loadBoxArt(app) },
     )
 
     Box(
@@ -291,5 +291,5 @@ private fun GamesScreenOfflinePreview() {
 
 private fun previewApps(): List<GameApp> =
     listOf("Blue Prince", "DREDGE", "Slay the Spire 2", "Steam Big Picture").mapIndexed { index, name ->
-        GameApp(host = "DESKTOP", id = index + 1, name = name, boxArt = null)
+        GameApp(host = "DESKTOP", id = index + 1, name = name)
     }
