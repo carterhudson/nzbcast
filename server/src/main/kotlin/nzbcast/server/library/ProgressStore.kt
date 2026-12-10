@@ -10,6 +10,7 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.upsert
 import org.jetbrains.exposed.v1.jdbc.batchUpsert
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import nzbcast.shared.MediaType
 import nzbcast.shared.PlayTarget
 import nzbcast.shared.ProgressReport
@@ -26,18 +27,17 @@ class ProgressStore(private val database: Database) {
     suspend fun record(report: ProgressReport) = database.query {
         val [season, episode] = report.target.seasonAndEpisode()
         ProgressTable.upsert {
-            it[type] = report.title.type.name
-            it[tmdbId] = report.title.tmdbId
-            it[ProgressTable.season] = season
-            it[ProgressTable.episode] = episode
-            it[positionSeconds] = report.positionSeconds
-            it[durationSeconds] = report.durationSeconds
-            it[watched] = report.durationSeconds > 0 && report.positionSeconds >= report.durationSeconds * WATCHED_FRACTION
-            it[updatedAt] = System.currentTimeMillis()
-            it[sourceId] = report.sourceId
-            it[name] = report.title.name
-            it[year] = report.title.year
-            it[posterUrl] = report.title.posterUrl
+            it.progressRow(
+                title = report.title,
+                season = season,
+                episode = episode,
+                updatedAt = System.currentTimeMillis(),
+                positionSeconds = report.positionSeconds,
+                durationSeconds = report.durationSeconds,
+                watched = report.durationSeconds > 0 &&
+                    report.positionSeconds >= report.durationSeconds * WATCHED_FRACTION,
+                sourceId = report.sourceId,
+            )
         }
         Unit
     }
@@ -55,18 +55,12 @@ class ProgressStore(private val database: Database) {
             return@query
         }
         ProgressTable.upsert {
-            it[type] = change.title.type.name
-            it[tmdbId] = change.title.tmdbId
-            it[ProgressTable.season] = season
-            it[ProgressTable.episode] = episode
-            it[positionSeconds] = 0.0
-            it[durationSeconds] = 0.0
-            it[watched] = true
-            it[updatedAt] = System.currentTimeMillis()
-            it[sourceId] = null
-            it[name] = change.title.name
-            it[year] = change.title.year
-            it[posterUrl] = change.title.posterUrl
+            it.progressRow(
+                title = change.title,
+                season = season,
+                episode = episode,
+                updatedAt = System.currentTimeMillis(),
+            )
         }
     }
 
@@ -92,18 +86,12 @@ class ProgressStore(private val database: Database) {
         val now = System.currentTimeMillis()
         val episodes = seasons.sortedBy { it.number }.flatMap { season -> (1..season.episodeCount).map { season.number to it } }
         ProgressTable.batchUpsert(episodes.withIndex()) { [index, episode] ->
-            this[ProgressTable.type] = title.type.name
-            this[ProgressTable.tmdbId] = title.tmdbId
-            this[ProgressTable.season] = episode.first
-            this[ProgressTable.episode] = episode.second
-            this[ProgressTable.positionSeconds] = 0.0
-            this[ProgressTable.durationSeconds] = 0.0
-            this[ProgressTable.watched] = true
-            this[ProgressTable.updatedAt] = now - episodes.size + index
-            this[ProgressTable.sourceId] = null
-            this[ProgressTable.name] = title.name
-            this[ProgressTable.year] = title.year
-            this[ProgressTable.posterUrl] = title.posterUrl
+            progressRow(
+                title = title,
+                season = episode.first,
+                episode = episode.second,
+                updatedAt = now - episodes.size + index,
+            )
         }
         hide(title.type, title.tmdbId, now)
     }
@@ -216,6 +204,31 @@ class ProgressStore(private val database: Database) {
         .where { (ProgressTable.type eq type.name) and (ProgressTable.tmdbId eq tmdbId) }
         .toList()
 
+}
+
+/** Fills a progress row; the defaults describe an item marked watched by hand rather than played. */
+private fun UpdateBuilder<*>.progressRow(
+    title: TitleSummary,
+    season: Int,
+    episode: Int,
+    updatedAt: Long,
+    positionSeconds: Double = 0.0,
+    durationSeconds: Double = 0.0,
+    watched: Boolean = true,
+    sourceId: String? = null,
+) {
+    this[ProgressTable.type] = title.type.name
+    this[ProgressTable.tmdbId] = title.tmdbId
+    this[ProgressTable.season] = season
+    this[ProgressTable.episode] = episode
+    this[ProgressTable.positionSeconds] = positionSeconds
+    this[ProgressTable.durationSeconds] = durationSeconds
+    this[ProgressTable.watched] = watched
+    this[ProgressTable.updatedAt] = updatedAt
+    this[ProgressTable.sourceId] = sourceId
+    this[ProgressTable.name] = title.name
+    this[ProgressTable.year] = title.year
+    this[ProgressTable.posterUrl] = title.posterUrl
 }
 
 private fun PlayTarget.seasonAndEpisode(): Pair<Int, Int> = when (this) {
