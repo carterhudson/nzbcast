@@ -74,6 +74,7 @@ Kotlin 2.5, JVM toolchain 17. Versions live in `gradle/libs.versions.toml`.
 ./gradlew :tv:renderScreens             # render screens with live data to tv/build/screens (design review)
 ./gradlew deploy [-Phost=user@host]     # build, then deploy.sh: rsync to the box (default kiosk@192.168.4.141), restart both apps
 ./deploy.sh [user@host]                 # the same without Gradle in front
+git tag vX.Y.Z && git push origin vX.Y.Z  # GitHub release with server and TV archives (.github/workflows/release.yml)
 ```
 
 ## Gotchas

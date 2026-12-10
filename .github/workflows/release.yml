@@ -1,0 +1,28 @@
+# Builds the server and the TV app and attaches them to a GitHub release when a version tag is pushed.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew :server:test :tv:test :server:installDist :tv:dist
+      # The TV build carries both the macOS arm64 and Linux x64 Skia runtimes, so one archive runs on either.
+      - run: |
+          tar czf "nzbcast-server-$GITHUB_REF_NAME.tar.gz" -C server/build/install server
+          tar czf "nzbcast-tv-$GITHUB_REF_NAME.tar.gz" -C tv/build dist
+      - run: gh release create "$GITHUB_REF_NAME" --generate-notes nzbcast-*.tar.gz
+        env:
+          GH_TOKEN: ${{ github.token }}
