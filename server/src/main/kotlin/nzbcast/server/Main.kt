@@ -1,6 +1,8 @@
 package nzbcast.server
 
+import kotlinx.coroutines.launch
 import nzbcast.server.logs.LogBuffer
+import nzbcast.server.playback.reportBlockUsage
 import nzbcast.server.logs.captureOutput
 import nzbcast.server.logs.logRoutes
 import nzbcast.server.logs.reportFailures
@@ -148,7 +150,17 @@ fun Application.module(
         remoteRoutes(RemoteQueries())
         getKoin()
             .getOrNull<UsenetClient>()
-            ?.let { client -> streamRoutes(registry = getKoin().get(), client = client) }
+            ?.let { client ->
+                streamRoutes(registry = getKoin().get(), client = client)
+                if (settings.usenetBlocks.isNotEmpty()) {
+                    launch {
+                        reportBlockUsage(
+                            client = client,
+                            blocks = settings.usenetBlocks,
+                        )
+                    }
+                }
+            }
         catalogRoutes()
         libraryRoutes()
         playbackRoutes()

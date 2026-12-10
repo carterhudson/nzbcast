@@ -80,6 +80,7 @@ class PlaybackService(
             attempt = ::attempt,
         )
         return playing?.let { [source, streamUrl] ->
+            println("Playing ${source.releaseName}")
             PlayResult.Started(
                 streamUrl = streamUrl,
                 source = source,
