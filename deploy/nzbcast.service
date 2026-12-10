@@ -1,0 +1,18 @@
+[Unit]
+Description=NzbCast server, without the TV kiosk (install.sh --server-only)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=nzbcast
+# Settings (with keys and passwords) in /etc/nzbcast/server.env, which the settings page rewrites; the library in
+# /var/lib/nzbcast.
+Environment=XDG_CONFIG_HOME=/etc NZBCAST_DATA_DIR=/var/lib/nzbcast
+EnvironmentFile=-/etc/nzbcast/server.env
+ExecStart=/opt/nzbcast/server/bin/server
+# Saving settings exits the server; this starts it again with the new values.
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

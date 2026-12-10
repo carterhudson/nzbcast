@@ -23,17 +23,25 @@ NzbCast is built on four libraries from the same author:
 
 - A Usenet provider and a Newznab indexer (an API URL and key).
 - A TMDB API read access token. An OMDb (Open Movie Database) key is optional and adds Rotten Tomatoes scores.
-- For the box: Ubuntu with Java 21, sway, mpv and PipeWire. `deploy/setup-box.sh` installs these.
-- To build: JDK 17 or newer.
+- A PC running Ubuntu. Connected to the TV, it can be the TV box itself; anywhere else on the network, it serves
+  the browser app. The installer brings everything else.
+- To build it yourself: JDK 17 or newer.
 
 ## Set up a box
 
-1. Install Ubuntu and create a user named `kiosk`.
-2. Copy `deploy/` to the box and run `sudo deploy/setup-box.sh` once. It names the box `nzbcast` on your network
-   (set `NZBCAST_HOSTNAME` for another name), so the browser app is at http://nzbcast.local.
-3. From your computer, run `./gradlew deploy -Phost=kiosk@<box address>`. It builds both apps, copies them over and
-   restarts them.
-4. The TV opens Settings until the server is configured. Fill in the form, or write
+1. Install Ubuntu on the box.
+2. On the box, run:
+
+   ```bash
+   curl -fsSL https://github.com/carterhudson/nzbcast/releases/latest/download/install.sh | sudo bash
+   ```
+
+   It asks whether to make the machine a TV box (the fullscreen TV app, a controller and Moonlight) or to run only
+   the server; `sudo bash -s -- --kiosk` or `--server-only` answers ahead. Either way it names the machine `nzbcast`
+   on your network (set `NZBCAST_HOSTNAME` for another name), so the browser app is at http://nzbcast.local. Run it
+   again to update; settings, watch progress and My List are kept. `uninstall.sh`, next to it in each release, removes it again
+   (`sudo bash -s -- --purge` also deletes settings and the library).
+3. The TV opens Settings until the server is configured. Fill in the form at http://nzbcast.local/settings, or write
    `~/.config/nzbcast/server.env` on the box yourself:
 
 ```bash

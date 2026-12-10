@@ -14,7 +14,7 @@ focus_on_window_activation focus
 # The box's own cursor hides when idle. Moonlight hides it while it holds the mouse in a game.
 seat * hide_cursor 3000
 
-# wayvnc (see setup-box.sh) follows sway's socket, whose number can change between starts.
+# wayvnc (deploy/wayvnc.service) follows sway's socket, whose number can change between starts.
 exec systemctl --user import-environment WAYLAND_DISPLAY && systemctl --user restart wayvnc
 # Restarts wayvnc after the TV wakes from standby; see the script.
 exec ~/.config/sway/wayvnc-follow-output.sh

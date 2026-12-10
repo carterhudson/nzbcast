@@ -3,7 +3,8 @@ Description=NzbCast server
 
 [Service]
 # Secrets (TMDB_READ_TOKEN, OMDB_API_KEY) live only on the box, mode 600.
-EnvironmentFile=%h/.config/nzbcast/server.env
+# Optional: a first install has no settings yet, and the settings page writes them.
+EnvironmentFile=-%h/.config/nzbcast/server.env
 ExecStart=%h/nzbcast/server/bin/server
 Restart=always
 RestartSec=3

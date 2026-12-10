@@ -88,8 +88,14 @@ needs the compiler heap set in `gradle.properties`.
 - `deploy/nzbcast-server.service`: user unit for the server.
 - `deploy/nzbcast-port80.service`: an nftables redirect from port 80 to the server, so the browser address needs no
   port.
-- `deploy/setup-box.sh`: one-time box setup, including audio and wayvnc notes. It names the box `nzbcast` and runs
-  Avahi, so the browser app is at http://nzbcast.local.
+- `install.sh` (repo root, attached to each release): installs or updates a box from the latest release's archives,
+  as root. Two modes: `--kiosk` (user `kiosk`, the sway session on tty1, the TV app, the server as a user unit) or
+  `--server-only` (system user `nzbcast`, `/opt/nzbcast`, `deploy/nzbcast.service`, settings in `/etc/nzbcast`, the
+  library in `/var/lib/nzbcast`); it asks when given neither. Both get the `nzbcast` host name with Avahi, so the
+  browser app is at http://nzbcast.local. `deploy.sh` stays for development builds of the kiosk.
+- `uninstall.sh` (repo root, attached to each release): undoes `install.sh`, keeping settings and the library unless
+  given `--purge`. Packages, the user and the host name stay.
+- `deploy/wayvnc.service`: the remote view of the TV screen, local only.
 - `deploy/mpv/`: `mpv.conf`, `input.conf`, and `scripts/nzbcast_osd/` (the player controls). Copied to
   `~/.config/mpv/` on the box.
 - `deploy/mpv-render/render.sh`: renders the mpv controls to PNGs headlessly, run on the box.
@@ -106,7 +112,7 @@ needs the compiler heap set in `gradle.properties`.
 ./gradlew :tv:renderScreens             # render screens with live data to tv/build/screens (design review)
 ./gradlew deploy [-Phost=user@host]     # build, then deploy.sh: rsync to the box (default kiosk@192.168.4.141), restart both apps
 ./deploy.sh [user@host]                 # the same without Gradle in front
-git tag vX.Y.Z && git push origin vX.Y.Z  # GitHub release with server and TV archives (.github/workflows/release.yml)
+git tag vX.Y.Z && git push origin vX.Y.Z  # GitHub release: archives and install.sh (.github/workflows/release.yml)
 ```
 
 ## Gotchas

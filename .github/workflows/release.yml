@@ -20,9 +20,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew :server:test :ui:jvmTest :tv:test :server:installDist :tv:dist
       # The TV build carries both the macOS arm64 and Linux x64 Skia runtimes, so one archive runs on either.
+      # Names carry no version, so install.sh finds the latest under releases/latest/download.
       - run: |
-          tar czf "nzbcast-server-$GITHUB_REF_NAME.tar.gz" -C server/build/install server
-          tar czf "nzbcast-tv-$GITHUB_REF_NAME.tar.gz" -C tv/build dist
-      - run: gh release create "$GITHUB_REF_NAME" --generate-notes nzbcast-*.tar.gz
+          tar czf nzbcast-server.tar.gz -C server/build/install server
+          tar czf nzbcast-tv.tar.gz -C tv/build dist
+          tar czf nzbcast-deploy.tar.gz deploy
+      - run: gh release create "$GITHUB_REF_NAME" --generate-notes nzbcast-*.tar.gz install.sh uninstall.sh
         env:
           GH_TOKEN: ${{ github.token }}
