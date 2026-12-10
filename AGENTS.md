@@ -12,8 +12,9 @@ The TV app also launches Moonlight (Flatpak) for game streaming.
 | `server` | Ktor CIO server on port 8700, Koin DI, Exposed + SQLite | `nzbcast.server.MainKt` |
 | `tv` | Compose Desktop (Material 3) TV app | `nzbcast.tv.MainKt` |
 
-The streaming library lives in its own repo, `usenet-kotlin`, and comes from Maven Central. A checkout of it beside
-this repo replaces the published version (`settings.gradle.kts` includes it as a composite build when present).
+Four libraries live in their own repos and come from Maven Central: `usenet-kotlin` (streaming), `linux-gamepad-kotlin`
+(controller), `mpv-ipc-kotlin` (player) and `gamestream-kotlin` (the gaming PC). A checkout of one beside this repo
+replaces its published version (`settings.gradle.kts` includes it as a composite build when present).
 
 Kotlin 2.5, JVM toolchain 17. Versions live in `gradle/libs.versions.toml`.
 
@@ -44,11 +45,13 @@ Kotlin 2.5, JVM toolchain 17. Versions live in `gradle/libs.versions.toml`.
 - View models are plain classes that take a `CoroutineScope` from `ui/rememberViewModelScope()`. That scope runs on
   `Dispatchers.Main` (Swing's event thread) on purpose; see the KDoc there before changing it.
 - `data/ServerApi.kt`: Ktor client for the server. Base URL from `NZBCAST_SERVER`, default `http://localhost:8700`.
-- `input/`: `GamepadReader` reads the controller; `GamepadNavigation` maps it to focus moves. Keyboard works too
-  (Escape or right click goes back).
-- `player/`: mpv is a separate process. `AppLauncher.kt` (package root) starts mpv and Moonlight, and `MpvRemote` drives it over the IPC socket
-  `$XDG_RUNTIME_DIR/nzbcast-mpv.sock`. The on-screen player controls are a Lua script, not Compose.
-- `moonlight/`: launches the Moonlight Flatpak and tunes its stream settings between sessions.
+- `input/`: `GamepadReader` reads the controller through `linux-gamepad`; `GamepadNavigation` maps it to focus
+  moves. Keyboard works too (Escape or right click goes back).
+- `player/`: mpv is a separate process. `AppLauncher.kt` (package root) starts mpv and Moonlight, and `MpvRemote`
+  drives mpv through `mpv-ipc` over the IPC socket `$XDG_RUNTIME_DIR/nzbcast-mpv.sock`. The on-screen player
+  controls are a Lua script, not Compose.
+- `moonlight/`: launches the Moonlight Flatpak and tunes its stream settings between sessions. `PairedHost` asks the
+  gaming PC what is running through `gamestream`.
 - `ui/`: theme, shared components (rows, focus ring, image loading, spinner). Colours come from the viewer's
   `Palette` (`ThemeStore`, `~/.config/nzbcast/tv.properties`) through `AppColors`' role names.
 

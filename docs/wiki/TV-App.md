@@ -42,7 +42,8 @@ composed. A coroutine dispatched to the frame dispatcher during its flush crashe
 ### Controller
 
 `GamepadReader` reads every connected gamepad straight from Linux evdev (the kernel's event device interface,
-`/dev/input/event*`). It matches the kernel's standard gamepad codes (`BTN_SOUTH`, the hat or `BTN_DPAD_*`)
+`/dev/input/event*`) through the [linux-gamepad-kotlin](https://github.com/carterhudson/linux-gamepad-kotlin)
+library. The library matches the kernel's standard gamepad codes (`BTN_SOUTH`, the hat or `BTN_DPAD_*`)
 rather than device names, which covers DualSense, DualShock, Xbox, Switch Pro and 8BitDo controllers.
 
 Buttons are named by position, so they mean the same on every controller:

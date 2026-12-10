@@ -10,7 +10,14 @@ with nothing downloaded first. You drive it from the couch with a game controlle
   progress and My List, then plays in mpv. It also launches Moonlight for game streaming.
 - **Phone remote**: open the remote page on a phone on the same network to type or dictate a search for the TV.
 
-Streaming itself lives in [usenet-kotlin](https://github.com/carterhudson/usenet-kotlin).
+NzbCast is built on four libraries from the same author:
+
+- [usenet-kotlin](https://github.com/carterhudson/usenet-kotlin): streams files straight from Usenet.
+- [linux-gamepad-kotlin](https://github.com/carterhudson/linux-gamepad-kotlin): reads the controller from Linux evdev.
+- [mpv-ipc-kotlin](https://github.com/carterhudson/mpv-ipc-kotlin): drives mpv over its IPC (inter-process
+  communication) socket.
+- [gamestream-kotlin](https://github.com/carterhudson/gamestream-kotlin): asks the gaming PC what is running and quits
+  it.
 
 ## What you need
 
