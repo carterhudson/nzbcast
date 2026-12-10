@@ -27,6 +27,8 @@ import nzbcast.server.sources.NewznabClient
 import nzbcast.server.sources.SourceService
 import io.github.carterhudson.usenet.UsenetClient
 import io.github.carterhudson.usenet.ktor.StreamRegistry
+import nzbcast.server.browser.BrowserPlayback
+import nzbcast.server.browser.browserPlayRoutes
 import io.github.carterhudson.usenet.ktor.streamRoutes
 import org.koin.ktor.ext.getKoin
 import io.ktor.client.HttpClient
@@ -99,6 +101,13 @@ fun appModule(settings: Settings) = module {
             streamBaseUrl = "http://127.0.0.1:$SERVER_PORT",
         )
     }
+    single {
+        BrowserPlayback(
+            streams = get(),
+            streamBaseUrl = "http://127.0.0.1:$SERVER_PORT",
+            audioLanguages = settings.languages.audio.trackCodes,
+        )
+    }
 }
 
 fun Application.module(
@@ -118,5 +127,6 @@ fun Application.module(
         catalogRoutes()
         libraryRoutes()
         playbackRoutes()
+        browserPlayRoutes()
     }
 }
