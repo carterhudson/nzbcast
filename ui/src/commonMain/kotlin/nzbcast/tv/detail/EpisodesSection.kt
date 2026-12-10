@@ -12,6 +12,7 @@ import androidx.compose.animation.AnimatedVisibility
 import nzbcast.tv.ui.LoadingIndicator
 import nzbcast.tv.ui.focusGrow
 import nzbcast.tv.ui.rememberImage
+import nzbcast.tv.ui.FocusRingShape
 import nzbcast.tv.ui.focusRing
 import androidx.compose.ui.focus.onFocusChanged
 import nzbcast.tv.ui.AppColors
@@ -155,7 +156,13 @@ private fun EpisodeCard(
                 focused = focused,
                 scale = 1.06f,
             )
+            // A panel behind each card keeps its title readable over a bright backdrop.
+            .background(
+                color = AppColors.Raised,
+                shape = FocusRingShape,
+            )
             .focusRing(focused)
+            .padding(bottom = 4.dp)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,

@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 
-private val FocusRingShape = RoundedCornerShape(10.dp)
+internal val FocusRingShape = RoundedCornerShape(10.dp)
 
 /** An ochre ring around a focused card, with a gap of background between it and the art. */
 @Composable
