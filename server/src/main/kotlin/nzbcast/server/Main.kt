@@ -141,6 +141,7 @@ fun Application.module(
         playbackRoutes()
         browserPlayRoutes()
         // The browser app. It loads its files relative to its own address, so that address needs its last slash.
+        get("/") { call.respondRedirect("/app/") }
         get("/app") { call.respondRedirect("/app/") }
         staticResources("/app/", "web")
     }

@@ -86,7 +86,10 @@ needs the compiler heap set in `gradle.properties`.
   and starts the TV app in a restart loop. Sway, not cage, because Moonlight needs pointer constraints to capture
   the mouse.
 - `deploy/nzbcast-server.service`: user unit for the server.
-- `deploy/setup-box.sh`: one-time box setup, including audio and wayvnc notes.
+- `deploy/nzbcast-port80.service`: an nftables redirect from port 80 to the server, so the browser address needs no
+  port.
+- `deploy/setup-box.sh`: one-time box setup, including audio and wayvnc notes. It names the box `nzbcast` and runs
+  Avahi, so the browser app is at http://nzbcast.local.
 - `deploy/mpv/`: `mpv.conf`, `input.conf`, and `scripts/nzbcast_osd/` (the player controls). Copied to
   `~/.config/mpv/` on the box.
 - `deploy/mpv-render/render.sh`: renders the mpv controls to PNGs headlessly, run on the box.

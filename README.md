@@ -29,7 +29,8 @@ NzbCast is built on four libraries from the same author:
 ## Set up a box
 
 1. Install Ubuntu and create a user named `kiosk`.
-2. Copy `deploy/` to the box and run `sudo deploy/setup-box.sh` once.
+2. Copy `deploy/` to the box and run `sudo deploy/setup-box.sh` once. It names the box `nzbcast` on your network
+   (set `NZBCAST_HOSTNAME` for another name), so the browser app is at http://nzbcast.local.
 3. From your computer, run `./gradlew deploy -Phost=kiosk@<box address>`. It builds both apps, copies them over and
    restarts them.
 4. The TV opens Settings until the server is configured. Fill in the form, or write
