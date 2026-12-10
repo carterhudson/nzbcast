@@ -26,6 +26,7 @@ import nzbcast.server.catalog.CatalogService
 import nzbcast.server.catalog.OmdbClient
 import nzbcast.server.catalog.TmdbClient
 import nzbcast.server.library.FailedReleaseStore
+import nzbcast.server.library.UnavailableStore
 import nzbcast.server.library.LibraryDatabase
 import nzbcast.server.library.MyListStore
 import nzbcast.server.library.ProgressStore
@@ -81,11 +82,18 @@ fun appModule(settings: Settings) = module {
         )
     }
     single {
+        UnavailableStore(
+            database = get(),
+            forgetBefore = settings.environmentFile.toFile().lastModified(),
+        )
+    }
+    single {
         CatalogService(
             tmdb = get(),
             omdb = settings.omdbApiKey?.let { OmdbClient(it) },
             progress = get(),
             myList = get(),
+            unavailable = get(),
         )
     }
     single {
@@ -126,6 +134,7 @@ fun appModule(settings: Settings) = module {
             streams = get(),
             streamBaseUrl = "http://127.0.0.1:$SERVER_PORT",
             usenetServers = 1 + settings.usenetBlocks.size,
+            unavailable = get(),
         )
     }
     single {

@@ -46,26 +46,18 @@ class DetailPlayback(
     ) {
         val loaded = state.value as? DetailUiState.Loaded ?: return
         if (loaded.playStatus is PlayStatus.Finding) return
-        // Every release already failed: pressing again means choosing one by hand.
-        val failure = loaded.playStatus.failureFor(target)
-        if (sourceId == null && failure != null && failure.opensChooser()) {
-            scope.launch {
-                effectChannel.send(
-                    DetailEffect.OpenSources(
-                        target = target,
-                        label = label,
-                        note = failure.chooserNote(),
-                    ),
-                )
-            }
-            return
-        }
+        // Pressing an unavailable title searches again; if still nothing plays, the release chooser opens.
+        val wasUnavailable = loaded.isUnavailable(target)
 
         setPlayStatus(PlayStatus.Finding(target))
         scope.launch {
             when (val result = findRelease(target, resume, sourceId, failedSourceId)) {
                 is PlayResult.Started -> {
                     setPlayStatus(PlayStatus.Idle)
+                    markUnavailable(
+                        target = target,
+                        unavailable = false,
+                    )
                     effectChannel.send(
                         DetailEffect.StartPlayer(
                             streamUrl = result.streamUrl,
@@ -84,12 +76,29 @@ class DetailPlayback(
                         ),
                     )
                 }
-                is PlayResult.Failed -> setPlayStatus(
-                    PlayStatus.Failed(
-                        target = target,
-                        why = result.why,
-                    ),
-                )
+                is PlayResult.Failed -> {
+                    setPlayStatus(
+                        PlayStatus.Failed(
+                            target = target,
+                            why = result.why,
+                        ),
+                    )
+                    if (result.why.isUnavailable()) {
+                        markUnavailable(
+                            target = target,
+                            unavailable = true,
+                        )
+                    }
+                    if (wasUnavailable && sourceId == null && result.why.opensChooser()) {
+                        effectChannel.send(
+                            DetailEffect.OpenSources(
+                                target = target,
+                                label = label,
+                                note = result.why.chooserNote(),
+                            ),
+                        )
+                    }
+                }
             }
         }
     }
@@ -172,6 +181,17 @@ class DetailPlayback(
 
     private fun setPlayStatus(status: PlayStatus) = state.update { current ->
         (current as? DetailUiState.Loaded)?.copy(playStatus = status) ?: current
+    }
+
+    /** Shows the server's new mark on the page at once. */
+    private fun markUnavailable(
+        target: PlayTarget,
+        unavailable: Boolean,
+    ) = state.update { current ->
+        (current as? DetailUiState.Loaded)?.withUnavailable(
+            target = target,
+            unavailable = unavailable,
+        ) ?: current
     }
 }
 

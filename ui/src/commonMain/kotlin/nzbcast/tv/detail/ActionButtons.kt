@@ -49,6 +49,7 @@ internal fun ActionButtons(
             TvButton(
                 modifier = Modifier.focusRequester(primaryAction),
                 text = state.playStatus.failureFor(PlayTarget.Movie(state.detail.summary.tmdbId))?.buttonText()
+                    ?: "Choose a release".takeIf { state.detail.unavailable }
                     ?: "Play",
                 primary = true,
                 onClick = onPlayClicked,

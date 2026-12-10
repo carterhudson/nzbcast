@@ -173,4 +173,17 @@ class LibraryStoresTest {
             ).all(),
         )
     }
+
+    @Test
+    fun `an unavailable episode stays marked until cleared, and a movie with the same id is separate`() = runTest {
+        val unavailable = UnavailableStore(database)
+        unavailable.mark(PlayTarget.Episode(tmdbId = 7, season = 1, episode = 2))
+        unavailable.mark(PlayTarget.Episode(tmdbId = 7, season = 2, episode = 1))
+        assertEquals(setOf(2), unavailable.unavailableEpisodes(showId = 7, season = 1))
+        assertEquals(false, unavailable.isMovieUnavailable(7))
+
+        unavailable.clear(PlayTarget.Episode(tmdbId = 7, season = 1, episode = 2))
+        assertEquals(emptySet(), unavailable.unavailableEpisodes(showId = 7, season = 1))
+        assertEquals(setOf(1), unavailable.unavailableEpisodes(showId = 7, season = 2))
+    }
 }

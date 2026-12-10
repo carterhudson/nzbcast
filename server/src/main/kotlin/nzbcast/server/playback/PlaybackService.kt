@@ -15,6 +15,7 @@ import io.github.carterhudson.usenet.OpenResult
 import io.github.carterhudson.usenet.UsenetClient
 import io.github.carterhudson.usenet.ktor.StreamRegistry
 import nzbcast.shared.PlayRequest
+import nzbcast.server.library.UnavailableStore
 import nzbcast.shared.PlayFailure
 import nzbcast.shared.PlayResult
 import nzbcast.shared.Source
@@ -45,6 +46,7 @@ class PlaybackService(
     private val streamBaseUrl: String,
     /** The provider and its block accounts: a release is dead only when every one of them lacks an article. */
     private val usenetServers: Int,
+    private val unavailable: UnavailableStore,
 ) {
     /**
      * Tries the chosen source, or the ranked list from the top, until one yields a playable file.
@@ -78,22 +80,28 @@ class PlaybackService(
             onUnavailable = { _, outcome -> if (outcome.service != DEAD_RELEASE) unreachable = outcome },
             attempt = ::attempt,
         )
-        return playing?.let { [source, streamUrl] ->
+        if (playing != null) {
+            val [source, streamUrl] = playing
             println("Playing ${source.releaseName}")
-            PlayResult.Started(
+            unavailable.clear(request.target)
+            return PlayResult.Started(
                 streamUrl = streamUrl,
                 source = source,
                 languageCodes = languages.audio.trackCodes,
                 subtitleCodes = languages.subtitles.trackCodes,
                 subtitlesAlways = languages.subtitlesAlways,
             )
-        } ?: PlayResult.Failed(
-            playFailure(
-                releaseIds = ranked.map { it.id },
-                dead = sources.failedIds(),
-                unreachable = unreachable,
-            ),
+        }
+        val failure = playFailure(
+            releaseIds = ranked.map { it.id },
+            dead = sources.failedIds(),
+            unreachable = unreachable,
         )
+        // Shown as unavailable until a later try finds a release that plays.
+        if (failure == PlayFailure.NoReleases || failure is PlayFailure.NothingPlays && failure.left == 0) {
+            unavailable.mark(request.target)
+        }
+        return PlayResult.Failed(failure)
     }
 
     /**

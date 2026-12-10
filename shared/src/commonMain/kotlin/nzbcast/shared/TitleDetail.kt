@@ -15,6 +15,8 @@ data class TitleDetail(
     val ratings: Ratings,
     val seasons: List<SeasonSummary>,
     val inMyList: Boolean = false,
+    /** A movie whose every release was dead when last tried. Episodes say so in their own summaries. */
+    val unavailable: Boolean = false,
     val resume: ResumePoint? = null,
     /** A finished movie, or a show with every regular-season episode watched. */
     val watched: Boolean = false,

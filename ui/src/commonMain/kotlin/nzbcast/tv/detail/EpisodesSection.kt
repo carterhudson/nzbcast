@@ -217,7 +217,7 @@ private fun EpisodeCard(
                     LoadingIndicator(size = 28.dp)
                 }
             }
-            if (status is PlayStatus.Failed && status.why.isUnavailable()) {
+            if (episode.unavailable || status is PlayStatus.Failed && status.why.isUnavailable()) {
                 Box(
                     modifier = Modifier
                         .matchParentSize()
@@ -235,6 +235,7 @@ private fun EpisodeCard(
         // After a failed play it says what happened instead. Blank when unknown, so every card is the same height.
         Text(
             text = (status as? PlayStatus.Failed)?.why?.cardText()
+                ?: "Unavailable".takeIf { episode.unavailable }
                 ?: episode.runtimeMinutes?.let { "$it min" }.orEmpty(),
             style = MaterialTheme.typography.bodySmall,
             color = AppColors.Muted,

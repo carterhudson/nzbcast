@@ -6,6 +6,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import nzbcast.server.Outcome
 import nzbcast.server.library.MyListStore
+import nzbcast.server.library.UnavailableStore
 import nzbcast.server.library.ProgressStore
 import nzbcast.shared.EpisodeSummary
 import nzbcast.shared.HomeFeed
@@ -25,6 +26,7 @@ class CatalogService(
     private val omdb: OmdbClient?,
     private val progress: ProgressStore,
     private val myList: MyListStore,
+    private val unavailable: UnavailableStore,
 ) {
     suspend fun home(): Outcome<HomeFeed> = tmdbCall {
         coroutineScope {
@@ -92,6 +94,11 @@ class CatalogService(
                 showId = showId,
                 season = season,
             ),
+        ).withUnavailable(
+            unavailable.unavailableEpisodes(
+                showId = showId,
+                season = season,
+            ),
         )
     }
 
@@ -121,6 +128,7 @@ class CatalogService(
                 tmdbId = tmdbId,
                 seasons = titleDetail.seasons,
             ),
+            unavailable = type == MediaType.MOVIE && unavailable.isMovieUnavailable(tmdbId),
             watched = when (type) {
                 MediaType.MOVIE -> progress.isMovieWatched(tmdbId)
                 MediaType.SHOW -> seasons.regular().let { regular ->
@@ -159,6 +167,9 @@ private const val POSTER_BASE_URL = "https://image.tmdb.org/t/p/w342"
 private const val BACKDROP_BASE_URL = "https://image.tmdb.org/t/p/w1280"
 private const val LOGO_BASE_URL = "https://image.tmdb.org/t/p/original" // logos are small files, and shown large
 private const val STILL_BASE_URL = "https://image.tmdb.org/t/p/w300"
+
+private fun List<EpisodeSummary>.withUnavailable(numbers: Set<Int>) =
+    map { it.copy(unavailable = it.number in numbers) }
 
 internal fun TmdbEpisode.toEpisodeSummary() = EpisodeSummary(
     season = seasonNumber,

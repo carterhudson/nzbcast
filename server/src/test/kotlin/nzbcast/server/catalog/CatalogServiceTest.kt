@@ -12,6 +12,7 @@ import nzbcast.shared.MediaType
 import nzbcast.shared.TitleSummary
 import nzbcast.server.library.LibraryDatabase
 import nzbcast.server.library.MyListStore
+import nzbcast.server.library.UnavailableStore
 import nzbcast.server.library.ProgressStore
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
@@ -29,6 +30,7 @@ class CatalogServiceTest {
             omdb = null,
             progress = ProgressStore(database),
             myList = MyListStore(database),
+            unavailable = UnavailableStore(database),
             tmdb = TmdbClient(
                 TmdbClient.httpClient(
                     readToken = "token",
