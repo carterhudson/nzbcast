@@ -1,10 +1,9 @@
 package nzbcast.server.remote
 
-import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receiveText
+import io.ktor.server.html.respondHtml
 import io.ktor.server.response.respond
-import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
@@ -23,10 +22,7 @@ private const val MAX_QUERY_LENGTH = 200
  */
 fun Route.remoteRoutes(queries: RemoteQueries) {
     get("/remote") {
-        call.respondText(
-            text = REMOTE_PAGE,
-            contentType = ContentType.Text.Html,
-        )
+        call.respondHtml { remotePage() }
     }
     post("/remote/query") {
         if (!call.isSameOrigin()) return@post call.respond(HttpStatusCode.Forbidden, "Cross-site request refused")
