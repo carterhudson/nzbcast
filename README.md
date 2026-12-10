@@ -52,17 +52,6 @@ Watch progress, My List and failed releases are kept in `~/.local/share/nzbcast/
 
 Keyboard works in place of a controller: arrows move, Enter selects, Escape or right click goes back.
 
-## Releases
-
-Pushing a version tag builds both apps and attaches them to a GitHub release:
-
-```bash
-git tag v0.1.0 && git push origin v0.1.0
-```
-
-The TV archive runs on both macOS (Apple silicon) and Linux x64. Start it with
-`java -cp 'lib/*' nzbcast.tv.MainKt`.
-
 ## Documentation
 
 The [wiki](docs/wiki/Home.md) covers the architecture, release selection, the player, the box and the decisions
