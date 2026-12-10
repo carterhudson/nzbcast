@@ -1,5 +1,8 @@
 package nzbcast.server
 
+import nzbcast.server.logs.LogBuffer
+import nzbcast.server.logs.captureOutput
+import nzbcast.server.logs.logRoutes
 import nzbcast.server.settings.settingsRoutes
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
@@ -42,13 +45,18 @@ import kotlinx.serialization.json.Json
 const val SERVER_PORT = 8700
 
 fun main() {
+    val settings = Settings.fromEnvironment()
+    val logs = LogBuffer(settings.libraryFile.resolveSibling("server.log"))
+    captureOutput(logs)
     embeddedServer(
         factory = CIO,
         port = SERVER_PORT,
     ) {
-        val settings = Settings.fromEnvironment()
         module(
-            dependencies = appModule(settings),
+            dependencies = module {
+                includes(appModule(settings))
+                single { logs }
+            },
             settings = settings,
         )
     }.start(wait = true)
@@ -140,6 +148,7 @@ fun Application.module(
         libraryRoutes()
         playbackRoutes()
         browserPlayRoutes()
+        getKoin().getOrNull<LogBuffer>()?.let { logRoutes(it) }
         // The browser app. It loads its files relative to its own address, so that address needs its last slash.
         get("/") { call.respondRedirect("/app/") }
         get("/app") { call.respondRedirect("/app/") }
