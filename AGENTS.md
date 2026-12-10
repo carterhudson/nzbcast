@@ -83,7 +83,7 @@ Kotlin 2.5, JVM toolchain 17. Versions live in `gradle/libs.versions.toml`.
 - `tv` depends on both the macOS arm64 and Linux x64 Skia runtimes, so one build runs on the Mac and on the box.
 - `deploy.sh` restarts WirePlumber only when its rules changed: a restart breaks a running Moonlight stream.
 - `deploy.sh` kills the TV app after copying jars, because it reads them lazily. The sway config's loop starts
-  the new build. The `pkill` pattern starts at `^java` so it spares that loop, and uses `[s]lothstream` so it does
+  the new build. The `pkill` pattern starts at `^java` so it spares that loop, and uses `[n]zbcast` so it does
   not match its own shell.
 - Secrets (`TMDB_READ_TOKEN`, indexer and Usenet credentials) live only in `server.env` on the box.
   Never commit them.

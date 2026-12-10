@@ -11,7 +11,8 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * Waits on the server for searches typed or dictated on the phone remote page and passes each to [onQuery].
- * The query already on the server when the app starts is old, so it is skipped.
+ * The query already on the server when the app starts is old, so it is skipped. A blank query is skipped too: a
+ * restarted server answers with an empty placeholder numbered past the last one seen.
  */
 @Composable
 fun RemoteQueryListener(
@@ -32,7 +33,7 @@ fun RemoteQueryListener(
                 continue
             } ?: continue
 
-            if (lastSeen != null) currentOnQuery(query.text)
+            if (lastSeen != null && query.text.isNotBlank()) currentOnQuery(query.text)
             lastSeen = query.number
         }
     }

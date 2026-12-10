@@ -37,4 +37,4 @@ rsync -a deploy/nzbcast-server.service "$HOST:.config/systemd/user/"
 ssh "$HOST" 'systemctl --user daemon-reload && systemctl --user enable -q nzbcast-server && systemctl --user restart nzbcast-server'
 # The TV app reads its jars lazily, so it must not keep running on the replaced ones. The sway config starts it
 # again with the new jars.
-ssh "$HOST" 'pkill -f "^java .*[s]lothstream.tv.MainKt" || true'
+ssh "$HOST" 'pkill -f "^java .*[n]zbcast.tv.MainKt" || true'
