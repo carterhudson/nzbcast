@@ -26,3 +26,9 @@ dependencies {
     testImplementation(libs.ktor.server.test.host)
     testImplementation(libs.ktor.client.mock)
 }
+
+// The browser app from :web goes into the server's resources under web/, which the server serves at /app.
+tasks.processResources {
+    dependsOn(":web:wasmJsBrowserDistribution")
+    from(rootProject.layout.projectDirectory.dir("web/build/dist/wasmJs/productionExecutable")) { into("web") }
+}

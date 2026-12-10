@@ -10,6 +10,7 @@ import io.ktor.server.plugins.contentnegotiation.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.server.routing.get
+import io.ktor.server.http.content.staticResources
 import org.koin.core.module.Module
 import nzbcast.server.remote.RemoteQueries
 import nzbcast.server.remote.remoteRoutes
@@ -128,5 +129,8 @@ fun Application.module(
         libraryRoutes()
         playbackRoutes()
         browserPlayRoutes()
+        // The browser app. It loads its files relative to its own address, so that address needs its last slash.
+        get("/app") { call.respondRedirect("/app/") }
+        staticResources("/app/", "web")
     }
 }

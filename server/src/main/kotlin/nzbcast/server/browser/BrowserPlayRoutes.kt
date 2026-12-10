@@ -1,5 +1,7 @@
 package nzbcast.server.browser
 
+import nzbcast.shared.PlayInfo
+
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall

@@ -1,4 +1,4 @@
-package nzbcast.server.browser
+package nzbcast.shared
 
 import kotlinx.serialization.Serializable
 

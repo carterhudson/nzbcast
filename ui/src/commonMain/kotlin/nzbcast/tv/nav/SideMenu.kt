@@ -52,7 +52,7 @@ val SIDE_MENU_WIDTH = 56.dp
 private val OPEN_WIDTH = 190.dp
 private const val MOTION_MILLIS = 220
 
-/** The menu's entries, top to bottom, as Up and Down step through them. */
+/** The menu's entries on the TV, top to bottom, as Up and Down step through them. */
 val MENU_SECTIONS: List<Screen> = listOf(Screen.Search, Screen.Home, Screen.Games, Screen.Settings)
 
 private class Section(
@@ -95,6 +95,8 @@ private val SETTINGS = Section(
  */
 @Composable
 fun SideMenu(
+    /** The entries this device shows, from [MENU_SECTIONS]. */
+    sections: List<Screen>,
     current: Screen,
     open: Boolean,
     highlighted: Screen,
@@ -138,7 +140,7 @@ fun SideMenu(
                 ),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            TOP_SECTIONS.forEach { section ->
+            TOP_SECTIONS.filter { it.screen in sections }.forEach { section ->
                 MenuItem(
                     section = section,
                     open = open,
@@ -237,6 +239,7 @@ private fun strokeIcon(pathData: String): ImageVector = ImageVector.Builder(
 private fun SideMenuOpenPreview() {
     AppTheme {
         SideMenu(
+            sections = MENU_SECTIONS,
             current = Screen.Home,
             open = true,
             highlighted = Screen.Games,

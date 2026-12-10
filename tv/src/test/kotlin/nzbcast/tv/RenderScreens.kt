@@ -10,6 +10,7 @@ import nzbcast.tv.settings.SettingsScreen
 import nzbcast.tv.settings.SettingsUiState
 import androidx.compose.runtime.Composable
 import nzbcast.tv.nav.Screen
+import nzbcast.tv.nav.MENU_SECTIONS
 import nzbcast.tv.nav.SideMenu
 import nzbcast.tv.nav.SIDE_MENU_WIDTH
 import androidx.compose.ui.Modifier
@@ -126,6 +127,7 @@ fun main(args: Array<String>) = runBlocking {
     ) {
         Box(modifier = Modifier.padding(start = SIDE_MENU_WIDTH)) { homeScreen() }
         SideMenu(
+            sections = MENU_SECTIONS,
             current = Screen.Home,
             open = true,
             highlighted = Screen.Games,

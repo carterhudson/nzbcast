@@ -14,6 +14,7 @@ decision in its Decision Log. Read it before changing a design, and add to its D
 |---|---|---|
 | `shared` | `@Serializable` models shared by server and TV (`nzbcast.shared`), multiplatform (JVM and wasm) | none |
 | `ui` | The screens, view models and navigation, multiplatform (JVM and wasm) so a browser can run them too | none |
+| `web` | The same app in a browser (WebAssembly); the server serves its build at `/app/` | `nzbcast.web.MainKt` |
 | `server` | Ktor CIO server on port 8700, Koin DI, Exposed + SQLite | `nzbcast.server.MainKt` |
 | `tv` | Compose Desktop (Material 3) TV app | `nzbcast.tv.MainKt` |
 
@@ -71,6 +72,14 @@ Settings pages), the pad's presses as a `Flow<PadButton>`, and `LocalQrCode`. Fo
 - `ui/`: theme, shared components (rows, focus ring, image loading, spinner). Colours come from the viewer's
   `Palette` (`ThemeStore`, `~/.config/nzbcast/tv.properties`) through `AppColors`' role names.
 
+### web (`web/src/wasmJsMain/kotlin/nzbcast/web`)
+
+`Main.kt` runs `ui`'s `App` against the server that served the page. The browser stands in for the box:
+`BrowserVideoPlayer` and `PlayerOverlay` play through the server's `/play` in a video element over the page,
+`LocalStorageStore` keeps settings, and the keyboard and the Gamepad API become button events. Compose reads keys
+from its canvas, so `pressEnter` focuses it before sending Enter. Games and Pairing are TV-only. Linking for wasm
+needs the compiler heap set in `gradle.properties`.
+
 ### deploy
 
 - `deploy/kiosk@.service`: runs sway on tty1 as user `kiosk`. `deploy/sway/config` makes every window fullscreen
@@ -90,6 +99,7 @@ Settings pages), the pad's presses as a `Flow<PadButton>`, and `LocalQrCode`. Fo
 ./gradlew :ui:jvmTest :tv:test          # TV tests (shared screens, then the box-only parts)
 ./gradlew :server:run                   # run the server locally; set the env vars from Settings.kt first
 ./gradlew :tv:run                       # run the TV app on the Mac; set NZBCAST_SERVER to point at a server
+./gradlew :web:wasmJsBrowserDistribution  # build the browser app; :server:installDist runs it and bundles the result
 ./gradlew :tv:renderScreens             # render screens with live data to tv/build/screens (design review)
 ./gradlew deploy [-Phost=user@host]     # build, then deploy.sh: rsync to the box (default kiosk@192.168.4.141), restart both apps
 ./deploy.sh [user@host]                 # the same without Gradle in front

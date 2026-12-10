@@ -31,12 +31,13 @@ class GamepadReader(
     val connected: StateFlow<Boolean> = mutableConnected.asStateFlow()
 
     /**
-     * Button presses from the pads and the keyboard: held directions repeat, and Cross (or Space) is either a tap or
-     * a hold.
+     * Button presses from the pads, the keyboard and right clicks: held directions repeat, and Cross (or Space) is a
+     * tap or a hold.
      */
     fun presses(): Flow<PadButton> = merge(
         buttonEvents(),
         keyboardButtonEvents(),
+        rightClickButtonEvents(),
     ).withGestures()
 
     private fun buttonEvents(): Flow<ButtonEvent> = channelFlow {

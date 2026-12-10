@@ -32,6 +32,7 @@ import nzbcast.shared.EpisodeSummary
 import nzbcast.shared.HomeFeed
 import nzbcast.shared.MediaType
 import nzbcast.shared.PlayRequest
+import nzbcast.shared.PlayInfo
 import nzbcast.shared.PlayResult
 import nzbcast.shared.PlayTarget
 import nzbcast.shared.TitleDetail
@@ -56,6 +57,16 @@ class ServerApi(
 
     /** False when the server is missing keys it needs, so Settings should open. */
     suspend fun isConfigured(): Boolean = http.get("/health").bodyAsText() == "ok"
+
+    /** A stream's length and how a browser seeks in it, for a browser that decodes [videoCodecs] and [audioCodecs]. */
+    suspend fun playInfo(
+        streamId: String,
+        videoCodecs: String,
+        audioCodecs: String,
+    ): PlayInfo = http.get("/play/$streamId/info") {
+        parameter("video", videoCodecs)
+        parameter("audio", audioCodecs)
+    }.body()
 
     private val http = HttpClient(engine) {
         expectSuccess = true
