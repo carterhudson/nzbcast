@@ -51,9 +51,9 @@ fun GamepadNavigation(
                 PadButton.CONFIRM -> pressEnter()
                 // A hold the screen does not use counts as a tap.
                 PadButton.CONFIRM_HELD -> if (!currentOnShortcut(button)) pressEnter()
-                PadButton.NORTH_HELD -> if (!currentOnShortcut(button)) currentOnShortcut(PadButton.NORTH)
+                PadButton.NORTH_HELD -> if (!currentOnShortcut(button)) { val _ = currentOnShortcut(PadButton.NORTH) }
                 PadButton.BACK -> currentOnBack()
-                PadButton.NORTH, PadButton.WEST -> currentOnShortcut(button)
+                PadButton.NORTH, PadButton.WEST -> { val _ = currentOnShortcut(button) }
             }
         }
     }

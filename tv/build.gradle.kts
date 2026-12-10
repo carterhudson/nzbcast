@@ -12,10 +12,10 @@ compose.desktop {
 
 dependencies {
     // Both native Skia runtimes: develop on the Mac, run on the Linux box from the same dist output.
-    implementation(compose.desktop.macos_arm64)
-    implementation(compose.desktop.linux_x64)
+    implementation(libs.compose.desktop.macos.arm64)
+    implementation(libs.compose.desktop.linux.x64)
     implementation(project(":shared"))
-    implementation(compose.material3)
+    implementation(libs.compose.material3)
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.cio)
     implementation(libs.ktor.client.content.negotiation)
@@ -29,7 +29,7 @@ dependencies {
 // Compose pulls jars from different groups under the same file name (org.jetbrains.compose.runtime and
 // androidx.compose.runtime both ship runtime-desktop-1.13.0.jar), which breaks the application plugin's
 // flat lib/. Prefix each jar with its group so every jar survives, and launch with `java -cp 'lib/*'`.
-val dist by tasks.registering(Sync::class) {
+val dist = tasks.register<Sync>("dist") {
     val runtimeArtifacts = configurations.runtimeClasspath.get().incoming.artifacts.resolvedArtifacts
     val groupByFile = runtimeArtifacts.map { artifacts ->
         artifacts.associate { artifact ->

@@ -20,12 +20,9 @@ object LibraryDatabase {
 
         // Adds tables and columns introduced since the file was created; never drops anything.
         transaction(database) {
-            SchemaUtils.createMissingTablesAndColumns(
-                MyListTable,
-                ProgressTable,
-                ContinueHiddenTable,
-                FailedReleaseTable,
-            )
+            val tables = arrayOf(MyListTable, ProgressTable, ContinueHiddenTable, FailedReleaseTable)
+            SchemaUtils.create(*tables)
+            SchemaUtils.addMissingColumnsStatements(*tables).forEach { exec(it) }
         }
         return database
     }

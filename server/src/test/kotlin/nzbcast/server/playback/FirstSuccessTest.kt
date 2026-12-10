@@ -1,5 +1,6 @@
 package nzbcast.server.playback
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
@@ -8,6 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
 
+@OptIn(ExperimentalCoroutinesApi::class) // currentTime
 class FirstSuccessTest {
     @Test
     fun deadReleasesAreTriedThreeAtATimeAndTheFirstReadyWins() = runTest {

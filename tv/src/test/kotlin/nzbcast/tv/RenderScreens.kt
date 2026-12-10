@@ -218,7 +218,7 @@ private fun render(
         focusManager?.moveFocus(direction)
         settle()
     }
-    file.writeBytes(frame.encodeToData(EncodedImageFormat.PNG)!!.bytes)
+    file.writeBytes(checkNotNull(frame.encodeToData(EncodedImageFormat.PNG)) { "PNG encoding failed" }.bytes)
     scene.close()
     println("Wrote ${file.path}")
 }

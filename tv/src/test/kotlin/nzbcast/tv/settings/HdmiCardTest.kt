@@ -2,6 +2,7 @@ package nzbcast.tv.settings
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 
 class HdmiCardTest {
     @Test
@@ -19,7 +20,7 @@ class HdmiCardTest {
               }}}
             ]
         """.trimIndent()
-        val card = parseHdmiCard(pwDump)!!
+        val card = assertNotNull(parseHdmiCard(pwDump))
         assertEquals(48, card.id)
         assertEquals("output:hdmi-surround", card.activeProfile)
         assertEquals(mapOf("output:hdmi-stereo" to 4, "output:hdmi-surround" to 13), card.profiles)

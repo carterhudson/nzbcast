@@ -81,9 +81,10 @@ internal fun renderTransition(
     }
 
     advanceTo(100)
-    navigator!!.goTo(Screen.Home)
+    val nav = checkNotNull(navigator) { "The first frame creates the navigator" }
+    nav.goTo(Screen.Home)
     advanceTo(1_500)
-    navigator!!.goTo(Screen.Detail(hero.summary))
+    nav.goTo(Screen.Detail(hero.summary))
     val start = time / 1_000_000L
     val frames = FRAME_TIMES.map { advanceTo(start + it) }
 
@@ -102,7 +103,7 @@ internal fun renderTransition(
             Rect.makeXYWH(left, top, cellWidth, cellHeight),
         )
     }
-    file.writeBytes(sheet.makeImageSnapshot().encodeToData(EncodedImageFormat.PNG)!!.bytes)
+    file.writeBytes(checkNotNull(sheet.makeImageSnapshot().encodeToData(EncodedImageFormat.PNG)) { "PNG encoding failed" }.bytes)
     scene.close()
     println("Wrote ${file.path}")
 }

@@ -5,6 +5,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -13,7 +14,7 @@ class RemoteQueriesTest {
     @Test
     fun waitsForTheNextQueryAndTimesOutWithoutOne() = runBlocking {
         val queries = RemoteQueries()
-        val start = queries.next(after = 0, wait = 1.seconds)!!
+        val start = assertNotNull(queries.next(after = 0, wait = 1.seconds))
 
         assertNull(queries.next(after = start.number, wait = 50.milliseconds))
 
