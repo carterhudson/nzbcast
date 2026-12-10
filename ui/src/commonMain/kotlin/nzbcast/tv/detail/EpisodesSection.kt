@@ -3,12 +3,6 @@ package nzbcast.tv.detail
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.AnimatedVisibility
 import nzbcast.tv.ui.LoadingIndicator
 import nzbcast.tv.ui.focusGrow
 import nzbcast.tv.ui.rememberImage
@@ -231,19 +225,12 @@ private fun EpisodeCard(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        // Only the focused episode says more, so the row stays a row of pictures.
-        val runtimeMinutes = episode.runtimeMinutes
-        AnimatedVisibility(
-            visible = focused && runtimeMinutes != null,
-            enter = fadeIn(tween(200)) + expandVertically(tween(200)),
-            exit = fadeOut(tween(150)) + shrinkVertically(tween(150)),
-        ) {
-            Text(
-                text = "$runtimeMinutes min",
-                style = MaterialTheme.typography.bodySmall,
-                color = AppColors.Muted,
-            )
-        }
+        // Blank when unknown, so every card is the same height.
+        Text(
+            text = episode.runtimeMinutes?.let { "$it min" }.orEmpty(),
+            style = MaterialTheme.typography.bodySmall,
+            color = AppColors.Muted,
+        )
         status?.let(::failureText)?.let {
             Text(
                 text = it,
