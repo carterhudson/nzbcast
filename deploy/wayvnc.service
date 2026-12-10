@@ -3,7 +3,8 @@ Description=VNC view of the kiosk screen, local only (reach it through an SSH tu
 
 [Service]
 # WAYLAND_DISPLAY comes from the sway config, which imports it and restarts this unit.
-ExecStart=/usr/bin/wayvnc 127.0.0.1 5900
+# --render-cursor draws the pointer into the picture, so a remote viewer sees where it is.
+ExecStart=/usr/bin/wayvnc --render-cursor 127.0.0.1 5900
 # Kiosk restarts take the Wayland socket away; keep retrying until sway restarts this unit.
 Restart=always
 RestartSec=5
