@@ -26,7 +26,7 @@ fun DetailRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     val openSources: () -> Unit = {
-        viewModel.sourcesTarget()?.let { (target, label) ->
+        viewModel.sourcesTarget()?.let { [target, label] ->
             navigator.goTo(
                 Screen.Sources(
                     title = screen.title,

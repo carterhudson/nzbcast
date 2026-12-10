@@ -177,4 +177,4 @@ private fun osdOptions(palette: Palette, hasNextEpisode: Boolean): String = list
     "accent" to palette.accent.rgbHex(),
     "text" to palette.text.rgbHex(),
     "muted" to palette.muted.rgbHex(),
-).joinToString(",") { (key, value) -> "nzbcast_osd-$key=$value" }
+).joinToString(",") { [key, value] -> "nzbcast_osd-$key=$value" }

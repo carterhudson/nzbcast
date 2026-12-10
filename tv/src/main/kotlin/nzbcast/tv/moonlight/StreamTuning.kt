@@ -20,7 +20,7 @@ private const val CLEAN_PERCENT = 0.5
 
 /** The quality to start from on a [screenHeight] TV: its own resolution at 60 fps, three quarters of the cap. */
 fun startingQuality(screenHeight: Int): StreamQuality {
-    val (height, cap) = LADDER.lastOrNull { it.first <= screenHeight } ?: LADDER.first()
+    val [height, cap] = LADDER.lastOrNull { it.first <= screenHeight } ?: LADDER.first()
     return quality(height = height, fps = 60, bitrateKbps = cap * 3 / 4)
 }
 
@@ -41,7 +41,7 @@ fun tune(
     // Decoding at most of a frame's time leaves no room: the picture falls behind or drops.
     if (stats.averageDecodeMillis > frameMillis * 0.8) {
         if (step == 0) return current.copy(fps = 30)
-        val (height, lowerCap) = LADDER[step - 1]
+        val [height, lowerCap] = LADDER[step - 1]
         return quality(height = height, fps = current.fps, bitrateKbps = minOf(current.bitrateKbps, lowerCap))
     }
     if (stats.lossPercent > LOSSY_PERCENT) {

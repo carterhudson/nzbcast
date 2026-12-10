@@ -102,7 +102,7 @@ internal fun writeEnvironment(
         } else {
             line
         }
-    } + values.filterKeys { it !in written }.map { (name, value) -> "$name=$value" }
+    } + values.filterKeys { it !in written }.map { [name, value] -> "$name=$value" }
     if (!file.exists()) {
         Files.createDirectories(file.parent)
         Files.createFile(file, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")))
@@ -171,7 +171,7 @@ private fun page(
             )
         } else if (field.choices.isNotEmpty()) {
             append("""<select id="${field.name}" name="${field.name}">""")
-            for ((choice, choiceLabel) in field.choices) {
+            for ([choice, choiceLabel] in field.choices) {
                 val selected = if (choice == value) " selected" else ""
                 append("""<option value="$choice"$selected>$choiceLabel</option>""")
             }

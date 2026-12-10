@@ -79,7 +79,7 @@ class PlaybackService(
             onUnavailable = { _, reason -> lastReason = reason },
             attempt = ::attempt,
         )
-        return playing?.let { (source, streamUrl) ->
+        return playing?.let { [source, streamUrl] ->
             PlayResult.Started(
                 streamUrl = streamUrl,
                 source = source,
@@ -151,7 +151,7 @@ internal suspend fun <T, R> firstSuccess(
     var best: Pair<IndexedValue<T>, R>? = null
     fun bestIndex() = best?.first?.index ?: Int.MAX_VALUE
     suspend fun takeResult() {
-        val (candidate, outcome) = finished.receive()
+        val [candidate, outcome] = finished.receive()
         running -= candidate.index
         when (outcome) {
             is Outcome.Ok -> if (candidate.index < bestIndex()) best = candidate to outcome.value
@@ -166,7 +166,7 @@ internal suspend fun <T, R> firstSuccess(
         while (running.any { it < bestIndex() }) takeResult()
     }
     coroutineContext.cancelChildren()
-    best?.let { (candidate, value) -> candidate.value to value }
+    best?.let { [candidate, value] -> candidate.value to value }
 }
 
 private fun DeadReason.description(): String = when (this) {

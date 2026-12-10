@@ -75,7 +75,7 @@ class HomeViewModel(
 
     /** Holding Triangle on a Continue watching poster removes it from the row until it is played again. */
     fun onRemoveFromContinueWatchingPressed() {
-        val (rowLabel, title) = focused ?: return
+        val [rowLabel, title] = focused ?: return
         if (rowLabel != HomeRow.CONTINUE_WATCHING) return
         mutableState.update { current ->
             val loaded = current as? HomeUiState.Loaded ?: return@update current

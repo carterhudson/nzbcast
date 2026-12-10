@@ -161,7 +161,7 @@ fun main(args: Array<String>) = runBlocking {
         listOf(
             "" to emptyList(),
             "-scrolled" to List(3) { FocusDirection.Down },
-        ).forEach { (suffix, moves) ->
+        ).forEach { [suffix, moves] ->
             render(
                 moves = moves,
                 file = File(outputDirectory, "detail-${title.type.name.lowercase()}$suffix.png"),

@@ -24,7 +24,7 @@ private const val WATCHED_FRACTION = 0.9
 /** Watch progress: resume points, watched marks and Continue watching. */
 class ProgressStore(private val database: Database) {
     suspend fun record(report: ProgressReport) = database.query {
-        val (season, episode) = report.target.seasonAndEpisode()
+        val [season, episode] = report.target.seasonAndEpisode()
         ProgressTable.upsert {
             it[type] = report.title.type.name
             it[tmdbId] = report.title.tmdbId
@@ -44,7 +44,7 @@ class ProgressStore(private val database: Database) {
 
     /** Marking watched records a finished play now, so Continue moves past it; unmarking forgets the item. */
     suspend fun setWatched(change: WatchedChange) = database.query {
-        val (season, episode) = change.target.seasonAndEpisode()
+        val [season, episode] = change.target.seasonAndEpisode()
         if (!change.watched) {
             ProgressTable.deleteWhere {
                 (ProgressTable.type eq change.title.type.name) and
@@ -91,7 +91,7 @@ class ProgressStore(private val database: Database) {
         }
         val now = System.currentTimeMillis()
         val episodes = seasons.sortedBy { it.number }.flatMap { season -> (1..season.episodeCount).map { season.number to it } }
-        ProgressTable.batchUpsert(episodes.withIndex()) { (index, episode) ->
+        ProgressTable.batchUpsert(episodes.withIndex()) { [index, episode] ->
             this[ProgressTable.type] = title.type.name
             this[ProgressTable.tmdbId] = title.tmdbId
             this[ProgressTable.season] = episode.first

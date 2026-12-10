@@ -11,7 +11,7 @@ class TrackPreferences(
 ) {
     fun get(titleKey: String): TrackChoice? {
         val saved = preferences.get(titleKey, null) ?: return null
-        val (audio, subtitle) = saved.split('|', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+        val [audio, subtitle] = saved.split('|', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
         return TrackChoice(
             audioLanguage = audio.ifEmpty { null },
             subtitleLanguage = subtitle.ifEmpty { null },

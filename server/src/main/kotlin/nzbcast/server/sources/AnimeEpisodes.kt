@@ -29,7 +29,7 @@ internal fun namesEpisode(
     if (EPISODE_RANGE.containsMatchIn(title)) return false
 
     val seasonal = SEASON_EPISODE.findAll(title).any { match ->
-        val (releaseSeason, releaseEpisode) = match.destructured
+        val [releaseSeason, releaseEpisode] = match.destructured
         val number = releaseEpisode.toInt()
         number == absolute || (releaseSeason.toInt() == season && number == episode)
     }

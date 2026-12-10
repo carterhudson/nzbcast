@@ -80,8 +80,8 @@ class SourceService(
      */
     private suspend fun cachedSearch(target: PlayTarget): List<NewznabItem>? {
         searchCache[target]
-            ?.takeIf { (searchedAt, _) -> Duration.between(searchedAt, Instant.now()) < SEARCH_CACHE_TTL }
-            ?.let { (_, items) -> return items }
+            ?.takeIf { [searchedAt, _] -> Duration.between(searchedAt, Instant.now()) < SEARCH_CACHE_TTL }
+            ?.let { [_, items] -> return items }
         val items = search(target) ?: return null
         searchCache[target] = Instant.now() to items
         return items

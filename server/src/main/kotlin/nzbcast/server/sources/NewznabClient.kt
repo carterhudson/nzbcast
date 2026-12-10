@@ -70,7 +70,7 @@ class NewznabClient(
 
     private suspend fun search(vararg params: Pair<String, String>): List<NewznabItem> {
         val xml = http.get(baseUrl) {
-            params.forEach { (name, value) -> parameter(name, value) }
+            params.forEach { [name, value] -> parameter(name, value) }
             parameter("limit", "100")
             parameter("apikey", apiKey)
         }.bodyAsText()

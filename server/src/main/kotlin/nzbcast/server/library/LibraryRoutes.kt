@@ -25,7 +25,7 @@ fun Route.libraryRoutes() {
     }
 
     delete("/my-list/{type}/{tmdbId}") {
-        val (type, tmdbId) = call.titleParameters()
+        val [type, tmdbId] = call.titleParameters()
             ?: return@delete call.respond(HttpStatusCode.BadRequest, "Invalid title")
         myList.remove(
             type = type,
@@ -40,7 +40,7 @@ fun Route.libraryRoutes() {
     }
 
     delete("/continue-watching/{type}/{tmdbId}") {
-        val (type, tmdbId) = call.titleParameters()
+        val [type, tmdbId] = call.titleParameters()
             ?: return@delete call.respond(HttpStatusCode.BadRequest, "Invalid title")
         progress.hideFromContinueWatching(
             type = type,
