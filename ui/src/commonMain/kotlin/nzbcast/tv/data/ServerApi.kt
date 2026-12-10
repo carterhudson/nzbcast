@@ -85,6 +85,10 @@ class ServerApi(
     /** The server's log lines after [after]; every line it keeps when it has restarted since. */
     suspend fun logs(after: Long): List<LogLine> = http.get("/logs") { parameter("after", after) }.body()
 
+    suspend fun clearLogs() {
+        http.delete("/logs")
+    }
+
     /** The next search from the phone remote numbered past [after], or null if none came while the server waited. */
     suspend fun nextRemoteQuery(after: Long): RemoteQuery? {
         val response = http.get("/remote/query") {

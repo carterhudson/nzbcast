@@ -54,6 +54,17 @@ class LogBuffer(
     }
 
     /**
+     * Forgets every line, in memory and on disk. Numbering goes on, so a viewer asking after its last line gets only
+     * new ones.
+     */
+    @Synchronized
+    fun clear() {
+        lines.clear()
+        Files.deleteIfExists(file)
+        Files.deleteIfExists(rolled())
+    }
+
+    /**
      * The lines after [seq]. A [seq] past the newest line comes from before a restart, which numbers lines from zero
      * again, so it gets every line.
      */

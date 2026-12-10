@@ -26,5 +26,6 @@ fun LogsRoute(
     LogsScreen(
         modifier = modifier,
         state = state,
+        onClearClicked = viewModel::onClearClicked,
     )
 }

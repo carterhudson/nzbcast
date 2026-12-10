@@ -45,12 +45,22 @@ import nzbcast.tv.ui.TvButton
 fun LogsScreen(
     modifier: Modifier,
     state: LogsUiState,
+    onClearClicked: () -> Unit,
 ) {
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        ExportLog(url = state.exportUrl)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ExportLog(url = state.exportUrl)
+            TvButton(
+                text = "Clear the log",
+                onClick = onClearClicked,
+            )
+        }
         if (state.unreachable) {
             Text(
                 text = "The server is not answering. These are the lines from before.",
@@ -167,6 +177,7 @@ private fun LogsScreenPreview() {
     AppTheme {
         LogsScreen(
             modifier = Modifier,
+            onClearClicked = {},
             state = LogsUiState(
                 exportUrl = "http://nzbcast.local/logs.txt",
                 lines = listOf(

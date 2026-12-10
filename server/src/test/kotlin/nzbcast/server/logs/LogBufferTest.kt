@@ -55,4 +55,15 @@ class LogBufferTest {
             actual = logs.after(-1).single().text,
         )
     }
+
+    @Test
+    fun `clearing forgets every line, also after a restart, and numbering goes on`() {
+        val file = createTempDirectory().resolve("server.log")
+        val logs = LogBuffer(file = file, clock = noon)
+        repeat(3) { logs.add("old $it") }
+        logs.clear()
+        logs.add("new")
+        assertEquals(listOf("new"), logs.after(2).map { it.text })
+        assertEquals(listOf("new"), LogBuffer(file = file, clock = noon).after(-1).map { it.text })
+    }
 }

@@ -15,7 +15,7 @@ import kotlin.time.Duration.Companion.seconds
 /** Follows the server's log while the Logs page is open: [scope] ends when it closes. */
 class LogsViewModel(
     private val api: ServerApi,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
 ) {
     private val mutableState = MutableStateFlow(LogsUiState(exportUrl = api.logsExportUrl))
     val state: StateFlow<LogsUiState> = mutableState.asStateFlow()
@@ -26,6 +26,20 @@ class LogsViewModel(
                 refresh()
                 delay(POLL_INTERVAL)
             }
+        }
+    }
+
+    fun onClearClicked() {
+        scope.launch {
+            try {
+                api.clearLogs()
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (_: Exception) {
+                mutableState.update { it.copy(unreachable = true) }
+                return@launch
+            }
+            mutableState.update { it.copy(lines = emptyList()) }
         }
     }
 
