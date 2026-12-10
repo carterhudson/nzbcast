@@ -3,6 +3,7 @@ package nzbcast.server
 import nzbcast.server.logs.LogBuffer
 import nzbcast.server.logs.captureOutput
 import nzbcast.server.logs.logRoutes
+import nzbcast.server.logs.reportFailures
 import nzbcast.server.settings.settingsRoutes
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
@@ -45,6 +46,9 @@ import kotlinx.serialization.json.Json
 const val SERVER_PORT = 8700
 
 fun main() {
+    // Ktor and Exposed write to SLF4J, which has no backend here; failed requests reach the log through
+    // StatusPages instead. This hides SLF4J's warning that it drops everything.
+    System.setProperty("slf4j.internal.verbosity", "ERROR")
     val settings = Settings.fromEnvironment()
     val logs = LogBuffer(settings.libraryFile.resolveSibling("server.log"))
     captureOutput(logs)
@@ -136,6 +140,7 @@ fun Application.module(
 ) {
     install(Koin) { modules(dependencies) }
     install(ContentNegotiation) { json() }
+    reportFailures()
     routing {
         // "unconfigured" sends the TV to its Settings screen on start.
         get("/health") { call.respondText(if (settings.missing.isEmpty()) "ok" else "unconfigured") }
