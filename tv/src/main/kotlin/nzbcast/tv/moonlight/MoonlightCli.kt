@@ -7,6 +7,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import org.jetbrains.skia.Image
 import java.io.File
+import java.util.concurrent.TimeUnit
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /** Asks Moonlight's command line which PC it is paired with and what that PC offers. */
 class MoonlightCli(
@@ -21,23 +24,40 @@ class MoonlightCli(
         runCatching { Image.makeFromEncoded(File(path).readBytes()).toComposeImageBitmap() }.getOrNull()
     }
 
-    /** The apps [host] offers, hidden ones left out; null when the PC cannot be reached. */
+    /** The apps [host] offers, hidden ones left out; null when the PC cannot be reached or Moonlight hangs. */
     suspend fun apps(host: String): List<GameApp>? = runInterruptible(ioDispatcher) {
-        val process = ProcessBuilder(
-            "flatpak",
-            "run",
-            "com.moonlight_stream.Moonlight",
-            "list",
-            host,
-            "--csv",
-        ).redirectError(ProcessBuilder.Redirect.DISCARD).start()
-        val output = process.inputStream.bufferedReader().readText()
-        if (process.waitFor() != 0) return@runInterruptible null
+        val output = runWithTimeout(
+            command = listOf("flatpak", "run", "com.moonlight_stream.Moonlight", "list", host, "--csv"),
+            timeout = LIST_TIMEOUT,
+        ) ?: return@runInterruptible null
         parseApps(
             host = host,
             csv = output,
         )
     }
+}
+
+/** Longer than a reachable PC takes to answer. `moonlight list` can hang for good, as after the TV wakes. */
+private val LIST_TIMEOUT = 15.seconds
+
+/**
+ * Runs [command] and returns its output; null when it fails or runs past [timeout]. A command that runs over is
+ * killed with all its descendants: `flatpak run` leaves its sandbox and the app running when only it is killed.
+ */
+internal fun runWithTimeout(
+    command: List<String>,
+    timeout: Duration,
+): String? {
+    val process = ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+    // ponytail: reads output only after exit, so output past the pipe buffer (64 KiB on Linux) would stall until the
+    // timeout; app lists are a few KiB.
+    if (!process.waitFor(timeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)) {
+        process.descendants().forEach { it.destroyForcibly() }
+        process.destroyForcibly()
+        return null
+    }
+    if (process.exitValue() != 0) return null
+    return process.inputStream.bufferedReader().readText()
 }
 
 private val FIELD = Regex("""\s*(?:"([^"]*)"|([^,]*))\s*(?:,|$)""")

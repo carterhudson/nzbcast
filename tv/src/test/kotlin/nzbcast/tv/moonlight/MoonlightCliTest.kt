@@ -1,9 +1,13 @@
 package nzbcast.tv.moonlight
 
 import java.io.File
+import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 class MoonlightCliTest {
     @Test
@@ -39,5 +43,36 @@ class MoonlightCliTest {
         }
 
         assertEquals("DESKTOP-5U83FLN", MoonlightSettings(file).hostName())
+    }
+
+    @Test
+    fun aCommandThatAnswersGivesItsOutput() {
+        assertEquals(
+            expected = "apps\n",
+            actual = runWithTimeout(
+                command = listOf("echo", "apps"),
+                timeout = 5.seconds,
+            ),
+        )
+        assertNull(
+            runWithTimeout(
+                command = listOf("false"),
+                timeout = 5.seconds,
+            ),
+        )
+    }
+
+    @Test
+    fun aHungCommandIsKilledWithItsChildren() {
+        val childPidFile = File.createTempFile("child", ".pid").apply { deleteOnExit() }
+        val output = runWithTimeout(
+            command = listOf("sh", "-c", "sleep 30 & echo $! > ${childPidFile.path}; wait"),
+            timeout = 500.milliseconds,
+        )
+        assertNull(output)
+        val child = ProcessHandle.of(childPidFile.readText().trim().toLong())
+        // Killed children exit at once; a surviving one would still be sleeping after a second.
+        child.ifPresent { runCatching { it.onExit().get(1, TimeUnit.SECONDS) } }
+        assertFalse(child.map { it.isAlive }.orElse(false))
     }
 }
