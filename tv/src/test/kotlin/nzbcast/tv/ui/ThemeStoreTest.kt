@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 
 class ThemeStoreTest {
     @Test
-    fun keepsTheChosenThemeAcrossRestarts() {
+    fun `keeps the chosen theme across restarts`() {
         val file = File.createTempFile("theme", ".properties").apply { delete(); deleteOnExit() }
 
         assertEquals(Palette.Canopy, ThemeStore(PropertiesFileStore(file)).palette.value)
@@ -17,14 +17,14 @@ class ThemeStoreTest {
     }
 
     @Test
-    fun unknownThemeFallsBackToCanopy() {
+    fun `unknown theme falls back to Canopy`() {
         val file = File.createTempFile("theme", ".properties").apply { writeText("theme=Neon\n"); deleteOnExit() }
 
         assertEquals(Palette.Canopy, ThemeStore(PropertiesFileStore(file)).palette.value)
     }
 
     @Test
-    fun coloursGoToMpvAsRgbHex() {
+    fun `colours go to mpv as RGB hex`() {
         assertEquals("E0B45E", Palette.Canopy.accent.rgbHex())
     }
 }

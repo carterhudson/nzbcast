@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 
 class DeviceParsingTest {
     @Test
-    fun readsAddressAndNameAndSkipsEvents() {
+    fun `reads address and name and skips events`() {
         val output = """
             [CHG] Device 65:18:56:5E:75:80 RSSI is nil
             Device 58:10:31:5A:6B:64 DualSense Edge Wireless Controller

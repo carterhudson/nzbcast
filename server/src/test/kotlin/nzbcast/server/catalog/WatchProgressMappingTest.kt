@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 
 class WatchProgressMappingTest {
     @Test
-    fun episodePartWayThrough() {
+    fun `episode part way through`() {
         val resume = ResumePoint(
             target = PlayTarget.Episode(tmdbId = 1, season = 1, episode = 2),
             positionSeconds = 1080.0,
@@ -22,7 +22,7 @@ class WatchProgressMappingTest {
     }
 
     @Test
-    fun nextEpisodeNotStartedHasNoTimeLeft() {
+    fun `next episode not started has no time left`() {
         val resume = ResumePoint(
             target = PlayTarget.Episode(tmdbId = 1, season = 2, episode = 1),
             positionSeconds = 0.0,
@@ -32,7 +32,7 @@ class WatchProgressMappingTest {
     }
 
     @Test
-    fun movieHasNoEpisodeLabel() {
+    fun `movie has no episode label`() {
         val resume = ResumePoint(
             target = PlayTarget.Movie(tmdbId = 7),
             positionSeconds = 600.0,

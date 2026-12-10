@@ -15,7 +15,7 @@ class GamepadDecodingTest {
     private val pad = Gamepad(id = "event0", name = "DualSense")
 
     @Test
-    fun faceButtonsAndDpadMapToPresses() {
+    fun `face buttons and D-pad map to presses`() {
         assertEquals(
             expected = ButtonEvent.Down(PadButton.CONFIRM),
             actual = GamepadEvent.Pressed(gamepad = pad, button = Button.SOUTH).toButtonEvent(),
@@ -31,13 +31,13 @@ class GamepadDecodingTest {
     }
 
     @Test
-    fun unusedButtonsAreIgnored() {
+    fun `unused buttons are ignored`() {
         assertNull(GamepadEvent.Pressed(gamepad = pad, button = Button.LEFT_SHOULDER).toButtonEvent())
         assertNull(GamepadEvent.Released(gamepad = pad, button = Button.LEFT_SHOULDER).toButtonEvent())
     }
 
     @Test
-    fun heldDirectionRepeatsUntilReleased() = runTest {
+    fun `held direction repeats until released`() = runTest {
         val events = flow {
             emit(ButtonEvent.Down(PadButton.RIGHT))
             delay(1_000) // 400 ms initial delay, then repeats at 400, 510, 620, 730, 840, 950
@@ -51,7 +51,7 @@ class GamepadDecodingTest {
     }
 
     @Test
-    fun crossTapConfirmsOnRelease() = runTest {
+    fun `cross tap confirms on release`() = runTest {
         val events = flow {
             emit(ButtonEvent.Down(PadButton.CONFIRM))
             delay(100)
@@ -65,7 +65,7 @@ class GamepadDecodingTest {
     }
 
     @Test
-    fun crossHoldGivesOneHeldPressAndNoTap() = runTest {
+    fun `cross hold gives one held press and no tap`() = runTest {
         val events = flow {
             emit(ButtonEvent.Down(PadButton.CONFIRM))
             delay(1_000)
@@ -78,7 +78,7 @@ class GamepadDecodingTest {
     }
 
     @Test
-    fun triangleTapsOnReleaseAndHoldsLikeCross() = runTest {
+    fun `triangle taps on release and holds like cross`() = runTest {
         val events = flow {
             emit(ButtonEvent.Down(PadButton.NORTH))
             delay(100)

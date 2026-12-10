@@ -12,7 +12,7 @@ import kotlin.time.Duration.Companion.seconds
 @OptIn(ExperimentalCoroutinesApi::class) // currentTime
 class FirstSuccessTest {
     @Test
-    fun deadReleasesAreTriedThreeAtATimeAndTheFirstReadyWins() = runTest {
+    fun `dead releases are tried three at a time and the first ready wins`() = runTest {
         // a, b, c, d and g die after 5 s; e is ready after 10 s; f would be ready later but is cancelled.
         val readyAfter = mapOf("e" to 10_000L, "f" to 20_000L)
         val started = mutableListOf<String>()
@@ -37,14 +37,14 @@ class FirstSuccessTest {
     }
 
     @Test
-    fun aBetterReleaseReadyWithinTheGraceWins() = runTest {
+    fun `a better release ready within the grace wins`() = runTest {
         val winner = raceTwo(bestReadyAfter = 12_000)
         assertEquals("best" to "stream-best", winner)
         assertEquals(12_000, currentTime)
     }
 
     @Test
-    fun aBetterReleaseTooSlowForTheGraceLoses() = runTest {
+    fun `a better release too slow for the grace loses`() = runTest {
         val winner = raceTwo(bestReadyAfter = 30_000)
         assertEquals("second" to "stream-second", winner)
         assertEquals(15_000, currentTime) // second was ready at 5 s, plus 10 s of grace

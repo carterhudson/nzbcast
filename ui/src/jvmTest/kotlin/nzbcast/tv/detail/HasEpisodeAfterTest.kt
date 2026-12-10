@@ -39,13 +39,13 @@ class HasEpisodeAfterTest {
     private fun episode(season: Int, number: Int) = PlayTarget.Episode(tmdbId = 1, season = season, episode = number)
 
     @Test
-    fun nextInSeasonOrLaterSeason() {
+    fun `next in season or later season`() {
         assertTrue(show.hasEpisodeAfter(episode(1, 3)))
         assertTrue(show.hasEpisodeAfter(episode(1, 10)))
     }
 
     @Test
-    fun lastAiredEpisodeHasNone() {
+    fun `last aired episode has none`() {
         assertFalse(show.hasEpisodeAfter(episode(2, 8)))
     }
 }

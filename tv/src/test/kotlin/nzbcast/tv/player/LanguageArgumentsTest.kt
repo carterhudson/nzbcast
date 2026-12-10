@@ -11,7 +11,7 @@ class LanguageArgumentsTest {
     )
 
     @Test
-    fun defaultsWithoutASavedChoice() {
+    fun `defaults without a saved choice`() {
         assertEquals(listOf("--alang=en,eng"), languageArguments(anime = false, languages = english, saved = null))
         assertEquals(
             listOf("--alang=ja,jpn,en,eng", "--slang=en,eng"),
@@ -20,7 +20,7 @@ class LanguageArgumentsTest {
     }
 
     @Test
-    fun subtitlesAlwaysAndInTheirOwnLanguage() {
+    fun `subtitles always and in their own language`() {
         val spanishSubtitles = english.copy(subtitleCodes = listOf("es", "spa"), subtitlesAlways = true)
         assertEquals(
             listOf("--alang=en,eng", "--slang=es,spa"),
@@ -29,7 +29,7 @@ class LanguageArgumentsTest {
     }
 
     @Test
-    fun savedChoiceComesFirstAndCanTurnSubtitlesOnOrOff() {
+    fun `saved choice comes first and can turn subtitles on or off`() {
         assertEquals(
             listOf("--alang=eng,en", "--slang=spa"),
             languageArguments(

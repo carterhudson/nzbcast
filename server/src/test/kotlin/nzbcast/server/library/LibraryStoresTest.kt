@@ -44,7 +44,7 @@ class LibraryStoresTest {
     )
 
     @Test
-    fun replayingAnEarlierEpisodeKeepsTheShowAtTheFurthestWatched() = runTest {
+    fun `replaying an earlier episode keeps the show at the furthest watched`() = runTest {
         watch(season = 2, episode = 3, positionSeconds = 1_000.0)
         watch(season = 2, episode = 4, positionSeconds = 1_000.0)
         watch(season = 2, episode = 3, positionSeconds = 1_000.0) // played again, to the end
@@ -57,7 +57,7 @@ class LibraryStoresTest {
     }
 
     @Test
-    fun episodeInProgressAfterTheFurthestWatchedResumes() = runTest {
+    fun `episode in progress after the furthest watched resumes`() = runTest {
         watch(season = 2, episode = 4, positionSeconds = 1_000.0)
         watch(season = 2, episode = 5, positionSeconds = 400.0)
 
@@ -68,7 +68,7 @@ class LibraryStoresTest {
     }
 
     @Test
-    fun partlyWatchedEpisodeResumesFromItsPositionOnItsRelease() = runTest {
+    fun `partly watched episode resumes from its position on its release`() = runTest {
         watch(season = 1, episode = 1, positionSeconds = 300.0)
 
         assertEquals(
@@ -87,7 +87,7 @@ class LibraryStoresTest {
     }
 
     @Test
-    fun finishedSeasonFinaleResumesAtNextSeason() = runTest {
+    fun `finished season finale resumes at next season`() = runTest {
         watch(season = 1, episode = 2, positionSeconds = 950.0)
 
         assertEquals(
@@ -97,14 +97,14 @@ class LibraryStoresTest {
     }
 
     @Test
-    fun finishedLastEpisodeHasNothingToResume() = runTest {
+    fun `finished last episode has nothing to resume`() = runTest {
         watch(season = 2, episode = 10, positionSeconds = 990.0)
 
         assertNull(library.resumePoint(MediaType.SHOW, 7, seasons))
     }
 
     @Test
-    fun myListAddsAndRemoves() = runTest {
+    fun `My List adds and removes`() = runTest {
         myList.add(show)
         assertEquals(listOf(show), myList.all())
 
@@ -113,7 +113,7 @@ class LibraryStoresTest {
     }
 
     @Test
-    fun markingAnEpisodeWatchedMovesContinueOnAndUnmarkingForgetsIt() = runTest {
+    fun `marking an episode watched moves continue on and unmarking forgets it`() = runTest {
         val episode = PlayTarget.Episode(tmdbId = 7, season = 1, episode = 1)
         library.setWatched(WatchedChange(title = show, target = episode, watched = true))
 
@@ -128,7 +128,7 @@ class LibraryStoresTest {
     }
 
     @Test
-    fun markingTheSeriesWatchedLeavesNothingToResumeAndHidesIt() = runTest {
+    fun `marking the series watched leaves nothing to resume and hides it`() = runTest {
         watch(season = 1, episode = 1, positionSeconds = 300.0)
         library.setSeasonsWatched(title = show, seasons = seasons, watched = true)
 
@@ -138,7 +138,7 @@ class LibraryStoresTest {
     }
 
     @Test
-    fun removedTitleReturnsToContinueWatchingWhenPlayedAgain() = runTest {
+    fun `removed title returns to Continue watching when played again`() = runTest {
         watch(season = 1, episode = 1, positionSeconds = 300.0)
         library.hideFromContinueWatching(MediaType.SHOW, 7)
         assertEquals(emptyList(), library.continueWatching())
@@ -149,7 +149,7 @@ class LibraryStoresTest {
     }
 
     @Test
-    fun failedReleasesSurviveReopening() = runTest {
+    fun `failed releases survive reopening`() = runTest {
         val file = createTempDirectory().resolve("library.db")
         FailedReleaseStore(LibraryDatabase.open(file)).markFailed("dead-release")
 
@@ -160,7 +160,7 @@ class LibraryStoresTest {
     }
 
     @Test
-    fun failuresFromBeforeASettingsChangeGetAnotherTry() = runTest {
+    fun `failures from before a settings change get another try`() = runTest {
         val file = createTempDirectory().resolve("library.db")
         FailedReleaseStore(LibraryDatabase.open(file)).markFailed("dead-release")
         Thread.sleep(5)

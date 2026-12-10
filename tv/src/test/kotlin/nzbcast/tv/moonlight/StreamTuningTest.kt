@@ -14,24 +14,24 @@ class StreamTuningTest {
     )
 
     @Test
-    fun startsAtTheScreensResolution() {
+    fun `starts at the screen's resolution`() {
         assertEquals(fourK, startingQuality(screenHeight = 2160))
         assertEquals(1080, startingQuality(screenHeight = 1080).height)
     }
 
     @Test
-    fun networkLossLowersBitrate() {
+    fun `network loss lowers bitrate`() {
         assertEquals(45_000, tune(fourK, stats(loss = 5.0), screenHeight = 2160).bitrateKbps)
     }
 
     @Test
-    fun slowDecodingStepsResolutionDown() {
+    fun `slow decoding steps resolution down`() {
         val next = tune(fourK, stats(decode = 15.0), screenHeight = 2160)
         assertEquals(StreamQuality(width = 2560, height = 1440, fps = 60, bitrateKbps = 50_000), next)
     }
 
     @Test
-    fun cleanSessionRaisesBitrateThenResolution() {
+    fun `clean session raises bitrate then resolution`() {
         assertEquals(66_000, tune(fourK, stats(), screenHeight = 2160).bitrateKbps)
         val atCap = StreamQuality(width = 1920, height = 1080, fps = 60, bitrateKbps = 30_000)
         assertEquals(1440, tune(atCap, stats(), screenHeight = 2160).height)
@@ -40,7 +40,7 @@ class StreamTuningTest {
     }
 
     @Test
-    fun readsTheLastSessionFromTheLog() {
+    fun `reads the last session from the log`() {
         val log = """
             Global video stats
             Incoming frame rate from network: 59.94 FPS

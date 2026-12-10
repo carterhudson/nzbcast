@@ -20,7 +20,7 @@ class SourceParsingTest {
     )
 
     @Test
-    fun rankingPrefers1080pThenNewestAndDropsDiscsAndPutsFailuresLast() {
+    fun `ranking prefers 1080p then newest and drops discs and puts failures last`() {
         val ranked = rankSources(
             items = listOf(
                 item(guid = "uhd", title = "Movie.2021.2160p.WEB-DL.x265"),
@@ -45,7 +45,7 @@ class SourceParsingTest {
     }
 
     @Test
-    fun rankingDropsDubsAndPutsMultiLanguageAfterEnglish() {
+    fun `ranking drops dubs and puts multi language after English`() {
         val ranked = rankSources(
             items = listOf(
                 item(guid = "multi", title = "Show.S01E02.MULTi.VFF.1080p.NF.WEB.H265", daysOld = 1),
@@ -65,7 +65,7 @@ class SourceParsingTest {
     }
 
     @Test
-    fun anotherLanguageKeepsItsDubsFirstAndDropsOthers() {
+    fun `another language keeps its dubs first and drops others`() {
         val ranked = rankSources(
             items = listOf(
                 item(guid = "untagged", title = "Show.S01E02.1080p.NF.WEB-DL.x264", daysOld = 1),
@@ -86,7 +86,7 @@ class SourceParsingTest {
     }
 
     @Test
-    fun newznabResultsParse() {
+    fun `Newznab results parse`() {
         val xml = """
             <?xml version="1.0" encoding="UTF-8"?>
             <rss version="2.0" xmlns:newznab="http://www.newznab.com/DTD/2010/feeds/attributes/"><channel>

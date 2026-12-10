@@ -15,7 +15,7 @@ class ResumeStartTest {
     )
 
     @Test
-    fun sameReleaseResumesAtTheSavedTimeLessTheRewind() {
+    fun `same release resumes at the saved time less the rewind`() {
         assertEquals(
             expected = StartPosition.AtSeconds(1_200.0),
             actual = resumeStart(resume, playedSourceId = "release-a"),
@@ -23,7 +23,7 @@ class ResumeStartTest {
     }
 
     @Test
-    fun otherReleaseResumesAtTheSavedFraction() {
+    fun `other release resumes at the saved fraction`() {
         assertEquals(
             expected = StartPosition.AtFraction(0.5),
             actual = resumeStart(resume, playedSourceId = "release-b"),
@@ -35,7 +35,7 @@ class ResumeStartTest {
     }
 
     @Test
-    fun nextEpisodeStartsFromTheBeginning() {
+    fun `next episode starts from the beginning`() {
         assertEquals(
             expected = StartPosition.AtSeconds(0.0),
             actual = resumeStart(resume.copy(positionSeconds = 0.0, sourceId = null), playedSourceId = "release-b"),

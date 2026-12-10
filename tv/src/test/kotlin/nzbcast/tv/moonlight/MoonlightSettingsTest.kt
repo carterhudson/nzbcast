@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 
 class MoonlightSettingsTest {
     @Test
-    fun writesQualityUnderGeneralAndKeepsEverythingElse() {
+    fun `writes quality under general and keeps everything else`() {
         val file = File.createTempFile("Moonlight", ".conf").apply {
             writeText("[General]\nuniqueid=abc\nbitrate=1\n[hosts]\n1\\apps\\1\\name=Blue Prince\n")
             deleteOnExit()
@@ -27,7 +27,7 @@ class MoonlightSettingsTest {
     }
 
     @Test
-    fun pairingInTheSettingsFileIsReadableByTheGameStreamLibrary() {
+    fun `pairing in the settings file is readable by the GameStream library`() {
         val file = File.createTempFile("Moonlight", ".conf").apply {
             writeText(
                 "[General]\n" +

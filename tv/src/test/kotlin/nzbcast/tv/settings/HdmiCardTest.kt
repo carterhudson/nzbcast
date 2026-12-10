@@ -6,7 +6,7 @@ import kotlin.test.assertNotNull
 
 class HdmiCardTest {
     @Test
-    fun findsTheHdmiCardItsProfilesAndTheActiveOne() {
+    fun `finds the HDMI card its profiles and the active one`() {
         val pwDump = """
             [
               {"id": 30, "info": {"params": {}}},

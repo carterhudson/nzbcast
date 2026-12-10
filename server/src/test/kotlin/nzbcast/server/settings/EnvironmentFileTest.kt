@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 
 class EnvironmentFileTest {
     @Test
-    fun rewriteKeepsOtherLinesInPlaceAndAppendsNewValues() {
+    fun `rewrite keeps other lines in place and appends new values`() {
         val file = createTempDirectory().resolve("server.env")
         file.writeText("# keys\nTMDB_READ_TOKEN=old\nNZBCAST_DATA_DIR=/data\n")
         val values = readEnvironment(file) + mapOf("TMDB_READ_TOKEN" to "new", "USENET_HOST" to "news.example.com")

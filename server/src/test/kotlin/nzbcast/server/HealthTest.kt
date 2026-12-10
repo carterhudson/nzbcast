@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 
 class HealthTest {
     @Test
-    fun healthSaysUnconfiguredUntilEveryRequiredValueIsSet() = testApplication {
+    fun `health says unconfigured until every required value is set`() = testApplication {
         val settings = Settings.fromEnvironment(mapOf("HOME" to "/nonexistent", "TMDB_READ_TOKEN" to "token"))
         // Routes inject lazily, so /health needs no bindings.
         application {

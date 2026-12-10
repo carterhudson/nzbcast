@@ -16,7 +16,7 @@ class AnimeEpisodesTest {
     )
 
     @Test
-    fun matchesTheAbsoluteNumberInAnySeasonOrAfterADash() {
+    fun `matches the absolute number in any season or after a dash`() {
         assertTrue(names("One.Piece.S22E1100.1080p.CR.WEB-DL.Dual.Audio.AAC2.0.H.264-OldT"))
         assertTrue(names("One.Piece.S14E1100.720p.WEB.H264-SKYANiME"))
         assertTrue(names("[SubsPlease] One Piece - 1100 (1080p) [ABCD1234]"))
@@ -25,7 +25,7 @@ class AnimeEpisodesTest {
     }
 
     @Test
-    fun rejectsOtherEpisodesAndBatches() {
+    fun `rejects other episodes and batches`() {
         assertFalse(names("[ASW] One Piece-1155 [1080p HEVC][21100A06]"))
         assertFalse(names("One.Piece.S21E1101.1080p"))
         assertFalse(names("One Piece 1100 1080p H.264"))
@@ -33,7 +33,7 @@ class AnimeEpisodesTest {
     }
 
     @Test
-    fun absoluteNumberCountsRegularSeasonsOnly() {
+    fun `absolute number counts regular seasons only`() {
         val show = TmdbDetail(
             id = 1,
             seasons = listOf(

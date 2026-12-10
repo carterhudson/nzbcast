@@ -12,7 +12,7 @@ import kotlin.time.Duration.Companion.seconds
 
 class RemoteQueriesTest {
     @Test
-    fun waitsForTheNextQueryAndTimesOutWithoutOne() = runBlocking {
+    fun `waits for the next query and times out without one`() = runBlocking {
         val queries = RemoteQueries()
         val start = assertNotNull(queries.next(after = 0, wait = 1.seconds))
 

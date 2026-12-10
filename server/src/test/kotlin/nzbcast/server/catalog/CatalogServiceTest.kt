@@ -45,7 +45,7 @@ class CatalogServiceTest {
     }
 
     @Test
-    fun homeRowsTypeResultsByEndpoint() = runTest {
+    fun `home rows type results by endpoint`() = runTest {
         // Typed endpoints (trending/movie, discover/tv) omit media_type; every row gets this body.
         val body = """
             {"page":1,"results":[
@@ -72,7 +72,7 @@ class CatalogServiceTest {
     }
 
     @Test
-    fun searchKeepsMoviesAndShowsAndDropsPeople() = runTest {
+    fun `search keeps movies and shows and drops people`() = runTest {
         val body = """
             {"page":1,"results":[
               {"id":1,"media_type":"movie","title":"Dune"},
@@ -90,7 +90,7 @@ class CatalogServiceTest {
     }
 
     @Test
-    fun upstreamErrorBecomesUnavailable() = runTest {
+    fun `upstream error becomes unavailable`() = runTest {
         val outcome = service(
             status = HttpStatusCode.Unauthorized,
             body = """{"status_message":"Invalid API key"}""",
@@ -100,7 +100,7 @@ class CatalogServiceTest {
     }
 
     @Test
-    fun omdbRatingsParseRottenTomatoesAndIgnoreUnrated() {
+    fun `OMDb ratings parse Rotten Tomatoes and ignore unrated`() {
         val response = OmdbResponse(
             ratings = listOf(
                 OmdbRating(source = "Internet Movie Database", value = "8.0/10"),
