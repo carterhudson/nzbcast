@@ -42,14 +42,14 @@ fun GamepadNavigation(
         presses.collect { button ->
             if (currentInterceptPress(button)) return@collect
             when (button) {
-                PadButton.UP -> moveFocus(FocusDirection.Up)
-                PadButton.DOWN -> moveFocus(FocusDirection.Down)
+                PadButton.UP -> { val _ = moveFocus(FocusDirection.Up) }
+                PadButton.DOWN -> { val _ = moveFocus(FocusDirection.Down) }
                 PadButton.LEFT -> when {
                     moveFocus(FocusDirection.Left) -> lastLeftMove = TimeSource.Monotonic.markNow()
                     // A held Left stops at the edge; only a fresh press crosses it.
                     lastLeftMove.elapsedNow() > LEFT_HOLD_GAP -> currentOnLeftEdge()
                 }
-                PadButton.RIGHT -> moveFocus(FocusDirection.Right)
+                PadButton.RIGHT -> { val _ = moveFocus(FocusDirection.Right) }
                 PadButton.CONFIRM -> currentPressConfirm()
                 // A hold the screen does not use counts as a tap.
                 PadButton.CONFIRM_HELD -> if (!currentOnShortcut(button)) currentPressConfirm()

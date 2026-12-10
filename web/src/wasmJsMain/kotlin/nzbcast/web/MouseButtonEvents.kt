@@ -25,7 +25,7 @@ private const val MOUSE_BACK_BUTTON: Short = 3
 fun mouseButtonEvents(): Flow<ButtonEvent> = callbackFlow {
     var vertical = 0.0
     var horizontal = 0.0
-    val press = { button: PadButton ->
+    fun press(button: PadButton) {
         trySend(ButtonEvent.Down(button))
         trySend(ButtonEvent.Up)
     }

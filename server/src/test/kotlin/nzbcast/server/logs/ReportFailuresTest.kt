@@ -31,7 +31,7 @@ class ReportFailuresTest {
                 }
                 assertEquals(HttpStatusCode.InternalServerError, client.get("/broken").status)
                 assertEquals(HttpStatusCode.BadRequest, client.get("/bad").status)
-                runCatching { client.get("/cancelled") }
+                val _ = runCatching { client.get("/cancelled") }
             }
         } finally {
             System.setErr(original)
