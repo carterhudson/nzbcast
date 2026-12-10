@@ -35,22 +35,22 @@ class GamepadReader(
      * a hold.
      */
     fun presses(): Flow<PadButton> = merge(
-        edges(),
-        keyboardEdges(),
+        buttonEvents(),
+        keyboardButtonEvents(),
     ).withGestures()
 
-    private fun edges(): Flow<PadEdge> = channelFlow {
+    private fun buttonEvents(): Flow<ButtonEvent> = channelFlow {
         // The first value is the empty list from before any scan, not a real answer.
         launch { gamepads.connected.drop(1).collect { mutableConnected.value = it.isNotEmpty() } }
         gamepads.events().collect { event ->
             if (paused) return@collect
-            event.toPadEdge()?.let { send(it) }
+            event.toButtonEvent()?.let { send(it) }
         }
     }
 }
 
-/** The app's edge for a gamepad event; null for buttons the app does not use. */
-internal fun GamepadEvent.toPadEdge(): PadEdge? {
+/** The app's button event for a gamepad event; null for buttons the app does not use. */
+internal fun GamepadEvent.toButtonEvent(): ButtonEvent? {
     val padButton = when (button) {
         Button.SOUTH -> PadButton.CONFIRM
         Button.EAST -> PadButton.BACK
@@ -63,7 +63,7 @@ internal fun GamepadEvent.toPadEdge(): PadEdge? {
         else -> return null
     }
     return when (this) {
-        is GamepadEvent.Pressed -> PadEdge.Pressed(padButton)
-        is GamepadEvent.Released -> PadEdge.Released
+        is GamepadEvent.Pressed -> ButtonEvent.Down(padButton)
+        is GamepadEvent.Released -> ButtonEvent.Up
     }
 }

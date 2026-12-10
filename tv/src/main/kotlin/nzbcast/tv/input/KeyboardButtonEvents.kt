@@ -21,17 +21,17 @@ private val KEY_BUTTONS = mapOf(
 )
 
 /**
- * The keyboard as pad edges, so it navigates, selects and holds exactly as the pad does. The keys are taken before
+ * The keyboard as button events, so it navigates, selects and holds exactly as the pad does. The keys are taken before
  * Compose sees them, and the OS's own key repeat is dropped: withGestures repeats held directions itself.
  */
-internal fun keyboardEdges(): Flow<PadEdge> = callbackFlow {
+internal fun keyboardButtonEvents(): Flow<ButtonEvent> = callbackFlow {
     val down = mutableSetOf<Int>()
     val dispatcher = KeyEventDispatcher { event ->
         val button = KEY_BUTTONS[event.keyCode] ?: return@KeyEventDispatcher false
 
         when (event.id) {
-            KeyEvent.KEY_PRESSED -> if (down.add(event.keyCode)) trySend(PadEdge.Pressed(button))
-            KeyEvent.KEY_RELEASED -> if (down.remove(event.keyCode)) trySend(PadEdge.Released)
+            KeyEvent.KEY_PRESSED -> if (down.add(event.keyCode)) trySend(ButtonEvent.Down(button))
+            KeyEvent.KEY_RELEASED -> if (down.remove(event.keyCode)) trySend(ButtonEvent.Up)
         }
         true
     }

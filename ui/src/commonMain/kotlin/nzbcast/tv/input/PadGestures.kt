@@ -8,38 +8,38 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * Turns edges into presses. Gamepads get no kernel autorepeat, so a held direction repeats here: once after
- * [repeatDelay], then every [repeatInterval], until any release or another press. Cross and Triangle are taps
+ * Turns button downs and ups into presses. Gamepads get no kernel autorepeat, so a held direction repeats here: once
+ * after [repeatDelay], then every [repeatInterval], until any release or another press. Cross and Triangle are taps
  * (sent on release) unless held for [holdDelay] (their HELD press, sent while still held). transformLatest cancels
- * the pending repeat or hold on the next edge.
+ * the pending repeat or hold on the next button event.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-fun Flow<PadEdge>.withGestures(
+fun Flow<ButtonEvent>.withGestures(
     repeatDelay: Duration = 400.milliseconds,
     repeatInterval: Duration = 110.milliseconds,
     holdDelay: Duration = 500.milliseconds,
 ): Flow<PadButton> {
     var tapPending: PadButton? = null // a holdable button is down and has not yet counted as a hold
-    return transformLatest { edge ->
-        if (edge !is PadEdge.Pressed) {
+    return transformLatest { event ->
+        if (event !is ButtonEvent.Down) {
             tapPending?.let { emit(it) }
             tapPending = null
             return@transformLatest
         }
         tapPending = null
-        val held = HOLDS[edge.button]
+        val held = HOLDS[event.button]
         if (held != null) {
-            tapPending = edge.button
+            tapPending = event.button
             delay(holdDelay)
             tapPending = null
             emit(held)
             return@transformLatest
         }
-        emit(edge.button)
-        if (edge.button !in DIRECTIONS) return@transformLatest
+        emit(event.button)
+        if (event.button !in DIRECTIONS) return@transformLatest
         delay(repeatDelay)
         while (true) {
-            emit(edge.button)
+            emit(event.button)
             delay(repeatInterval)
         }
     }

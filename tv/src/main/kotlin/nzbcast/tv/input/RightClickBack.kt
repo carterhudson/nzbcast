@@ -9,7 +9,10 @@ import java.awt.Toolkit
 import java.awt.event.AWTEventListener
 import java.awt.event.MouseEvent
 
-/** A right click, at the box or over VNC, goes back. The keyboard's keys come in through the pad (keyboardEdges). */
+/**
+ * A right click, at the box or over VNC, goes back. The keyboard's keys come in through the pad
+ * (keyboardButtonEvents).
+ */
 @Composable
 fun RightClickBack(onBack: () -> Unit) {
     val currentOnBack by rememberUpdatedState(onBack)
