@@ -27,7 +27,8 @@ only forced subtitles unless asked. `deploy/mpv/input.conf` maps the keyboard.
 ## Driving mpv
 
 Ubuntu's mpv has no Simple DirectMedia Layer (SDL) gamepad support, so the TV app keeps reading the controller
-while mpv is in front. `MpvRemote` forwards each press over the IPC socket:
+while mpv is in front. `MpvRemote` forwards each press over the IPC socket, through the
+[mpv-ipc-kotlin](https://github.com/carterhudson/mpv-ipc-kotlin) library:
 
 ```
 script-message-to nzbcast_osd press <CONFIRM|BACK|UP|DOWN|LEFT|RIGHT|NORTH|WEST>

@@ -1,32 +1,20 @@
 package nzbcast.tv.player
 
+import io.github.carterhudson.mpv.MpvClient
+import io.github.carterhudson.mpv.MpvException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
-import java.nio.channels.Channels
-import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
-import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import nzbcast.tv.input.PadButton
 import java.io.IOException
-import java.net.UnixDomainSocketAddress
-import java.nio.ByteBuffer
-import java.nio.channels.SocketChannel
 import java.nio.file.Path
 import kotlin.io.path.Path
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Drives a running mpv and its on-screen controls over the JSON IPC socket. Ubuntu's mpv has no SDL gamepad support, so
@@ -50,83 +38,63 @@ class MpvRemote(
             else -> button
         }
         // The controls script (deploy/mpv/scripts/nzbcast_osd) owns what each press does.
-        send(listOf("script-message-to", "nzbcast_osd", "press", button.name))
+        send("script-message-to", "nzbcast_osd", "press", button.name)
         return true
     }
 
     /** Asks mpv where it is. Null when mpv is not answering (starting, quitting, or between files). */
-    suspend fun position(): PlaybackPosition? {
-        val answers = properties(listOf("time-pos", "duration")) ?: return null
-        return PlaybackPosition(
-            positionSeconds = answers["time-pos"]?.jsonPrimitive?.doubleOrNull ?: return null,
-            durationSeconds = answers["duration"]?.jsonPrimitive?.doubleOrNull ?: return null,
+    suspend fun position(): PlaybackPosition? = connected { mpv ->
+        PlaybackPosition(
+            positionSeconds = mpv.propertyOrNull("time-pos")?.jsonPrimitive?.doubleOrNull ?: return@connected null,
+            durationSeconds = mpv.propertyOrNull("duration")?.jsonPrimitive?.doubleOrNull ?: return@connected null,
         )
     }
 
     /** The languages of the audio and subtitles playing. A forced subtitle (signs only) counts as subtitles off. */
-    suspend fun tracks(): TrackChoice? {
-        val answers = properties(
-            listOf(
-                "current-tracks/audio/lang",
-                "current-tracks/sub/lang",
-                "current-tracks/sub/forced",
-            ),
-        ) ?: return null
-        val forced = answers["current-tracks/sub/forced"]?.jsonPrimitive?.booleanOrNull == true
-        return TrackChoice(
-            audioLanguage = answers["current-tracks/audio/lang"]?.jsonPrimitive?.contentOrNull,
-            subtitleLanguage = answers["current-tracks/sub/lang"]?.jsonPrimitive?.contentOrNull?.takeIf { !forced },
+    suspend fun tracks(): TrackChoice? = connected { mpv ->
+        val forced = mpv.propertyOrNull("current-tracks/sub/forced")?.jsonPrimitive?.booleanOrNull == true
+        TrackChoice(
+            audioLanguage = mpv.propertyOrNull("current-tracks/audio/lang")?.jsonPrimitive?.contentOrNull,
+            subtitleLanguage = mpv.propertyOrNull("current-tracks/sub/lang")
+                ?.jsonPrimitive
+                ?.contentOrNull
+                ?.takeIf { !forced },
         )
     }
 
+    /** True when mpv is paused by the viewer; null when mpv is not answering. */
+    suspend fun isPaused(): Boolean? = connected { mpv ->
+        mpv.propertyOrNull("pause")?.jsonPrimitive?.booleanOrNull
+    }
+
+    suspend fun quit() = send("quit")
+
+    /** Runs [command] in mpv. When mpv is starting or just quit, the command is dropped; losing one press is fine. */
+    private suspend fun send(vararg command: Any) {
+        connected { mpv -> mpv.command(*command) }
+    }
+
     /**
-     * Reads [names] from mpv in one connection. A property mpv cannot give (no subtitle track) maps to null; the
-     * whole answer is null when mpv is not answering.
+     * Opens a connection to mpv for [block] and closes it after. Null when mpv is not answering: nothing listens on
+     * the socket, the connection drops, mpv answers with an error, or it takes longer than two seconds.
      */
-    private suspend fun properties(names: List<String>): Map<String, JsonElement?>? = withContext(ioDispatcher) {
-        withTimeoutOrNull(2.seconds) {
-            runInterruptible {
-                try {
-                    SocketChannel.open(UnixDomainSocketAddress.of(socketPath)).use { channel ->
-                        val requests = names.mapIndexed { index, property ->
-                            """{"command":["get_property","$property"],"request_id":${index + 1}}"""
-                        }
-                        channel.write(ByteBuffer.wrap((requests.joinToString("\n") + "\n").toByteArray()))
-                        val reader = Channels.newInputStream(channel).bufferedReader()
-                        val answers = mutableMapOf<String, JsonElement?>()
-                        // mpv interleaves event lines with replies; keep reading until every reply arrives.
-                        while (answers.size < names.size) {
-                            val reply = Json.parseToJsonElement(reader.readLine() ?: return@use null).jsonObject
-                            val requestId = reply["request_id"]?.jsonPrimitive?.intOrNull ?: continue
-                            answers[names[requestId - 1]] = reply["data"]?.takeIf { it !is JsonNull }
-                        }
-                        answers
-                    }
-                } catch (_: IOException) {
-                    null
-                }
-            }
+    private suspend fun <T> connected(block: suspend (MpvClient) -> T?): T? = withTimeoutOrNull(2.seconds) {
+        try {
+            MpvClient.connect(
+                socket = socketPath,
+                dispatcher = ioDispatcher,
+            ).use { mpv -> block(mpv) }
+        } catch (_: IOException) {
+            null
+        } catch (_: MpvException) {
+            null
         }
     }
 
-    /** True when mpv is paused by the viewer; null when mpv is not answering. */
-    suspend fun isPaused(): Boolean? = properties(listOf("pause"))
-        ?.get("pause")
-        ?.jsonPrimitive
-        ?.booleanOrNull
-
-    suspend fun quit() = send(listOf("quit"))
-
-    private suspend fun send(command: List<Any>) = withContext(ioDispatcher) {
-        val message = buildJsonObject {
-            put("command", JsonArray(command.map { if (it is Number) JsonPrimitive(it) else JsonPrimitive(it.toString()) }))
-        }.toString() + "\n"
-        try {
-            SocketChannel.open(UnixDomainSocketAddress.of(socketPath)).use { channel ->
-                channel.write(ByteBuffer.wrap(message.toByteArray()))
-            }
-        } catch (_: IOException) {
-            // mpv is starting or just quit; dropping one press is fine.
-        }
+    /** Reads property [name]; null when mpv cannot give it right now (no subtitle track, say). */
+    private suspend fun MpvClient.propertyOrNull(name: String): JsonElement? = try {
+        getProperty(name)
+    } catch (_: MpvException) {
+        null
     }
 }

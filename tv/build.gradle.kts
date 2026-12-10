@@ -16,6 +16,7 @@ dependencies {
     implementation(libs.compose.desktop.linux.x64)
     implementation(project(":shared"))
     implementation(libs.linux.gamepad)
+    implementation(libs.mpv.ipc)
     implementation(libs.compose.material3)
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.cio)
