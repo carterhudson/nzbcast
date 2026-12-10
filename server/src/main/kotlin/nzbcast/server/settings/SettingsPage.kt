@@ -27,8 +27,12 @@ import kotlin.io.path.writeText
 import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.html.FlowContent
+import kotlinx.html.TEMPLATE
+import kotlinx.html.attributesMapOf
+import kotlinx.html.visit
+import kotlinx.html.ol
+import kotlinx.html.OL
 import nzbcast.server.blockNumbers
-import kotlinx.html.ul
 import kotlinx.html.script
 import kotlinx.html.li
 import kotlinx.html.hiddenInput
@@ -238,31 +242,19 @@ private fun FlowContent.blockAccounts(values: Map<String, String>) {
             +"provider's servers in other regions, where other takedown laws apply. Servers on one plan share its "
             +"connection limit."
         }
-        ul("blocks") {
+        ol("blocks") {
             id = "blocks"
             attributes["data-next"] = "${(numbers.maxOrNull() ?: 0) + 1}"
             for (number in numbers) {
-                li {
-                    val value = { part: String -> values["USENET_BLOCK_${number}_$part"].orEmpty() }
-                    // The password stays on the server; a blank one keeps it.
-                    for (part in listOf("HOST", "PORT", "USER", "CONNECTIONS")) {
-                        hiddenInput(name = "USENET_BLOCK_${number}_$part") { this.value = value(part) }
-                    }
-                    span("summary") {
-                        +blockSummary(
-                            host = value("HOST"),
-                            port = value("PORT"),
-                            user = value("USER"),
-                            connections = value("CONNECTIONS"),
-                        )
-                    }
-                    button(classes = "remove", type = ButtonType.button) {
-                        attributes["data-remove"] = ""
-                        +"Remove"
-                    }
-                }
+                blockRow(number) { part -> values["USENET_BLOCK_${number}_$part"].orEmpty() }
             }
         }
+        // The row Add copies, filled in by the script.
+        // kotlinx.html offers template only inside phrasing content, though HTML allows it here.
+        TEMPLATE(
+            initialAttributes = attributesMapOf("id", "block-row"),
+            consumer = consumer,
+        ).visit { ol { blockRow(number = null) { "" } } }
         p("muted") {
             id = "blocks-empty"
             if (numbers.isNotEmpty()) attributes["hidden"] = ""
@@ -285,17 +277,40 @@ private fun FlowContent.blockAccounts(values: Map<String, String>) {
     }
 }
 
-/** "block.example.net:563 · user · 10 connections", with the defaults a blank port or count means. */
-private fun blockSummary(
-    host: String,
-    port: String,
-    user: String,
-    connections: String,
-): String = listOf(
-    "$host:${port.ifBlank { "563" }}",
-    user,
-    "${connections.ifBlank { "10" }} connections",
-).filter { it.isNotBlank() }.joinToString(" · ")
+/**
+ * One block account: its host over tags for port, user and connections, with the defaults a blank port or count
+ * means. Hidden inputs carry it to the save; a row with no [number] is the script's copy, which names them itself.
+ */
+private fun OL.blockRow(
+    number: Int?,
+    value: (part: String) -> String,
+) {
+    li {
+        for (part in listOf("HOST", "PORT", "USER", "PASS", "CONNECTIONS")) {
+            hiddenInput {
+                attributes["data-part"] = part
+                number?.let { name = "USENET_BLOCK_${it}_$part" }
+                // The password stays on the server; a blank one keeps it.
+                if (part != "PASS") this.value = value(part)
+            }
+        }
+        div("account") {
+            span("host") { +value("HOST") }
+            div("tags") {
+                span("tag port") { +"Port ${value("PORT").ifBlank { "563" }}" }
+                span("tag user") {
+                    if (value("USER").isBlank()) attributes["hidden"] = ""
+                    +value("USER")
+                }
+                span("tag connections") { +"${value("CONNECTIONS").ifBlank { "10" }} connections" }
+            }
+        }
+        button(classes = "remove", type = ButtonType.button) {
+            attributes["data-remove"] = ""
+            +"Remove"
+        }
+    }
+}
 
 private fun FlowContent.field(
     field: Field,
@@ -369,9 +384,20 @@ private val SETTINGS_STYLE = """
     .working { color: #b9e4a8; }
     .failed { color: #ffb4ab; }
     .blocks { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .5rem; }
-    .blocks li { display: flex; align-items: center; gap: .75rem; padding: .55rem .6rem .55rem .9rem;
-                 border-radius: 10px; background: var(--field); }
-    .summary { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .blocks { counter-reset: block; }
+    .blocks li { counter-increment: block; display: flex; align-items: center; gap: .9rem;
+                 padding: .75rem .75rem .75rem .9rem; border: 1px solid var(--line); border-radius: 12px;
+                 background: var(--field); }
+    /* The order accounts are asked in; a removed row stops counting. */
+    .blocks li::before { content: counter(block); flex: none; display: grid; place-items: center; width: 1.8rem;
+                         height: 1.8rem; border-radius: 50%; background: var(--raised); color: var(--accent);
+                         font-size: .85rem; font-weight: 700; }
+    .blocks li[hidden], .tag[hidden] { display: none; }
+    .account { flex: 1; min-width: 0; display: grid; gap: .4rem; }
+    .host { font-weight: 600; overflow-wrap: anywhere; }
+    .tags { display: flex; flex-wrap: wrap; gap: .35rem; }
+    .tag { padding: .1rem .6rem; border-radius: 999px; background: var(--raised); color: var(--muted);
+           font-size: .8rem; }
     #blocks-empty { margin-top: 1rem; }
     button { font: inherit; font-weight: 600; border-radius: 999px; cursor: pointer; }
     .remove { padding: .35rem .9rem; color: var(--muted); background: transparent; border: 1px solid var(--line); }
@@ -403,24 +429,16 @@ private val BLOCKS_SCRIPT = """
         var value = function (part) { return input(part).value.trim(); };
         if (!value('HOST')) { input('HOST').focus(); return; }
         var number = next++;
-        var row = document.createElement('li');
-        parts.forEach(function (part) {
-          var hidden = document.createElement('input');
-          hidden.type = 'hidden';
-          hidden.name = 'USENET_BLOCK_' + number + '_' + part;
-          hidden.value = value(part);
-          row.append(hidden);
+        var row = document.getElementById('block-row').content.querySelector('li').cloneNode(true);
+        row.querySelectorAll('[data-part]').forEach(function (hidden) {
+          hidden.name = 'USENET_BLOCK_' + number + '_' + hidden.dataset.part;
+          hidden.value = value(hidden.dataset.part);
         });
-        var summary = document.createElement('span');
-        summary.className = 'summary';
-        summary.textContent = [value('HOST') + ':' + (value('PORT') || '563'), value('USER'),
-          (value('CONNECTIONS') || '10') + ' connections'].filter(Boolean).join(' · ');
-        var remove = document.createElement('button');
-        remove.type = 'button';
-        remove.className = 'remove';
-        remove.dataset.remove = '';
-        remove.textContent = 'Remove';
-        row.append(summary, remove);
+        row.querySelector('.host').textContent = value('HOST');
+        row.querySelector('.port').textContent = 'Port ' + (value('PORT') || '563');
+        row.querySelector('.user').textContent = value('USER');
+        row.querySelector('.user').hidden = !value('USER');
+        row.querySelector('.connections').textContent = (value('CONNECTIONS') || '10') + ' connections';
         list.append(row);
         parts.forEach(function (part) { input(part).value = ''; });
         refresh();
@@ -436,7 +454,7 @@ private val BLOCKS_SCRIPT = """
         var button = event.target.closest('[data-remove]');
         if (!button) return;
         var row = button.closest('li');
-        row.querySelector('input[name$="_HOST"]').value = '';
+        row.querySelector('[data-part=HOST]').value = '';
         row.hidden = true;
         refresh();
       });
