@@ -61,7 +61,7 @@ Keyboard works in place of a controller: arrows move, Enter selects, Escape or r
 
 ## Documentation
 
-The [wiki](docs/wiki/Home.md) covers the architecture, release selection, the player, the box and the decisions
+The [wiki](https://github.com/carterhudson/nzbcast/wiki) covers the architecture, release selection, the player, the box and the decisions
 behind them. [AGENTS.md](AGENTS.md) maps the code.
 
 ## AI disclosure

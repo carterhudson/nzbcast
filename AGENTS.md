@@ -4,6 +4,10 @@ A self-hosted living-room streamer. One Linux box under the TV runs both apps: a
 streams Usenet releases, and a fullscreen Compose Desktop app driven by a game controller that plays them in mpv.
 The TV app also launches Moonlight (Flatpak) for game streaming.
 
+The GitHub wiki (https://github.com/carterhudson/nzbcast/wiki, cloned from
+`https://github.com/carterhudson/nzbcast.wiki.git`) explains how each part works and records every significant
+decision in its Decision Log. Read it before changing a design, and add to its Decision Log when you make one.
+
 ## Modules
 
 | Module | What it is | Entry point |
