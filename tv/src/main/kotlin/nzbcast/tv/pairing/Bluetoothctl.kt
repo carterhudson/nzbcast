@@ -3,9 +3,10 @@ package nzbcast.tv.pairing
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
+import nzbcast.tv.settings.ControllerList
 
 /** Pairs controllers through BlueZ's bluetoothctl; the kiosk user is in the bluetooth group. */
-class Bluetoothctl(private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
+class Bluetoothctl(private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO) : ControllerList {
     /** Controllers in pairing mode that are not paired yet, found by a scan of [seconds]. */
     suspend fun findGamepads(seconds: Int = 10): List<BluetoothDevice> {
         run("--timeout", "$seconds", "scan", "on")
@@ -18,7 +19,7 @@ class Bluetoothctl(private val ioDispatcher: CoroutineDispatcher = Dispatchers.I
     private suspend fun BluetoothDevice.isGamepad(): Boolean = run("info", address).isGamepadInfo()
 
     /** Controllers BlueZ has paired before, connected or not; it keeps the list across restarts. */
-    suspend fun pairedGamepads(): List<BluetoothDevice> =
+    override suspend fun pairedGamepads(): List<BluetoothDevice> =
         parseDevices(run("devices", "Paired")).mapNotNull { device ->
             val info = run("info", device.address)
             if (!info.isGamepadInfo()) return@mapNotNull null

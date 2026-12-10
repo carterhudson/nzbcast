@@ -14,14 +14,14 @@ import kotlinx.serialization.json.jsonPrimitive
 /**
  * Switches the HDMI card's PipeWire profile (stereo, 5.1, 7.1). WirePlumber remembers the choice across reboots.
  */
-class AudioOutput(private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
-    suspend fun current(): AudioChoice? {
+class AudioOutput(private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO) : AudioOutputControl {
+    override suspend fun current(): AudioChoice? {
         val card = hdmiCard() ?: return null
         return AudioChoice.entries.firstOrNull { it.profile == card.activeProfile }
     }
 
     /** False when the card has no such profile or wpctl refuses. */
-    suspend fun select(choice: AudioChoice): Boolean {
+    override suspend fun select(choice: AudioChoice): Boolean {
         val card = hdmiCard() ?: return false
         val index = card.profiles[choice.profile] ?: return false
         return run("wpctl", "set-profile", "${card.id}", "$index").second == 0

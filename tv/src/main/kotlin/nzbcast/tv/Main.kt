@@ -17,7 +17,22 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
+import io.ktor.client.engine.cio.CIO
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.withContext
+import nzbcast.tv.data.PreferencesStore
+import nzbcast.tv.data.PropertiesFileStore
 import nzbcast.tv.data.ServerApi
+import nzbcast.tv.data.lanBaseUrl
+import nzbcast.tv.input.NavigationSound
+import nzbcast.tv.input.pressAwtEnter
+import nzbcast.tv.pairing.Bluetoothctl
+import nzbcast.tv.settings.AudioOutput
+import nzbcast.tv.ui.LocalQrCode
+import nzbcast.tv.ui.QrCode
+import java.io.File
+import java.util.prefs.Preferences
 import nzbcast.tv.detail.DetailRoute
 import nzbcast.tv.detail.DetailViewModel
 import nzbcast.tv.home.HomeRoute
@@ -58,13 +73,20 @@ import nzbcast.tv.sources.SourcesRoute
 fun main() {
     val gamepad = GamepadReader()
     val player = MpvRemote()
-    val themeStore = ThemeStore()
+    val themeStore = ThemeStore(
+        PropertiesFileStore(File(System.getProperty("user.home"), ".config/nzbcast/tv.properties")),
+    )
     val launcher = AppLauncher(
         gamepad = gamepad,
         player = player,
         palette = { themeStore.palette.value },
     )
-    val api = ServerApi()
+    val serverUrl = System.getenv("NZBCAST_SERVER") ?: "http://localhost:8700"
+    val api = ServerApi(
+        baseUrl = serverUrl,
+        engine = CIO,
+        phoneBaseUrl = lanBaseUrl(serverUrl),
+    )
 
     application {
         Window(
@@ -96,7 +118,9 @@ private fun App(
     val screenStates = rememberSaveableStateHolder()
     val navigator = remember { Navigator(screenStates) }
     val shortcuts = remember { ScreenShortcuts() }
-    val trackPreferences = remember { TrackPreferences() }
+    val trackPreferences = remember {
+        TrackPreferences(PreferencesStore(Preferences.userRoot().node("nzbcast/tracks")))
+    }
     // Home and Search keep their state (rows, query) for the life of the app.
     val homeViewModel = remember {
         HomeViewModel(
@@ -108,7 +132,7 @@ private fun App(
         SearchViewModel(
             api = api,
             scope = scope,
-            recentSearches = RecentSearches(),
+            recentSearches = RecentSearches(PreferencesStore(Preferences.userRoot().node("nzbcast/search"))),
         )
     }
 
@@ -151,9 +175,13 @@ private fun App(
         searchViewModel.onRemoteQuery(text)
         if (navigator.current != Screen.Search) navigator.goTo(Screen.Search)
     }
+    // While mpv plays, presses go to it instead.
+    val presses = remember { gamepad.presses().filter { !player.handle(it) } }
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { NavigationSound.warmUp() } }
     GamepadNavigation(
-        reader = gamepad,
-        player = player,
+        presses = presses,
+        pressConfirm = ::pressAwtEnter,
+        onFocusMoved = NavigationSound::tick,
         onBack = onBack,
         onLeftEdge = { if (navigator.current.isSection) openMenu() },
         interceptPress = onMenuPress,
@@ -175,7 +203,15 @@ private fun App(
     val palette = animatePalette(chosenPalette)
 
     TvDensity {
-        CompositionLocalProvider(LocalPalette provides palette) {
+        CompositionLocalProvider(
+            LocalPalette provides palette,
+            LocalQrCode provides { modifier, text ->
+                QrCode(
+                    modifier = modifier,
+                    text = text,
+                )
+            },
+        ) {
             // The ground shows beside sections, where the menu sits closed.
             Box(
                 modifier = Modifier
@@ -222,7 +258,7 @@ private fun App(
                                     )
                                 },
                                 api = api,
-                                launcher = launcher,
+                                player = launcher,
                                 trackPreferences = trackPreferences,
                                 navigator = navigator,
                                 shortcuts = shortcuts,
@@ -230,6 +266,8 @@ private fun App(
                             Screen.Settings -> SettingsRoute(
                                 api = api,
                                 themeStore = themeStore,
+                                audioOutput = remember { AudioOutput() },
+                                controllerList = remember { Bluetoothctl() },
                                 navigator = navigator,
                             )
                             Screen.Pairing -> PairingRoute()

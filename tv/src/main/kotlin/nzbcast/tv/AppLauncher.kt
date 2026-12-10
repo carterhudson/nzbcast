@@ -21,6 +21,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.withContext
 import nzbcast.tv.input.GamepadReader
 import nzbcast.tv.player.MpvRemote
+import nzbcast.tv.player.VideoPlayer
 import java.io.IOException
 import java.awt.Toolkit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -44,7 +45,7 @@ class AppLauncher(
     private val palette: () -> Palette,
     private val moonlightTuner: MoonlightTuner = MoonlightTuner(),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-) {
+) : VideoPlayer {
     private val running = AtomicBoolean(false)
 
     /**
@@ -70,11 +71,8 @@ class AppLauncher(
         moonlightTuner.afterSession(screenHeight)
     }
 
-    /**
-     * Plays [streamUrl] from [start] and returns how it ended: where it stopped, and whether the stream stalled. Each position polled along the way goes to [onProgress], so a crash or power cut loses only seconds.
-     * The app keeps the controller and forwards presses to mpv over IPC (see MpvRemote).
-     */
-    suspend fun launchPlayer(
+    /** Plays in mpv. The app keeps the controller and forwards presses to mpv over IPC (see MpvRemote). */
+    override suspend fun play(
         streamUrl: String,
         title: String,
         start: StartPosition,

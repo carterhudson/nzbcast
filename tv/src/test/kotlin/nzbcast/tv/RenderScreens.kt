@@ -1,5 +1,9 @@
 package nzbcast.tv
 
+import androidx.compose.runtime.CompositionLocalProvider
+import io.ktor.client.engine.cio.CIO
+import nzbcast.tv.ui.LocalQrCode
+import nzbcast.tv.ui.QrCode
 import nzbcast.tv.pairing.BluetoothDevice
 import nzbcast.tv.settings.AudioChoice
 import nzbcast.tv.settings.SettingsScreen
@@ -39,7 +43,10 @@ private const val HEIGHT = 1080
  */
 fun main(args: Array<String>) = runBlocking {
     val outputDirectory = File(args.firstOrNull() ?: "build/screens").apply { mkdirs() }
-    val api = ServerApi()
+    val api = ServerApi(
+        baseUrl = System.getenv("NZBCAST_SERVER") ?: "http://localhost:8700",
+        engine = CIO,
+    )
 
     render(
         file = File(outputDirectory, "search.png"),
@@ -203,7 +210,15 @@ private fun render(
         density = Density(WIDTH / 960f),
     ) {
         focusManager = LocalFocusManager.current
-        content()
+        CompositionLocalProvider(
+            LocalQrCode provides { modifier, text ->
+                QrCode(
+                    modifier = modifier,
+                    text = text,
+                )
+            },
+            content = content,
+        )
     }
     // Let effects run (focus, image loading) before the frame that is kept.
     var time = 0L

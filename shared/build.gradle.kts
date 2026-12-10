@@ -1,10 +1,18 @@
 plugins {
-    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.kotlin.serialization)
 }
 
-kotlin { jvmToolchain(17) }
+// The models the server sends and both screens read: the TV app on the JVM and the browser on WebAssembly.
+kotlin {
+    jvmToolchain(17)
+    jvm()
+    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
+    wasmJs { browser() }
 
-dependencies {
-    api(libs.serialization.json)
+    sourceSets {
+        commonMain.dependencies {
+            api(libs.serialization.json)
+        }
+    }
 }

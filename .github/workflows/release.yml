@@ -18,7 +18,7 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :server:test :tv:test :server:installDist :tv:dist
+      - run: ./gradlew :server:test :ui:jvmTest :tv:test :server:installDist :tv:dist
       # The TV build carries both the macOS arm64 and Linux x64 Skia runtimes, so one archive runs on either.
       - run: |
           tar czf "nzbcast-server-$GITHUB_REF_NAME.tar.gz" -C server/build/install server

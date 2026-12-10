@@ -12,7 +12,8 @@ decision in its Decision Log. Read it before changing a design, and add to its D
 
 | Module | What it is | Entry point |
 |---|---|---|
-| `shared` | `@Serializable` models shared by server and TV (`nzbcast.shared`) | none |
+| `shared` | `@Serializable` models shared by server and TV (`nzbcast.shared`), multiplatform (JVM and wasm) | none |
+| `ui` | The screens, view models and navigation, multiplatform (JVM and wasm) so a browser can run them too | none |
 | `server` | Ktor CIO server on port 8700, Koin DI, Exposed + SQLite | `nzbcast.server.MainKt` |
 | `tv` | Compose Desktop (Material 3) TV app | `nzbcast.tv.MainKt` |
 
@@ -42,17 +43,26 @@ Kotlin 2.5, JVM toolchain 17. Versions live in `gradle/libs.versions.toml`.
 - `browser/`: playback in a browser. `/play/{id}` serves a registered stream as it is, or as fragmented MP4 from
   ffmpeg (remuxed, or transcoded on the box's GPU through VAAPI). `/play-test` is a bare page that tries it.
 
-### tv (`tv/src/main/kotlin/nzbcast/tv`)
+### ui (`ui/src/commonMain/kotlin/nzbcast/tv`) and tv (`tv/src/main/kotlin/nzbcast/tv`)
+
+Both keep the `nzbcast.tv` packages. `ui` holds everything that runs anywhere, in common code with no `java.`
+imports; `tv` holds what needs the box (mpv, the gamepad, Bluetooth, PipeWire, Moonlight, AWT) and `Main.kt`.
+`ui` reaches the box only through interfaces `tv` implements: `VideoPlayer` (mpv), `KeyValueStore` (Java
+preferences and `tv.properties`), `AudioOutputControl` and `ControllerList` (null elsewhere, which hides those
+Settings pages), the pad's presses as a `Flow<PadButton>`, and `LocalQrCode`. Fonts are Compose resources in
+`ui/src/commonMain/composeResources`.
 
 - `Main.kt` wires everything by hand (no DI). `nav/` holds `Navigator`, `AppNavHost`, the `Screen` routes and
   `SideMenu`. The menu never takes focus: while open, Main steps it with the pad and focus waits on the screen.
-- One package per screen: `home`, `search`, `games`, `detail`, `sources`, `settings`, `pairing`. Each has a
-  `*Route`, a `*Screen` and, where it loads data, a `*ViewModel`.
+- One package per screen: `home`, `search`, `detail`, `sources`, `settings` in `ui`; `games`, `pairing` in `tv`.
+  Each has a `*Route`, a `*Screen` and, where it loads data, a `*ViewModel`.
 - View models are plain classes that take a `CoroutineScope` from `ui/rememberViewModelScope()`. That scope runs on
   `Dispatchers.Main` (Swing's event thread) on purpose; see the KDoc there before changing it.
-- `data/ServerApi.kt`: Ktor client for the server. Base URL from `NZBCAST_SERVER`, default `http://localhost:8700`.
-- `input/`: `GamepadReader` reads the controller through `linux-gamepad`; `GamepadNavigation` maps it to focus
-  moves. Keyboard works too (Escape or right click goes back).
+- `data/ServerApi.kt`: Ktor client for the server, given its base URL and HTTP engine. The TV's `Main` reads
+  `NZBCAST_SERVER`, default `http://localhost:8700`.
+- `input/`: `GamepadReader` (tv) reads the controller through `linux-gamepad`; `withGestures` (ui) turns button
+  ups and downs into presses with repeats and holds; `GamepadNavigation` (ui) maps presses to focus moves.
+  Keyboard works too (Escape or right click goes back).
 - `player/`: mpv is a separate process. `AppLauncher.kt` (package root) starts mpv and Moonlight, and `MpvRemote`
   drives mpv through `mpv-ipc` over the IPC socket `$XDG_RUNTIME_DIR/nzbcast-mpv.sock`. The on-screen player
   controls are a Lua script, not Compose.
@@ -77,7 +87,7 @@ Kotlin 2.5, JVM toolchain 17. Versions live in `gradle/libs.versions.toml`.
 
 ```bash
 ./gradlew :server:test                  # server tests (sources, catalog, library)
-./gradlew :tv:test                      # TV tests
+./gradlew :ui:jvmTest :tv:test          # TV tests (shared screens, then the box-only parts)
 ./gradlew :server:run                   # run the server locally; set the env vars from Settings.kt first
 ./gradlew :tv:run                       # run the TV app on the Mac; set NZBCAST_SERVER to point at a server
 ./gradlew :tv:renderScreens             # render screens with live data to tv/build/screens (design review)
