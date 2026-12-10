@@ -125,6 +125,7 @@ fun appModule(settings: Settings) = module {
             usenet = get(),
             streams = get(),
             streamBaseUrl = "http://127.0.0.1:$SERVER_PORT",
+            usenetServers = 1 + settings.usenetBlocks.size,
         )
     }
     single {

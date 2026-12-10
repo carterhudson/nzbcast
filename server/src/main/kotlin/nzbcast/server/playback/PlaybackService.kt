@@ -39,6 +39,8 @@ class PlaybackService(
     private val usenet: UsenetClient,
     private val streams: StreamRegistry,
     private val streamBaseUrl: String,
+    /** The provider and its block accounts: a release is dead only when every one of them lacks an article. */
+    private val usenetServers: Int,
 ) {
     /**
      * Tries the chosen source, or the ranked list from the top, until one yields a playable file.
@@ -104,10 +106,10 @@ class PlaybackService(
             is OpenResult.Ready -> Outcome.Ok("$streamBaseUrl/stream/${streams.register(opened.file)}")
             is OpenResult.Dead -> {
                 sources.markFailed(source.id)
-                println("Release ${source.releaseName} is dead: ${opened.reason.description()}")
+                println("Release ${source.releaseName} is dead: ${opened.reason.description(usenetServers)}")
                 Outcome.Unavailable(
                     service = "Usenet",
-                    reason = opened.reason.description(),
+                    reason = opened.reason.description(usenetServers),
                 )
             }
             is OpenResult.Unavailable -> {
@@ -175,8 +177,12 @@ internal suspend fun <T, R> firstSuccess(
     best?.let { [candidate, value] -> candidate.value to value }
 }
 
-private fun DeadReason.description(): String = when (this) {
-    DeadReason.MissingArticles -> "Articles missing from the provider"
+private fun DeadReason.description(servers: Int): String = when (this) {
+    DeadReason.MissingArticles -> if (servers == 1) {
+        "Articles missing from the provider"
+    } else {
+        "Articles missing from all $servers Usenet servers"
+    }
     DeadReason.NoVideo -> "No video in the release"
     DeadReason.CompressedRar -> "Compressed RAR"
     DeadReason.EncryptedRar -> "Encrypted RAR"
