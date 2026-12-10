@@ -100,7 +100,7 @@ fun appModule(settings: Settings) = module {
     single {
         UsenetClient(
             server = settings.usenet,
-            fallbacks = listOfNotNull(settings.usenetBlock),
+            fallbacks = settings.usenetBlocks,
         )
     }
     single { StreamRegistry() }

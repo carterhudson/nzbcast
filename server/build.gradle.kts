@@ -14,6 +14,7 @@ dependencies {
     implementation(libs.ktor.server.core)
     implementation(libs.ktor.server.cio)
     implementation(libs.ktor.server.content.negotiation)
+    implementation(libs.ktor.server.html.builder)
     implementation(libs.ktor.serialization.json)
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.cio)

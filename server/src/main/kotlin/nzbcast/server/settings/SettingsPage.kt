@@ -5,12 +5,11 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.ktor.ext.inject
 import nzbcast.server.sources.IndexerStatus
 import nzbcast.server.sources.NewznabClient
-import io.ktor.http.ContentType
 import nzbcast.server.isSameOrigin
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receiveParameters
 import io.ktor.server.response.respond
-import io.ktor.server.response.respondText
+import io.ktor.server.html.respondHtml
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
@@ -27,6 +26,33 @@ import kotlin.io.path.readLines
 import kotlin.io.path.writeText
 import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.html.FlowContent
+import kotlinx.html.FormMethod
+import kotlinx.html.HTML
+import kotlinx.html.a
+import kotlinx.html.body
+import kotlinx.html.div
+import kotlinx.html.footer
+import kotlinx.html.form
+import kotlinx.html.h1
+import kotlinx.html.h2
+import kotlinx.html.head
+import kotlinx.html.header
+import kotlinx.html.id
+import kotlinx.html.label
+import kotlinx.html.lang
+import kotlinx.html.meta
+import kotlinx.html.option
+import kotlinx.html.p
+import kotlinx.html.passwordInput
+import kotlinx.html.section
+import kotlinx.html.select
+import kotlinx.html.span
+import kotlinx.html.style
+import kotlinx.html.submitInput
+import kotlinx.html.textInput
+import kotlinx.html.title
+import kotlinx.html.unsafe
 
 /**
  * A form on the LAN for the server's keys and addresses, reached from the TV's Settings screen. Saving rewrites
@@ -38,23 +64,24 @@ fun Route.settingsRoutes(settings: Settings) {
 
     get("/settings") {
         val values = readEnvironment(settings.environmentFile)
-        call.respondText(
-            text = page(
+        val status = indexerStatus(
+            http = http,
+            values = values,
+        )
+        call.respondHtml {
+            settingsPage(
                 values = values,
                 saved = false,
-                indexerStatus = indexerStatus(
-                    http = http,
-                    values = values,
-                ),
-            ),
-            contentType = ContentType.Text.Html,
-        )
+                indexerStatus = status,
+            )
+        }
     }
     post("/settings") {
         if (!call.isSameOrigin()) return@post call.respond(HttpStatusCode.Forbidden, "Cross-site request refused")
         val form = call.receiveParameters()
         val values = readEnvironment(settings.environmentFile).toMutableMap()
-        for (field in FIELDS) {
+        // The same sections the form was drawn from, so the empty block account it offered is read too.
+        for (field in sections(values).flatMap { it.fields }) {
             val value = form[field.name]?.trim()?.filterNot { it == '\n' || it == '\r' } ?: continue
             // A blank secret means "keep"; a blank plain value clears it.
             if (field.secret && value.isEmpty()) continue
@@ -64,14 +91,13 @@ fun Route.settingsRoutes(settings: Settings) {
             file = settings.environmentFile,
             values = values,
         )
-        call.respondText(
-            text = page(
+        call.respondHtml {
+            settingsPage(
                 values = values,
                 saved = true,
                 indexerStatus = null,
-            ),
-            contentType = ContentType.Text.Html,
-        )
+            )
+        }
         CoroutineScope(Dispatchers.Default).launch {
             delay(1.seconds) // let the response leave first
             exitProcess(0)
@@ -129,68 +155,131 @@ private suspend fun indexerStatus(
 
 private val INDEXER_CHECK_TIMEOUT = 10.seconds
 
-private fun page(
+private fun HTML.settingsPage(
     values: Map<String, String>,
     saved: Boolean,
     indexerStatus: IndexerStatus?,
-): String = buildString {
-    append(
-        """
-        <!DOCTYPE html>
-        <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>NzbCast settings</title>
-        <style>
-          body { font: 16px system-ui, sans-serif; max-width: 34rem; margin: 2rem auto; padding: 0 1rem;
-                 background: #141218; color: #e6e1e5; }
-          label { display: block; margin-top: 1rem; }
-          input, select { width: 100%; box-sizing: border-box; padding: .5rem; margin-top: .25rem; font: inherit;
-                  background: #211f26; color: inherit; border: 1px solid #49454f; border-radius: 6px; }
-          button { margin-top: 1.5rem; padding: .6rem 1.4rem; font: inherit; border-radius: 6px; }
-          .note { color: #a8a4ad; }
-          .hint { display: block; margin-top: .25rem; color: #a8a4ad; font-size: .875rem; }
-          .status { margin: .5rem 0 0; font-size: .875rem; }
-          .working { color: #c8f7c5; }
-          .failed { color: #ffb4ab; }
-          .saved { padding: .8rem 1rem; border-radius: 6px; background: #1e4620; color: #c8f7c5; font-weight: 600; }
-        </style></head><body>
-        <h1>NzbCast settings</h1>
-        <p class="note">To search the TV from a phone, by typing or by voice, open <a href="/remote">the remote</a>
-        on the phone and bookmark it.</p>
-        """.trimIndent(),
-    )
-    if (saved) append("""<p class="saved">Saved. The server is restarting and will be back in a few seconds.</p>""")
-    append("""<form method="post">""")
-    for (field in FIELDS) {
-        val value = values[field.name].orEmpty()
-        append("""<label for="${field.name}">${field.label}""")
-        if (field.secret) {
-            val placeholder = if (value.isEmpty()) "Not set" else "Set; leave blank to keep"
-            append(
-                """<input id="${field.name}" name="${field.name}" type="password" autocomplete="off" """ +
-                    """placeholder="$placeholder">""",
-            )
-        } else if (field.choices.isNotEmpty()) {
-            append("""<select id="${field.name}" name="${field.name}">""")
-            for ([choice, choiceLabel] in field.choices) {
-                val selected = if (choice == value) " selected" else ""
-                append("""<option value="$choice"$selected>$choiceLabel</option>""")
-            }
-            append("</select>")
-        } else {
-            append("""<input id="${field.name}" name="${field.name}" value="${value.escapeHtml()}">""")
-        }
-        field.hint?.let { append("""<span class="hint">${it.escapeHtml()}</span>""") }
-        append("</label>")
-        // The indexer check sits under its key, the last of its fields.
-        if (field.name == "NEWZNAB_API_KEY") indexerStatus?.let { append(it.html()) }
+) {
+    lang = "en"
+    head {
+        meta(charset = "utf-8")
+        meta(
+            name = "viewport",
+            content = "width=device-width, initial-scale=1",
+        )
+        title("NzbCast settings")
+        style { unsafe { raw(SETTINGS_STYLE) } }
     }
-    append("""<button type="submit">Save and restart</button></form></body></html>""")
+    body {
+        header {
+            h1 { +"NzbCast settings" }
+            p("muted") {
+                +"Saving restarts the server; the TV reconnects by itself. To search the TV from a phone, by typing "
+                +"or by voice, open "
+                a(href = "/remote") { +"the remote" }
+                +" on the phone and bookmark it."
+            }
+        }
+        if (saved) p("saved") { +"Saved. The server is restarting and will be back in a few seconds." }
+        form(method = FormMethod.post) {
+            div("sections") {
+                for (section in sections(values)) {
+                    section {
+                        h2 { +section.title }
+                        p("muted") { +section.description }
+                        div("fields") {
+                            for (field in section.fields) {
+                                field(
+                                    field = field,
+                                    value = values[field.name].orEmpty(),
+                                )
+                                // The indexer check sits under its key, the last of its fields.
+                                if (field.name == "NEWZNAB_API_KEY") indexerStatus?.let { indexerStatus(it) }
+                            }
+                        }
+                    }
+                }
+            }
+            footer { submitInput { value = "Save and restart" } }
+        }
+    }
 }
 
-private fun String.escapeHtml() =
-    replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
-
-private fun IndexerStatus.html(): String = when (this) {
-    is IndexerStatus.Working -> """<p class="status working">Connected to ${name.escapeHtml()}; the key works.</p>"""
-    is IndexerStatus.Failed -> """<p class="status failed">Indexer check failed: ${reason.escapeHtml()}</p>"""
+private fun FlowContent.field(
+    field: Field,
+    value: String,
+) {
+    label("span${field.columns}") {
+        htmlFor = field.name
+        span("label") { +field.label }
+        when {
+            field.secret -> passwordInput(name = field.name) {
+                id = field.name
+                attributes["autocomplete"] = "off"
+                placeholder = if (value.isEmpty()) "Not set" else "Set; leave blank to keep"
+            }
+            field.choices.isNotEmpty() -> select {
+                id = field.name
+                name = field.name
+                for ([choice, choiceLabel] in field.choices) {
+                    option {
+                        this.value = choice
+                        selected = choice == value
+                        +choiceLabel
+                    }
+                }
+            }
+            else -> textInput(name = field.name) {
+                id = field.name
+                this.value = value
+                field.placeholder?.let { placeholder = it }
+            }
+        }
+        field.hint?.let { span("hint") { +it } }
+    }
 }
+
+private fun FlowContent.indexerStatus(status: IndexerStatus) {
+    when (status) {
+        is IndexerStatus.Working -> p("status working") { +"Connected to ${status.name}; the key works." }
+        is IndexerStatus.Failed -> p("status failed") { +"Indexer check failed: ${status.reason}" }
+    }
+}
+
+/** The TV's Canopy palette, so the form looks like the app that links to it. */
+private val SETTINGS_STYLE = """
+    :root { --ground: #1f2e25; --raised: #2b3b31; --field: #18241d; --line: #3d5044; --accent: #e0b45e;
+            --text: #f2ebdd; --muted: #a9b5a0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 16px/1.45 system-ui, sans-serif; background: var(--ground); color: var(--text); }
+    header, .saved, form { max-width: 68rem; margin: 0 auto; padding: 0 1.25rem; }
+    header { padding-top: 2.5rem; padding-bottom: 1.5rem; }
+    h1 { margin: 0 0 .5rem; font-size: 2rem; letter-spacing: -.01em; }
+    h2 { margin: 0; font-size: 1.15rem; }
+    a { color: var(--accent); }
+    .muted { margin: .25rem 0 0; color: var(--muted); }
+    .saved { margin-bottom: 1.25rem; padding: .8rem 1rem; border-radius: 10px; background: var(--accent);
+             color: var(--ground); font-weight: 600; }
+    .sections { display: grid; gap: 1.25rem; padding-bottom: 6rem; }
+    @media (min-width: 60rem) { .sections { grid-template-columns: 1fr 1fr; align-items: start; } }
+    section { padding: 1.25rem 1.4rem 1.4rem; border-radius: 14px; background: var(--raised); }
+    .fields { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1rem .9rem; margin-top: 1.1rem; }
+    label { grid-column: span 6; display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
+    @media (min-width: 30rem) {
+      .span2 { grid-column: span 2; } .span3 { grid-column: span 3; } .span4 { grid-column: span 4; }
+    }
+    .label { font-size: .875rem; font-weight: 600; }
+    input, select { width: 100%; padding: .6rem .7rem; font: inherit; color: inherit; background: var(--field);
+                    border: 1px solid var(--line); border-radius: 8px; }
+    input::placeholder { color: #6f7d6c; }
+    input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+    .hint { color: var(--muted); font-size: .8rem; }
+    .status { grid-column: span 6; margin: 0; font-size: .875rem; }
+    .working { color: #b9e4a8; }
+    .failed { color: #ffb4ab; }
+    footer { position: sticky; bottom: 0; margin: 0 -1.25rem; padding: 1rem 1.25rem;
+             background: linear-gradient(transparent, var(--ground) 40%); text-align: right; }
+    input[type=submit] { width: auto; padding: .7rem 1.6rem; font: inherit; font-weight: 600; color: var(--ground);
+                         background: var(--accent); border: 0; border-radius: 999px; cursor: pointer; }
+    input[type=submit]:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+""".trimIndent()

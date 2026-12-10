@@ -18,8 +18,11 @@ data class Settings(
     val newznabApiKey: String,
     val languages: LanguagePreferences,
     val usenet: NntpServer,
-    /** A second provider for articles [usenet] has lost, such as a block account on another backbone. */
-    val usenetBlock: NntpServer?,
+    /**
+     * Servers for articles [usenet] has lost, asked in order: block accounts on other backbones, or one provider's
+     * servers in other regions, where different takedown laws may have left the article in place.
+     */
+    val usenetBlocks: List<NntpServer>,
     val libraryFile: Path,
     val environmentFile: Path,
     val missing: List<String>,
@@ -52,13 +55,14 @@ data class Settings(
                     password = environment["USENET_PASS"]?.takeIf { it.isNotBlank() },
                     connections = environment["USENET_CONNECTIONS"]?.trim()?.toIntOrNull() ?: 20,
                 ),
-                usenetBlock = environment["USENET_BLOCK_HOST"]?.trim()?.takeIf { it.isNotEmpty() }?.let { host ->
+                usenetBlocks = blockNumbers(environment).map { number ->
+                    val prefix = "USENET_BLOCK_$number"
                     NntpServer(
-                        host = host,
-                        port = environment["USENET_BLOCK_PORT"]?.trim()?.toIntOrNull() ?: 563,
-                        username = environment["USENET_BLOCK_USER"]?.takeIf { it.isNotBlank() },
-                        password = environment["USENET_BLOCK_PASS"]?.takeIf { it.isNotBlank() },
-                        connections = environment["USENET_BLOCK_CONNECTIONS"]?.trim()?.toIntOrNull() ?: 10,
+                        host = environment.getValue("${prefix}_HOST").trim(),
+                        port = environment["${prefix}_PORT"]?.trim()?.toIntOrNull() ?: 563,
+                        username = environment["${prefix}_USER"]?.takeIf { it.isNotBlank() },
+                        password = environment["${prefix}_PASS"]?.takeIf { it.isNotBlank() },
+                        connections = environment["${prefix}_CONNECTIONS"]?.trim()?.toIntOrNull() ?: 10,
                     )
                 },
                 libraryFile = Path(
@@ -75,3 +79,12 @@ data class Settings(
         }
     }
 }
+
+private val BLOCK_HOST = Regex("USENET_BLOCK_(\\d+)_HOST")
+
+/** The numbers of the block accounts in [environment] (USENET_BLOCK_1_HOST and so on) that have a host, in order. */
+fun blockNumbers(environment: Map<String, String>): List<Int> = environment
+    .filter { [name, value] -> value.isNotBlank() && BLOCK_HOST.matches(name) }
+    .keys
+    .mapNotNull { name -> BLOCK_HOST.matchEntire(name)?.groupValues?.get(1)?.toIntOrNull() }
+    .sorted()
