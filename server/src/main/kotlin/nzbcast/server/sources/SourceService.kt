@@ -111,6 +111,9 @@ class SourceService(
     suspend fun nzb(item: NewznabItem): ByteArray = indexer.nzb(item.link)
 
     suspend fun markFailed(sourceId: String) = failedReleases.markFailed(sourceId)
+
+    /** Every release known to be dead. */
+    suspend fun failedIds(): Set<String> = failedReleases.all()
 }
 
 private val RESOLUTION = Regex("""(?i)\b(2160|1080|720|576|480)[pi]\b""")

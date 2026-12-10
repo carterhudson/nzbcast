@@ -47,5 +47,7 @@ sealed interface Screen {
         val title: TitleSummary,
         val target: PlayTarget,
         val label: String,
+        /** Why it opened, when nothing played. */
+        val note: String? = null,
     ) : Screen
 }

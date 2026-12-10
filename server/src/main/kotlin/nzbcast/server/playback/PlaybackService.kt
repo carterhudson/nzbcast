@@ -15,6 +15,7 @@ import io.github.carterhudson.usenet.OpenResult
 import io.github.carterhudson.usenet.UsenetClient
 import io.github.carterhudson.usenet.ktor.StreamRegistry
 import nzbcast.shared.PlayRequest
+import nzbcast.shared.PlayFailure
 import nzbcast.shared.PlayResult
 import nzbcast.shared.Source
 import kotlin.time.Duration
@@ -23,6 +24,9 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 private const val MAX_ATTEMPTS = 20
+
+/** The service an attempt names when the release itself will never play, as opposed to a service being down. */
+private const val DEAD_RELEASE = "Release"
 
 /** Releases tried at once; the first that is ready plays and the others are cancelled. */
 private const val PARALLEL_ATTEMPTS = 3
@@ -51,10 +55,10 @@ class PlaybackService(
         request.failedSourceId?.let { sources.markFailed(it) }
         val ranked = when (val outcome = sources.sources(request.target)) {
             is Outcome.Ok -> outcome.value
-            is Outcome.Unavailable -> return PlayResult.Failed(
-                reason = "${outcome.service}: ${outcome.reason}",
-                tried = emptyList(),
-            )
+            is Outcome.Unavailable -> {
+                println("Could not find releases: ${outcome.service}: ${outcome.reason}")
+                return PlayResult.Failed(PlayFailure.Unreachable(outcome.service))
+            }
         }
         val candidates = when (val chosen = request.sourceId) {
             null -> {
@@ -63,22 +67,15 @@ class PlaybackService(
             }
             else -> listOfNotNull(ranked.firstOrNull { it.id == chosen })
         }
-        if (candidates.isEmpty()) {
-            return PlayResult.Failed(
-                reason = "No releases found",
-                tried = emptyList(),
-            )
-        }
-        val tried = mutableListOf<String>()
-        var lastReason = ""
+        // The last failure that was not the release's fault, such as a Usenet server that would not answer.
+        var unreachable: Outcome.Unavailable? = null
         val started = TimeSource.Monotonic.markNow()
         val playing = firstSuccess(
             candidates = candidates,
             parallelism = PARALLEL_ATTEMPTS,
             grace = BETTER_RELEASE_GRACE,
             keepStarting = { started.elapsedNow() < SEARCH_BUDGET },
-            onStarted = { tried += it.releaseName },
-            onUnavailable = { _, reason -> lastReason = reason },
+            onUnavailable = { _, outcome -> if (outcome.service != DEAD_RELEASE) unreachable = outcome },
             attempt = ::attempt,
         )
         return playing?.let { [source, streamUrl] ->
@@ -91,8 +88,11 @@ class PlaybackService(
                 subtitlesAlways = languages.subtitlesAlways,
             )
         } ?: PlayResult.Failed(
-            reason = lastReason,
-            tried = tried,
+            playFailure(
+                releaseIds = ranked.map { it.id },
+                dead = sources.failedIds(),
+                unreachable = unreachable,
+            ),
         )
     }
 
@@ -108,7 +108,7 @@ class PlaybackService(
                 sources.markFailed(source.id)
                 println("Release ${source.releaseName} is dead: ${opened.reason.description(usenetServers)}")
                 Outcome.Unavailable(
-                    service = "Usenet",
+                    service = DEAD_RELEASE,
                     reason = opened.reason.description(usenetServers),
                 )
             }
@@ -124,9 +124,11 @@ class PlaybackService(
     } catch (exception: CancellationException) {
         throw exception
     } catch (exception: Exception) {
+        val reason = exception.message ?: exception::class.simpleName.orEmpty()
+        println("Release ${source.releaseName} could not be fetched from the indexer: $reason")
         Outcome.Unavailable(
             service = "Indexer",
-            reason = exception.message ?: exception::class.simpleName.orEmpty(),
+            reason = reason,
         )
     }
 }
@@ -142,8 +144,8 @@ internal suspend fun <T, R> firstSuccess(
     parallelism: Int,
     grace: Duration,
     keepStarting: () -> Boolean,
-    onStarted: (T) -> Unit,
-    onUnavailable: (T, String) -> Unit,
+    onStarted: (T) -> Unit = {},
+    onUnavailable: (T, Outcome.Unavailable) -> Unit,
     attempt: suspend (T) -> Outcome<R>,
 ): Pair<T, R>? = coroutineScope {
     val finished = Channel<Pair<IndexedValue<T>, Outcome<R>>>(Channel.UNLIMITED)
@@ -164,7 +166,7 @@ internal suspend fun <T, R> firstSuccess(
         when (outcome) {
             is Outcome.Ok -> if (candidate.index < bestIndex()) best = candidate to outcome.value
             is Outcome.Unavailable -> {
-                onUnavailable(candidate.value, outcome.reason)
+                onUnavailable(candidate.value, outcome)
                 if (best == null && keepStarting()) startNext()
             }
         }
@@ -175,6 +177,20 @@ internal suspend fun <T, R> firstSuccess(
     }
     coroutineContext.cancelChildren()
     best?.let { [candidate, value] -> candidate.value to value }
+}
+
+/** Why nothing played, given every release found, those known [dead], and what last could not be reached. */
+internal fun playFailure(
+    releaseIds: List<String>,
+    dead: Set<String>,
+    unreachable: Outcome.Unavailable?,
+): PlayFailure = when {
+    releaseIds.isEmpty() -> PlayFailure.NoReleases
+    unreachable != null -> PlayFailure.Unreachable(unreachable.service)
+    else -> PlayFailure.NothingPlays(
+        dead = releaseIds.count { it in dead },
+        left = releaseIds.count { it !in dead },
+    )
 }
 
 private fun DeadReason.description(servers: Int): String = when (this) {

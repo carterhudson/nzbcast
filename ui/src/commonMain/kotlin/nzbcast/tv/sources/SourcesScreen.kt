@@ -42,6 +42,7 @@ private val RowShape = RoundedCornerShape(8.dp)
 @Composable
 fun SourcesScreen(
     label: String,
+    note: String?,
     state: SourcesUiState,
     onSourceClicked: (Source) -> Unit,
     onRetryClicked: () -> Unit,
@@ -61,6 +62,13 @@ fun SourcesScreen(
                     text = "Sources · $label",
                     style = MaterialTheme.typography.headlineMedium,
                 )
+                note?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = AppColors.Muted,
+                    )
+                }
                 when (state) {
                     SourcesUiState.Loading -> LoadingIndicator()
                     is SourcesUiState.Failed -> {
@@ -160,6 +168,7 @@ private fun facts(source: Source): String = listOfNotNull(
 private fun SourcesScreenPreview() {
     SourcesScreen(
         label = "Frieren · S01E01",
+        note = null,
         state = SourcesUiState.Loaded(
             listOf(
                 Source(

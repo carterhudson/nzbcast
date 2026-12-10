@@ -19,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import nzbcast.shared.EpisodeSummary
@@ -156,18 +155,10 @@ fun DetailScreen(
                                         onSourcesClicked = onSourcesClicked,
                                         onMyListClicked = onMyListClicked,
                                     )
-                                    // Episode status shows on its card; here only when that card is not on screen.
-                                    if (!state.statusIsOnCard()) {
-                                        if (state.playStatus is PlayStatus.Finding) LoadingIndicator()
-                                        failureText(state.playStatus)?.let {
-                                            Text(
-                                                text = it,
-                                                style = MaterialTheme.typography.titleMedium,
-                                                color = MaterialTheme.colorScheme.error,
-                                                maxLines = 2,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                        }
+                                    // Finding shows on the episode's card; here only when that card is not on screen.
+                                    // A failure shows on the card or in the button that was pressed.
+                                    if (state.playStatus is PlayStatus.Finding && !state.statusIsOnCard()) {
+                                        LoadingIndicator()
                                     }
                                 }
 

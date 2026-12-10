@@ -20,8 +20,5 @@ sealed interface PlayResult {
 
     @Serializable
     @SerialName("failed")
-    data class Failed(
-        val reason: String,
-        val tried: List<String>,
-    ) : PlayResult
+    data class Failed(val why: PlayFailure) : PlayResult
 }

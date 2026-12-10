@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import nzbcast.shared.PlayFailure
 import nzbcast.shared.PlayResult
 import nzbcast.shared.PlayTarget
 import nzbcast.shared.ProgressReport
@@ -45,6 +46,20 @@ class DetailPlayback(
     ) {
         val loaded = state.value as? DetailUiState.Loaded ?: return
         if (loaded.playStatus is PlayStatus.Finding) return
+        // Every release already failed: pressing again means choosing one by hand.
+        val failure = loaded.playStatus.failureFor(target)
+        if (sourceId == null && failure != null && failure.opensChooser()) {
+            scope.launch {
+                effectChannel.send(
+                    DetailEffect.OpenSources(
+                        target = target,
+                        label = label,
+                        note = failure.chooserNote(),
+                    ),
+                )
+            }
+            return
+        }
 
         setPlayStatus(PlayStatus.Finding(target))
         scope.launch {
@@ -72,11 +87,7 @@ class DetailPlayback(
                 is PlayResult.Failed -> setPlayStatus(
                     PlayStatus.Failed(
                         target = target,
-                        message = if (result.tried.isEmpty()) {
-                            result.reason
-                        } else {
-                            "No working release (${result.tried.size} tried)"
-                        },
+                        why = result.why,
                     ),
                 )
             }
@@ -133,11 +144,8 @@ class DetailPlayback(
         )
     } catch (exception: CancellationException) {
         throw exception
-    } catch (exception: Exception) {
-        PlayResult.Failed(
-            reason = exception.message ?: "Could not reach the server",
-            tried = emptyList(),
-        )
+    } catch (_: Exception) {
+        PlayResult.Failed(PlayFailure.Unreachable("The NzbCast server"))
     }
 
     // ponytail: a lost progress report is not retried; the next one, seconds later, replaces it.

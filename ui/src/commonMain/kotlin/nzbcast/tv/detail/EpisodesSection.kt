@@ -217,6 +217,13 @@ private fun EpisodeCard(
                     LoadingIndicator(size = 28.dp)
                 }
             }
+            if (status is PlayStatus.Failed && status.why.isUnavailable()) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(AppColors.Background.copy(alpha = 0.6f)),
+                )
+            }
         }
         Text(
             text = "${episode.number}. ${episode.name}",
@@ -225,21 +232,13 @@ private fun EpisodeCard(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        // Blank when unknown, so every card is the same height.
+        // After a failed play it says what happened instead. Blank when unknown, so every card is the same height.
         Text(
-            text = episode.runtimeMinutes?.let { "$it min" }.orEmpty(),
+            text = (status as? PlayStatus.Failed)?.why?.cardText()
+                ?: episode.runtimeMinutes?.let { "$it min" }.orEmpty(),
             style = MaterialTheme.typography.bodySmall,
             color = AppColors.Muted,
         )
-        status?.let(::failureText)?.let {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
     }
 }
 

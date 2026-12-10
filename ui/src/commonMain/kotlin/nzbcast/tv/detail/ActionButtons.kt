@@ -35,7 +35,7 @@ internal fun ActionButtons(
         if (resume != null) {
             TvButton(
                 modifier = Modifier.focusRequester(primaryAction),
-                text = continueLabel(resume),
+                text = state.playStatus.failureFor(resume.target)?.buttonText() ?: continueLabel(resume),
                 primary = true,
                 onClick = onContinueClicked,
             )
@@ -48,7 +48,8 @@ internal fun ActionButtons(
         } else if (isMovie) {
             TvButton(
                 modifier = Modifier.focusRequester(primaryAction),
-                text = "Play",
+                text = state.playStatus.failureFor(PlayTarget.Movie(state.detail.summary.tmdbId))?.buttonText()
+                    ?: "Play",
                 primary = true,
                 onClick = onPlayClicked,
             )

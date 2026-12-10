@@ -28,6 +28,7 @@ fun SourcesRoute(
 
     SourcesScreen(
         label = screen.label,
+        note = screen.note,
         state = state,
         onSourceClicked = { source ->
             navigator.goBack()

@@ -56,6 +56,14 @@ fun DetailRoute(
                     viewModel = viewModel,
                     player = player,
                 )
+                is DetailEffect.OpenSources -> navigator.goTo(
+                    Screen.Sources(
+                        title = screen.title,
+                        target = effect.target,
+                        label = effect.label,
+                        note = effect.note,
+                    ),
+                )
             }
         }
     }
